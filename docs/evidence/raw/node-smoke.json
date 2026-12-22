@@ -1,0 +1,95 @@
+{
+  "schema": "anvesana.node-smoke.v1",
+  "total": 22,
+  "passed": 22,
+  "results": [
+    {
+      "name": "init workspace",
+      "pass": true
+    },
+    {
+      "name": "exec echo hi",
+      "pass": true
+    },
+    {
+      "name": "exec cat hello.txt",
+      "pass": true
+    },
+    {
+      "name": "exec echo a > f; echo b >> f; cat f",
+      "pass": true
+    },
+    {
+      "name": "exec cat < hello.txt",
+      "pass": true
+    },
+    {
+      "name": "exec echo a | cat",
+      "pass": true
+    },
+    {
+      "name": "exec f() { echo \"fn:$1\"; }; f ok",
+      "pass": true
+    },
+    {
+      "name": "exec for x in a b c; do echo $x; done",
+      "pass": true
+    },
+    {
+      "name": "exec echo $(echo sub)",
+      "pass": true
+    },
+    {
+      "name": "exec cat <<'EOF'\nline1\nline2\nEOF",
+      "pass": true
+    },
+    {
+      "name": "exec printf \"x\\ny\\n\" | grep y",
+      "pass": true
+    },
+    {
+      "name": "exec printf \"b:a\\na:b\\n\" | sort -t: -k1,1",
+      "pass": true
+    },
+    {
+      "name": "exec printf \"a\\nb\\n\" | awk '{ print NR \":\" $0 }'",
+      "pass": true
+    },
+    {
+      "name": "challenge refuses fs.read",
+      "pass": true
+    },
+    {
+      "name": "challenge refuses replayed workspace exec",
+      "pass": true
+    },
+    {
+      "name": "workspace fs.write",
+      "pass": true
+    },
+    {
+      "name": "workspace fs.read",
+      "pass": true
+    },
+    {
+      "name": "snapshot hash",
+      "pass": true
+    },
+    {
+      "name": "restore ok",
+      "pass": true
+    },
+    {
+      "name": "restore byte-identical",
+      "pass": true
+    },
+    {
+      "name": "100 fresh respawns clean",
+      "pass": true
+    },
+    {
+      "name": "same command result in all modes",
+      "pass": true
+    }
+  ]
+}

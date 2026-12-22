@@ -1,0 +1,382 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling version_check v0.9.5
+   Compiling memchr v2.8.4
+   Compiling typenum v1.20.1
+   Compiling generic-array v0.14.7
+   Compiling serde_core v1.0.230
+   Compiling aho-corasick v1.1.5
+   Compiling regex-syntax v0.8.12
+   Compiling syn v3.0.10
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling zmij v1.0.23
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling digest v0.10.7
+   Compiling bit-vec v0.8.0
+   Compiling cfg-if v1.0.5
+   Compiling serde_json v1.0.157
+   Compiling sha2 v0.10.9
+   Compiling bit-set v0.8.0
+   Compiling itoa v1.0.19
+   Compiling regex v1.13.2
+   Compiling awk-rs v0.2.0
+   Compiling fancy-regex v0.20.2
+   Compiling anvesana-vfs v0.1.0 (/tmp/opencode/repro_src/crates/anvesana-vfs)
+warning: associated function `base_of` is never used
+   --> crates/anvesana-vfs/src/lib.rs:239:8
+    |
+144 | impl Vfs {
+    | -------- associated function in this implementation
+...
+239 |     fn base_of(path: &str) -> &str {
+    |        ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `anvesana-vfs` (lib) generated 1 warning
+   Compiling eawk v0.1.1 (/tmp/opencode/repro_src/vendor/eawk)
+warning: unused import: `std::collections::HashMap`
+ --> vendor/eawk/src/io.rs:5:5
+  |
+5 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling anvesana-engine v0.1.0 (/tmp/opencode/repro_src/crates/anvesana-engine)
+warning: unused import: `std::rc::Rc`
+ --> crates/anvesana-engine/src/syntax.rs:3:5
+  |
+3 | use std::rc::Rc;
+  |     ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::collections::BTreeSet`
+ --> crates/anvesana-engine/src/utils.rs:6:5
+  |
+6 | use std::collections::BTreeSet;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::cell::RefCell`
+ --> crates/anvesana-engine/src/executor.rs:9:5
+  |
+9 | use std::cell::RefCell;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::rc::Rc`
+  --> crates/anvesana-engine/src/executor.rs:12:5
+   |
+12 | use std::rc::Rc;
+   |     ^^^^^^^^^^^
+
+warning: unused import: `anvesana_vfs::Vfs`
+  --> crates/anvesana-engine/src/executor.rs:13:5
+   |
+13 | use anvesana_vfs::Vfs;
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Word`
+  --> crates/anvesana-engine/src/grading.rs:10:52
+   |
+10 | use crate::syntax::{parse_script, SimpleCmd, Stmt, Word};
+   |                                                    ^^^^
+
+warning: variable does not need to be mutable
+   --> crates/anvesana-engine/src/syntax.rs:290:29
+    |
+290 | ...   let mut w = Word { parts: Vec::new(), array_target: Some((name_so_far, append)), array_body: Some(body), raw };
+    |           ----^
+    |           |
+    |           help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `cur_quoted` is never read
+   --> crates/anvesana-engine/src/syntax.rs:172:17
+    |
+167 |         macro_rules! flush {
+...
+172 |                 cur_quoted = false;
+    |                 ^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+188 |                             flush!();
+    |                             -------- in this macro invocation
+189 |                             cur_quoted = true;
+    |                             ----------------- `cur_quoted` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `cur_quoted` is never read
+   --> crates/anvesana-engine/src/syntax.rs:172:17
+    |
+167 |         macro_rules! flush {
+...
+172 |                 cur_quoted = false;
+    |                 ^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+198 |                     flush!();
+    |                     -------- in this macro invocation
+199 |                     cur_quoted = true;
+    |                     ----------------- `cur_quoted` is overwritten here before the previous value is read
+
+warning: value assigned to `cur_quoted` is never read
+   --> crates/anvesana-engine/src/syntax.rs:172:17
+    |
+167 |         macro_rules! flush {
+...
+172 |                 cur_quoted = false;
+    |                 ^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+210 |                     flush!();
+    |                     -------- in this macro invocation
+211 |                     cur_quoted = true;
+    |                     ----------------- `cur_quoted` is overwritten here before the previous value is read
+
+warning: value assigned to `cur_quoted` is never read
+   --> crates/anvesana-engine/src/syntax.rs:172:17
+    |
+167 |         macro_rules! flush {
+...
+172 |                 cur_quoted = false;
+    |                 ^^^^^^^^^^^^^^^^^^
+...
+306 |         flush!();
+    |         -------- in this macro invocation
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: variable does not need to be mutable
+   --> crates/anvesana-engine/src/syntax.rs:316:13
+    |
+316 |         let mut flush_lit = |lit: &mut String, has: &mut bool, parts: &mut Vec<Part>| {
+    |             ----^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unreachable pattern
+   --> crates/anvesana-engine/src/expr.rs:390:21
+    |
+364 |         '?' => !t.is_empty() && glob_match_rec(&p[1..], &t[1..]),
+    |         --- matches all the relevant values
+...
+390 |         '@' | '!' | '?' | '+' | '*' if p.len() > 1 && p[1] == '(' => {
+    |                     ^^^ no value can reach this
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable pattern
+   --> crates/anvesana-engine/src/expr.rs:390:33
+    |
+355 |         '*' => {
+    |         --- matches all the relevant values
+...
+390 |         '@' | '!' | '?' | '+' | '*' if p.len() > 1 && p[1] == '(' => {
+    |                                 ^^^ no value can reach this
+
+warning: value assigned to `i` is never read
+   --> crates/anvesana-engine/src/expr.rs:585:17
+    |
+585 |     let mut i = 0usize;
+    |                 ^^^^^^ this value is reassigned later and never used
+...
+591 |         i = 0;
+    |         ----- `i` is overwritten here before the previous value is read
+
+warning: variable `printed_any_without` is assigned to, but never used
+   --> crates/anvesana-engine/src/utils.rs:353:9
+    |
+353 |     let mut printed_any_without = false;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: consider using `_printed_any_without` instead
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `j` is never read
+   --> crates/anvesana-engine/src/utils.rs:273:25
+    |
+273 |                         j = cs.len();
+    |                         ^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `printed_any_without` is never read
+   --> crates/anvesana-engine/src/utils.rs:406:17
+    |
+406 |                 printed_any_without = true;
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `name`
+   --> crates/anvesana-engine/src/utils.rs:958:14
+    |
+958 |         for (name, data) in &inputs {
+    |              ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+
+warning: value assigned to `j` is never read
+   --> crates/anvesana-engine/src/utils.rs:926:25
+    |
+926 |                         j = cs.len();
+    |                         ^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: variable does not need to be mutable
+    --> crates/anvesana-engine/src/utils.rs:1040:9
+     |
+1040 |     let mut err = String::new();
+     |         ----^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: value assigned to `was_set` is never read
+   --> crates/anvesana-engine/src/executor.rs:362:23
+    |
+362 |     let mut was_set = true;
+    |                       ^^^^ this value is reassigned later and never used
+...
+387 |                     Some(v) => { values.push(v); was_set = true; }
+    |                                                  -------------- `was_set` is overwritten here before the previous value is read
+
+warning: field `src` is never read
+   --> crates/anvesana-engine/src/syntax.rs:109:5
+    |
+108 | struct Lexer<'a> {
+    |        ----- field in this struct
+109 |     src: &'a str,
+    |     ^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `rest` is never used
+   --> crates/anvesana-engine/src/syntax.rs:132:8
+    |
+117 | impl<'a> Lexer<'a> {
+    | ------------------ method in this implementation
+...
+132 |     fn rest(&self) -> String { self.chars[self.pos..].iter().collect() }
+    |        ^^^^
+
+warning: method `parse_redir_at` is never used
+   --> crates/anvesana-engine/src/syntax.rs:934:8
+    |
+653 | impl Parser {
+    | ----------- method in this implementation
+...
+934 |     fn parse_redir_at(&mut self, toks: &mut Vec<Tok>) -> Result<Option<Redir>, String> {
+    |        ^^^^^^^^^^^^^^
+
+warning: function `split_sed_parts` is never used
+   --> crates/anvesana-engine/src/utils.rs:587:4
+    |
+587 | fn split_sed_parts(s: &str) -> Vec<String> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `cmd_sub_with_input` is never used
+  --> crates/anvesana-engine/src/executor.rs:82:4
+   |
+82 | fn cmd_sub_with_input(rt: &Runtime, script: &str, input: Vec<u8>) -> String {
+   |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `expand_word_unquoted_split` is never used
+   --> crates/anvesana-engine/src/executor.rs:667:4
+    |
+667 | fn expand_word_unquoted_split(rt: &Runtime, w: &Word) -> Vec<String> {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused `Result` that must be used
+   --> crates/anvesana-engine/src/executor.rs:835:13
+    |
+835 |             flush_files(&files);
+    |             ^^^^^^^^^^^^^^^^^^^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+835 |             let _ = flush_files(&files);
+    |             +++++++
+
+warning: `eawk` (lib) generated 1 warning (run `cargo fix --lib -p eawk` to apply 1 suggestion)
+warning: `anvesana-engine` (lib) generated 29 warnings (run `cargo fix --lib -p anvesana-engine` to apply 10 suggestions)
+   Compiling anvesana-wasm v0.1.0 (/tmp/opencode/repro_src/crates/anvesana-wasm)
+warning: creating a shared reference to mutable static
+  --> crates/anvesana-wasm/src/lib.rs:21:12
+   |
+21 |         if SESSION.is_none() {
+   |            ^^^^^^^^^^^^^^^^^ shared reference to mutable static
+   |
+   = note: shared references to mutable statics are dangerous; it's undefined behavior if the static is mutated or if a mutable reference is created for it while the shared reference lives
+   = help: use a type that relies on "interior mutability" instead; to read more on this, visit <https://doc.rust-lang.org/reference/interior-mutability.html>
+   = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html>
+   = note: `#[warn(static_mut_refs)]` (part of `#[warn(rust_2024_compatibility)]`) on by default
+
+warning: creating a mutable reference to mutable static
+  --> crates/anvesana-wasm/src/lib.rs:25:9
+   |
+25 |         SESSION.as_mut().unwrap()
+   |         ^^^^^^^^^^^^^^^^ mutable reference to mutable static
+   |
+   = note: mutable references to mutable statics are dangerous; it's undefined behavior if any other pointer to the static is used or if any other reference is created for the static while the mutable reference lives
+   = help: use a type that relies on "interior mutability" instead; to read more on this, visit <https://doc.rust-lang.org/reference/interior-mutability.html>
+   = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html>
+
+warning: creating a shared reference to mutable static
+  --> crates/anvesana-wasm/src/lib.rs:70:28
+   |
+70 |                         if SESSION.is_none() {
+   |                            ^^^^^^^^^^^^^^^^^ shared reference to mutable static
+   |
+   = note: shared references to mutable statics are dangerous; it's undefined behavior if the static is mutated or if a mutable reference is created for it while the shared reference lives
+   = help: use a type that relies on "interior mutability" instead; to read more on this, visit <https://doc.rust-lang.org/reference/interior-mutability.html>
+   = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html>
+
+warning: creating a shared reference to mutable static
+  --> crates/anvesana-wasm/src/lib.rs:84:9
+   |
+84 |         OUTPUT.len()
+   |         ^^^^^^^^^^^^ shared reference to mutable static
+   |
+   = note: shared references to mutable statics are dangerous; it's undefined behavior if the static is mutated or if a mutable reference is created for it while the shared reference lives
+   = help: use a type that relies on "interior mutability" instead; to read more on this, visit <https://doc.rust-lang.org/reference/interior-mutability.html>
+   = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html>
+
+warning: creating a shared reference to mutable static
+  --> crates/anvesana-wasm/src/lib.rs:91:12
+   |
+91 |         if OUTPUT.is_empty() { std::ptr::null() } else { OUTPUT.as_ptr() }
+   |            ^^^^^^^^^^^^^^^^^ shared reference to mutable static
+   |
+   = note: shared references to mutable statics are dangerous; it's undefined behavior if the static is mutated or if a mutable reference is created for it while the shared reference lives
+   = help: use a type that relies on "interior mutability" instead; to read more on this, visit <https://doc.rust-lang.org/reference/interior-mutability.html>
+   = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html>
+
+warning: creating a shared reference to mutable static
+  --> crates/anvesana-wasm/src/lib.rs:91:58
+   |
+91 |         if OUTPUT.is_empty() { std::ptr::null() } else { OUTPUT.as_ptr() }
+   |                                                          ^^^^^^^^^^^^^^^ shared reference to mutable static
+   |
+   = note: shared references to mutable statics are dangerous; it's undefined behavior if the static is mutated or if a mutable reference is created for it while the shared reference lives
+   = help: use a type that relies on "interior mutability" instead; to read more on this, visit <https://doc.rust-lang.org/reference/interior-mutability.html>
+   = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html>
+
+warning: creating a shared reference to mutable static
+  --> crates/anvesana-wasm/src/lib.rs:97:14
+   |
+97 |     unsafe { OUTPUT.len() }
+   |              ^^^^^^^^^^^^ shared reference to mutable static
+   |
+   = note: shared references to mutable statics are dangerous; it's undefined behavior if the static is mutated or if a mutable reference is created for it while the shared reference lives
+   = help: use a type that relies on "interior mutability" instead; to read more on this, visit <https://doc.rust-lang.org/reference/interior-mutability.html>
+   = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html>
+
+warning: `anvesana-wasm` (lib) generated 7 warnings
+    Finished `release` profile [optimized] target(s) in 11.88s

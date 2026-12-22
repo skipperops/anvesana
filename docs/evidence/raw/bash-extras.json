@@ -1,0 +1,9 @@
+{
+  "corpus": "poc/corpus/catalog/bash_extras.json",
+  "elapsed_seconds": 0.08651839,
+  "failures": [],
+  "kind": "extras",
+  "passed": 84,
+  "rate": 1.0,
+  "total": 84
+}

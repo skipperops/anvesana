@@ -6,16 +6,26 @@ Anvesana provides a hands-on environment for exploring Linux command-line utilit
 
 ## Project Status
 
-Planning and architecture validation.
+**Phase 2 P0 PoC executed on branch `poc/phase2` (T01–T22).** No application MVP has been started yet.
 
-No application implementation has started.
+The PoC validated a Rust-only browser WebAssembly engine with an in-memory Rust VFS, a shared engine across workspace/challenge/validator modes, a killable Web Worker + xterm.js harness, result-based grading, anonymous Local Storage progress and IndexedDB workspace persistence.
+
+Honest close-out status: shell (288/288), Bash extras (84/84), utilities (349/349, 28 tools), AWK `eawk` (294/294, all gates), VFS (88/88 + 11/11 isolation probes), grading (REF 20/20, VA 30/30, KIA 60/60, PAA 40/40), limits (10/10), identity, persistence, and Chromium/Firefox harness tests pass. **Pipeline acceptance criteria S-B1, S-B2, S-B3, S-B4 and S-B10 fail** under the D1 sequential-buffering baseline; the custom Rust shell interpreter (C1) and TA topology were implemented under the owner's instruction to complete the PoC but still require explicit Product Owner ratification. `brush-core` failed WASM compile feasibility and is not shipped; `awk-rs` failed AWK gates and `eawk` was selected.
+
+- Evidence report: [`docs/evidence/final-evidence-report.md`](docs/evidence/final-evidence-report.md)
+- Failure ledger: [`docs/failure-ledger.md`](docs/failure-ledger.md) and [`docs/evidence/raw/failure-ledger.json`](docs/evidence/raw/failure-ledger.json)
+- Dependency/license audit: [`docs/dependency-license-audit.md`](docs/dependency-license-audit.md)
+- Architecture decisions (proposed pending Product Owner approval): [`docs/adr/`](docs/adr/)
+- Plan and approved baseline: [`docs/phase-2-p0-poc-plan.md`](docs/phase-2-p0-poc-plan.md)
 
 ## Technology Direction
 
-- Rust
-- WebAssembly (WASM)
-- Browser-side execution
-- Isolated Virtual Filesystem (VFS)
+- Rust workspace (`anvesana-vfs`, `anvesana-engine`, `anvesana-wasm`, `anvesana-cli`) compiled to WebAssembly.
+- Selected browser artifact: one `wasm32-unknown-unknown` module with **zero host imports** (`poc/harness/engine.wasm`, 1,692,150 bytes raw / ~561 KB gzip / ~401 KB brotli).
+- Browser-side execution in a killable Web Worker with xterm.js.
+- Rust in-memory Virtual Filesystem with quotas, symlinks, snapshot/restore and no host filesystem access.
+- Shared execution engine and manifest for Guided Challenges, Full Terminal and validator modes; modes differ only in configuration.
+- AWK via `eawk` (patched Apache-2.0 fork) behind an `AwkEngine` trait; `awk-rs` retained only as a comparison adapter.
 
 ## Project Principles
 
@@ -25,6 +35,7 @@ No application implementation has started.
 - **Shared execution engine** — Guided Challenges and Full Terminal use the same underlying execution engine.
 - **Flexible validation** — Accept valid alternative solutions rather than enforcing a single command or approach.
 - **Browser-native execution** — Execute commands locally in the browser without requiring a remote Linux server.
+- **Isolation by construction** — The shipped browser WASM artifact imports no host filesystem, process, network, or storage APIs.
 
 ## Learning Scope
 
@@ -47,14 +58,21 @@ No application implementation has started.
 ## Architecture Principles
 
 - Rust-based execution engine compiled to WebAssembly.
-- Browser-side command execution.
+- Browser-side command execution with no remote execution server.
 - Isolated virtual filesystem for file operations and challenge environments.
-- No dependency on remote shell execution.
-- Reusable command execution and validation architecture.
+- Result-based challenge validation with reference, valid-alternative, known-invalid, and persistence-access tests.
+- Progress in Local Storage, workspace in IndexedDB, challenge sessions in isolated memory.
 - Designed for extensibility as additional Linux utilities and learning modules are introduced.
+
+## Repository Layout (PoC)
+
+- `poc/oracle/` — pinned Docker oracle tools (CI/test only; GPL tools never shipped).
+- `poc/corpus/` — deterministic generators, fixtures, and frozen catalogs.
+- `poc/engine/` — Rust workspace engine, patched `vendor/eawk`, and CLI evidence suites.
+- `poc/harness/` — browser harness, Worker, xterm.js, persistence bridge, Node/Playwright tests, tools.
+- `poc/smokes/` — isolated compile/run smokes for uutils, ripgrep stack, and awk-rs.
+- `docs/` — plan, evidence report, failure ledger, license audit, ADRs.
 
 ## Documentation
 
-Architecture decisions, technical specifications, implementation plans, and development notes will be maintained in the `docs/` directory.
-
-Documentation will serve as the primary reference for project architecture and implementation decisions.
+Documentation serves as the primary reference for project architecture, implementation decisions, and PoC evidence. See `docs/phase-2-p0-poc-plan.md` and `docs/evidence/final-evidence-report.md`.

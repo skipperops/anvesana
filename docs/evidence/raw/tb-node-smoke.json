@@ -1,0 +1,85 @@
+{
+  "schema": "anvesana.tb-node-smoke.v1",
+  "wasm": "/home/agent/workspace/anvesana/poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm",
+  "sha256": "dfb7c9c096232bbc0bb90bee084444884873e8ca5ee88bcdb6dde33c3c02bc84",
+  "total": 19,
+  "passed": 19,
+  "results": [
+    {
+      "name": "TB init workspace",
+      "pass": true
+    },
+    {
+      "name": "TB exec echo hi",
+      "pass": true
+    },
+    {
+      "name": "TB exec cat hello.txt",
+      "pass": true
+    },
+    {
+      "name": "TB exec echo a > f; echo b >> f; cat f",
+      "pass": true
+    },
+    {
+      "name": "TB exec cat < hello.txt",
+      "pass": true
+    },
+    {
+      "name": "TB exec echo a | cat",
+      "pass": true
+    },
+    {
+      "name": "TB exec f() { echo \"fn:$1\"; }; f ok",
+      "pass": true
+    },
+    {
+      "name": "TB exec for x in a b c; do echo $x; done",
+      "pass": true
+    },
+    {
+      "name": "TB exec echo $(echo sub)",
+      "pass": true
+    },
+    {
+      "name": "TB exec cat <<'EOF'",
+      "pass": true
+    },
+    {
+      "name": "TB exec awk 'BEGIN { print 6 * 7 }'",
+      "pass": true
+    },
+    {
+      "name": "TB exec printf \"x\\ny\\n\" | grep y",
+      "pass": true
+    },
+    {
+      "name": "TB exec cat f.txt | grep t | wc -l",
+      "pass": true
+    },
+    {
+      "name": "TB challenge refuses fs.read",
+      "pass": true
+    },
+    {
+      "name": "TB parse-only tree returned",
+      "pass": true
+    },
+    {
+      "name": "TB workspace fs.write",
+      "pass": true
+    },
+    {
+      "name": "TB restore byte-identical hash",
+      "pass": true
+    },
+    {
+      "name": "TB 100 fresh instances clean",
+      "pass": true
+    },
+    {
+      "name": "TB artifact unchanged",
+      "pass": true
+    }
+  ]
+}

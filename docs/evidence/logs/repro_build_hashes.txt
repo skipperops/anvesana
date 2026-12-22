@@ -1,0 +1,3 @@
+df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5  /tmp/opencode/reproA/wasm32-unknown-unknown/release/anvesana_wasm.wasm
+df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5  /tmp/opencode/reproB/wasm32-unknown-unknown/release/anvesana_wasm.wasm
+df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5  poc/harness/engine.wasm

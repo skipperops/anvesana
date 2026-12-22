@@ -1,0 +1,10 @@
+warning: unnecessary `unsafe` block
+ --> tb_main.rs:4:5
+  |
+4 |     unsafe { ta_lib::ta_answer() + 2 }
+  |     ^^^^^^ unnecessary `unsafe` block
+  |
+  = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+

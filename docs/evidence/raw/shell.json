@@ -1,0 +1,9 @@
+{
+  "corpus": "poc/corpus/catalog/shell_conformance.json",
+  "elapsed_seconds": 0.29836683,
+  "failures": [],
+  "kind": "conformance",
+  "passed": 288,
+  "rate": 1.0,
+  "total": 288
+}

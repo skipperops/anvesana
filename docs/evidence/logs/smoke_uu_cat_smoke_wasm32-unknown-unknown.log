@@ -1,0 +1,33 @@
+   Compiling uu_cat v0.13.0
+error[E0432]: unresolved import `crate::platform::is_safe_overwrite`
+  --> /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/uu_cat-0.13.0/src/cat.rs:10:5
+   |
+10 | use crate::platform::is_safe_overwrite;
+   |     ^^^^^^^^^^^^^^^^^-----------------
+   |                      |
+   |                      no `is_safe_overwrite` in `platform`
+   |
+note: found an item that was configured out
+  --> /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/uu_cat-0.13.0/src/platform/mod.rs:7:21
+   |
+ 6 | #[cfg(unix)]
+   |       ---- the item is gated here
+ 7 | pub use self::unix::is_safe_overwrite;
+   |                     ^^^^^^^^^^^^^^^^^
+note: found an item that was configured out
+  --> /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/uu_cat-0.13.0/src/platform/mod.rs:10:24
+   |
+ 9 | #[cfg(windows)]
+   |       ------- the item is gated here
+10 | pub use self::windows::is_safe_overwrite;
+   |                        ^^^^^^^^^^^^^^^^^
+note: found an item that was configured out
+  --> /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/uu_cat-0.13.0/src/platform/mod.rs:18:8
+   |
+17 | #[cfg(target_os = "wasi")]
+   |       ------------------ the item is gated behind the `wasi` feature
+18 | pub fn is_safe_overwrite<I, O>(_input: &I, _output: &O) -> bool {
+   |        ^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `uu_cat` (lib) due to 1 previous error

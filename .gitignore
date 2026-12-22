@@ -1,0 +1,11 @@
+# Rust build output
+**/target/
+
+# Node / Playwright
+**/node_modules/
+poc/harness/tests/*.png
+poc/harness/tests/*-result.json
+
+# Local temporary artifacts
+*.log.tmp
+.DS_Store

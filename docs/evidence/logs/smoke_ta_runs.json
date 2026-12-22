@@ -1,0 +1,13 @@
+{
+  "grep_smoke": {
+    "exports": [
+      "memory",
+      "smoke"
+    ],
+    "result": 0
+  },
+  "awkrs_smoke": {
+    "error": "RuntimeError: unreachable",
+    "runtime": "panic in std::env::vars_os (env unsupported on wasm32-unknown-unknown)"
+  }
+}

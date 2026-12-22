@@ -1,0 +1,379 @@
+{
+  "schema": "anvesana.topology-evidence.v1",
+  "toolchain": {
+    "schema": "anvesana.toolchain.v1",
+    "os": "Linux-7.0.14-sailor.20-x86_64-4k-x86_64-with-glibc2.41",
+    "kernel": "Linux sbx-001madmw83mpk9aq1swmwzk7xq6 7.0.14-sailor.20-x86_64-4k #1 SMP PREEMPT Sun Dec 13 21:05:06 UTC 2026 x86_64 GNU/Linux",
+    "arch": "x86_64",
+    "cpus": 4,
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "rustup_targets_installed": [
+      "wasm32-unknown-unknown",
+      "wasm32-wasip1",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "node": "v20.19.2",
+    "npm": "11.21.3",
+    "python": "Python 3.14.11",
+    "docker": "Docker version 29.10.2, build 57d3ebd50e85d419aea23dcbab0d012e0863e930",
+    "oracle_image": "anvesana-oracle:t01 2964b95db542 sha256:2964b95db542cf01504c692e2c184787a08e084a123ffe6ae0ddb1c6db63e269\ndebian:13-slim faa19aad47c2 sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979\nhello-world:latest 8c1bdbe92e92 sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1",
+    "commands": {
+      "TA_build": "cargo build --release --target wasm32-unknown-unknown -p anvesana-wasm",
+      "TB_build": "cargo build --release --target wasm32-wasip1 -p anvesana-wasm",
+      "CLI_build": "cargo build --release -p anvesana-cli"
+    }
+  },
+  "artifacts": {
+    "TA": {
+      "target": "wasm32-unknown-unknown",
+      "path": "poc/harness/engine.wasm",
+      "bytes": 1692150,
+      "sha256": "df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5",
+      "manifestSha256": "750bbaeb832a2833da4384e120ceb5464b75388e6c77c153b123e26c8bfc48f1",
+      "imports": [],
+      "isolationPass": true,
+      "compressed": {
+        "path": "poc/harness/engine.wasm",
+        "uncompressed": 1692150,
+        "gzip": 560886,
+        "brotli": 400694
+      },
+      "warm": {
+        "n": 30,
+        "median_ms": 2.747002000000009,
+        "p95_ms": 27.65480199999999,
+        "min_ms": 2.470481999999947,
+        "max_ms": 54.23489300000003
+      },
+      "cold": {
+        "n": 30,
+        "median_ms": 16.549162999999993,
+        "p95_ms": 26.075941,
+        "min_ms": 14.527411,
+        "max_ms": 32.270916
+      },
+      "browser": {
+        "chromium": {
+          "passed": 27,
+          "total": 27,
+          "consoleErrors": [],
+          "xtermRendered": true
+        },
+        "firefox": {
+          "passed": 27,
+          "total": 27,
+          "consoleErrors": [],
+          "xtermRendered": true
+        }
+      },
+      "nodeSmoke": {
+        "passed": 22,
+        "total": 22
+      },
+      "note": "Selected browser artifact; zero imports; tested in Chromium and Firefox.",
+      "memory": {
+        "rss_kb_median": 65900,
+        "wasm_memory_bytes_median": 1572864,
+        "n": 30,
+        "note": "Fresh child process after init + exec; includes Node baseline RSS."
+      },
+      "respawn": {
+        "chromium": {
+          "browser": "chromium",
+          "boot": {
+            "n": 30,
+            "median_ms": 27.5,
+            "p95_ms": 43.80000000074506,
+            "min_ms": 19.5,
+            "max_ms": 58.80000000074506
+          },
+          "readyAfterInit": {
+            "n": 30,
+            "median_ms": 27.799999998882413,
+            "p95_ms": 44.09999999962747,
+            "min_ms": 19.799999998882413,
+            "max_ms": 62.20000000111759
+          },
+          "allInitOk": true
+        },
+        "firefox": {
+          "browser": "firefox",
+          "boot": {
+            "n": 30,
+            "median_ms": 49,
+            "p95_ms": 85,
+            "min_ms": 41,
+            "max_ms": 176
+          },
+          "readyAfterInit": {
+            "n": 30,
+            "median_ms": 50,
+            "p95_ms": 85,
+            "min_ms": 42,
+            "max_ms": 176
+          },
+          "allInitOk": true
+        }
+      }
+    },
+    "TB": {
+      "target": "wasm32-wasip1",
+      "path": "poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm",
+      "bytes": 1730824,
+      "sha256": "dfb7c9c096232bbc0bb90bee084444884873e8ca5ee88bcdb6dde33c3c02bc84",
+      "manifestSha256": "d861c826d46c202d7310ecedff75535732a61ae9891ef5badaff33a434b1f911",
+      "imports": [
+        "wasi_snapshot_preview1.random_get",
+        "wasi_snapshot_preview1.environ_get",
+        "wasi_snapshot_preview1.environ_sizes_get",
+        "wasi_snapshot_preview1.clock_time_get",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "isolationPass": false,
+      "isolationNote": "TB imports six wasi_snapshot_preview1 functions; the inspector flags them as forbidden imports for the zero-import TA policy. TB has no browser WASI shim and is not the selected topology.",
+      "compressed": {
+        "path": "poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm",
+        "uncompressed": 1730824,
+        "gzip": 581987,
+        "brotli": 417703
+      },
+      "warm": {
+        "n": 30,
+        "median_ms": 3.637053000000037,
+        "p95_ms": 15.022181999999987,
+        "min_ms": 3.3580029999999965,
+        "max_ms": 49.98068000000001
+      },
+      "cold": {
+        "n": 30,
+        "median_ms": 20.549546000000007,
+        "p95_ms": 28.374912999999992,
+        "min_ms": 17.67447399999999,
+        "max_ms": 32.229926000000006
+      },
+      "nodeSmoke": {
+        "passed": 19,
+        "total": 19
+      },
+      "browserWorkerTested": false,
+      "note": "TB was built for wasm32-wasip1 and tested as a WASI reactor under Node. No browser WASI shim was implemented; TB is not the selected browser topology.",
+      "memory": {
+        "rss_kb_median": 67124,
+        "wasm_memory_bytes_median": 1507328,
+        "n": 30,
+        "note": "Fresh Node WASI child process after init + exec; includes Node baseline RSS."
+      }
+    }
+  },
+  "reproducibleBuild": {
+    "method": "copy source (excluding target/) to clean temp dir, build twice with separate CARGO_TARGET_DIR, compare SHA-256 against copied harness artifact",
+    "hash_lines": [
+      "df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5  /tmp/opencode/reproA/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
+      "df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5  /tmp/opencode/reproB/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
+      "df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5  poc/harness/engine.wasm"
+    ],
+    "identical": true,
+    "commands": {
+      "TA_build": "cargo build --release --target wasm32-unknown-unknown -p anvesana-wasm",
+      "TB_build": "cargo build --release --target wasm32-wasip1 -p anvesana-wasm",
+      "CLI_build": "cargo build --release -p anvesana-cli"
+    }
+  },
+  "xlink": {
+    "attempt": "link wasm32-wasip1 consumer against wasm32-unknown-unknown rlib",
+    "result": "failed",
+    "error": [
+      "  |",
+      "  = note: the following crate versions were found:",
+      "          crate `ta_lib`, target triple wasm32-unknown-unknown: /tmp/opencode/xlink_final/libta_lib_ta.rlib",
+      "",
+      "error: aborting due to 1 previous error",
+      "",
+      "For more information about this error, try `rustc --explain E0461`."
+    ],
+    "control": "same-target wasip1 rlib link succeeded (same_target.wasm built)",
+    "log": "docs/evidence/logs/xlink_mixed_ta_rlib.log",
+    "control_log": "docs/evidence/logs/xlink_control_tb_rlib.log",
+    "conclusion": "Mixed-target object/rlib linking is rejected by rustc (E0461 target triple mismatch). Single-target module remains required."
+  },
+  "brushCore": {
+    "version": "0.3.5",
+    "crate_source": "crates.io",
+    "commit": "53c37df97c48f31e928c89aee713f1afd7f967ad",
+    "license": "MIT",
+    "S1": {
+      "TA": {
+        "build": false,
+        "log": "docs/evidence/logs/brush_ta_build.log",
+        "blocker": "tokio::sync::Mutex missing/module private on wasm32-unknown-unknown; also nix/unix-only modules"
+      },
+      "TB": {
+        "build": false,
+        "log": "docs/evidence/logs/brush_tb_build.log",
+        "blocker": "same tokio::sync private/missing errors on wasm32-wasip1"
+      }
+    },
+    "S2_platform_audit": {
+      "source_counts": {
+        "std::process": 20,
+        "Command::new": 5,
+        "nix::": 85,
+        "tokio::": 18,
+        "std::fs": 14,
+        "std::io::stdin": 10,
+        "stdout()": 94,
+        "stderr()": 67,
+        "termios/isatty": 14
+      },
+      "items": [
+        {
+          "area": "process spawning/waiting",
+          "files": "commands.rs, processes.rs, jobs.rs",
+          "use": "std::process::Command, CommandExt, tokio tasks, job join handles",
+          "replacement": "Route commands through engine builtins/VFS router; replace process waits with synchronous in-module calls",
+          "estimated_patch": "large (commands/processes/jobs rewritten; ~400-800 lines)"
+        },
+        {
+          "area": "signals/jobs/traps",
+          "files": "traps.rs, sys/unix/signal.rs, jobs.rs",
+          "use": "nix signal kill/setpgid/signal listeners",
+          "replacement": "Remove or stub unsupported signals; cooperative cancel token; document job control unsupported",
+          "estimated_patch": "medium-high (~250-500 lines)"
+        },
+        {
+          "area": "async runtime/mutex",
+          "files": "shell.rs, jobs.rs, error.rs, sys/windows.rs",
+          "use": "tokio::sync::Mutex, tokio::task, tokio::select/signal",
+          "replacement": "Replace with single-threaded synchronous/cooperative executor; alternate mutex",
+          "estimated_patch": "high (~500-1000 lines plus semantic risk)"
+        },
+        {
+          "area": "filesystem/open files/redirection",
+          "files": "openfiles.rs, sys/fs.rs, builtins/*",
+          "use": "std::fs, std::process::Stdio, Unix MetadataExt, fd/descriptor handling",
+          "replacement": "VFS trait adapters for open/read/write/stat/readdir; descriptor table over engine streams",
+          "estimated_patch": "large (~600-1200 lines)"
+        },
+        {
+          "area": "terminals/stdio/environment/clock",
+          "files": "shell.rs, expansion.rs, builtins/*",
+          "use": "stdin/stdout/stderr globals, termios/isatty, process::id, uname, chrono",
+          "replacement": "Injected streams, deterministic clock/pid, ENVIRON map, remove TTY assumptions",
+          "estimated_patch": "medium (~200-400 lines)"
+        }
+      ],
+      "estimated_total_patch": "roughly 2,000-4,000 source lines across core subsystems before WASM compile fixes; not attempted because S1 failed on both targets"
+    },
+    "outcome": "Reject on TA and TB for Stage A (does not compile for either WASM target with OS-only features; S1 fails). The plan routes failure on every topology to Product Owner options, including C1."
+  },
+  "smokes": {
+    "uu_cat_smoke": {
+      "host": {
+        "build": true,
+        "stdin_output": "cat-stdin",
+        "file_output": "hello-file"
+      },
+      "TA": {
+        "build": false,
+        "blocker": "error[E0432] unresolved import crate::platform::is_safe_overwrite (cfg-gated out on wasm32-unknown-unknown)"
+      },
+      "TB": {
+        "build": true,
+        "run_file_output": "hello-file",
+        "run_exit": 0
+      }
+    },
+    "grep_smoke": {
+      "host": {
+        "build": true,
+        "test_pass": true
+      },
+      "TA": {
+        "build": true,
+        "imports": [],
+        "smoke_result": 0
+      },
+      "TB": {
+        "build": true,
+        "imports_count": null,
+        "smoke_result": 0
+      }
+    },
+    "awkrs_smoke": {
+      "host": {
+        "build": true,
+        "test_pass": true
+      },
+      "TA": {
+        "build": true,
+        "smoke_result": "runtime panic: std::env::vars_os env unsupported on wasm32-unknown-unknown"
+      },
+      "TB": {
+        "build": true,
+        "smoke_result": 0
+      }
+    },
+    "eawk": {
+      "native_corpus": "294/294 (100%)",
+      "TA_build": true,
+      "TB_build": true,
+      "linked_in_engine_TA": true,
+      "linked_in_engine_TB": true
+    }
+  },
+  "S_results": {
+    "S1": {
+      "TA": "fail",
+      "TB": "fail",
+      "note": "brush-core 0.3.5 build errors (tokio::sync) on both targets; see logs."
+    },
+    "S2": {
+      "TA": "complete (audit table)",
+      "TB": "complete (audit table)",
+      "note": "Platform audit completed; patch estimate 2000-4000 lines."
+    },
+    "S3": {
+      "TA": "pass",
+      "TB": "partial (Node WASI reactor only)",
+      "note": "TA: browser Chromium+Firefox harness echo hi and stream separation pass. TB: 19/19 reactor contract smoke under Node WASI; the browser WASI shim and browser Worker for TB were not implemented, so the browser-Worker part of S3 was not evaluated for TB."
+    },
+    "S4": {
+      "TA": "pass",
+      "TB": "partial (Node WASI reactor only)",
+      "note": "TA: catalog echo 6/6, cat 10/10 and utilities 349/349, harness script cases pass. TB: reactor smoke covers cat/echo through VFS; brush-core builtins unavailable because S1 failed. TB browser Worker not run."
+    },
+    "S5": {
+      "TA": "pass",
+      "TB": "partial (Node WASI reactor only)",
+      "note": "TA: redirection S-B5 30/30 and shell corpus pass, no host filesystem access. TB: reactor smoke covers >, >>, < and pipes; full 30-case S-B5 and browser Worker not run."
+    },
+    "S6": {
+      "TA": "pass",
+      "TB": "partial (Node WASI reactor only)",
+      "note": "TA: shell extras 84/84 and harness smoke cases pass. TB: reactor smoke covers function, loop, command substitution, here-doc; full extras corpus not run on TB."
+    },
+    "S7": {
+      "TA": "pass",
+      "TB": "partial (Node WASI reactor only)",
+      "note": "TA: parse-only tree for 10 scripts, VFS hash unchanged, no files created (parse-only.json). TB: parse-only tree checked once in reactor smoke; 10-script browser check not run on TB."
+    },
+    "S8": {
+      "TA": "partial/fail",
+      "TB": "pass (Node WASI reactor)",
+      "note": "TA: uu_cat smoke fails compile (platform::is_safe_overwrite cfg), grep stack smoke passes, eawk passes and is linked, awk-rs compiles but runtime panics on std::env. TB: uu_cat/grep/eawk/awk-rs all build and run their smoke under Node WASI. eawk selected."
+    },
+    "S9": {
+      "TA": "pass",
+      "TB": "partial",
+      "note": "TA: manifest 750bbaeb... identical across workspace/challenge/validator, 1,692,150 bytes raw / 560,886 gzip / 400,694 brotli; browser harness and 30-run start measurements recorded. TB: manifest d861c826... built and 19/19 Node WASI smoke, but browser Worker not run."
+    },
+    "S10": {
+      "TA": "recorded",
+      "TB": "recorded",
+      "note": "eawk patch 636 added / 92 removed source lines; C1 custom interpreter ~7,959 LOC + 742 VFS; see patch-inventory.json."
+    }
+  },
+  "g1_recommendation": "TA (single wasm32-unknown-unknown module with zero imports) was implemented with a custom interpreter (C1 deviation) after brush-core failed S1 on both targets and TA had smaller patch surface/zero imports. Formal G1 rule is not satisfied for brush-core; C1 requires explicit PO ratification."
+}

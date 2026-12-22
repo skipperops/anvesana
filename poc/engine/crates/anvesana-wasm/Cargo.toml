@@ -1,0 +1,14 @@
+[package]
+name = "anvesana-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anvesana-engine = { path = "../anvesana-engine" }
+anvesana-vfs = { path = "../anvesana-vfs" }
+serde = { workspace = true }
+serde_json = { workspace = true }

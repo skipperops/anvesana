@@ -1,0 +1,157 @@
+{
+  "containedAndRestored": 10,
+  "results": [
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 2.11,
+      "exitStatus": 124,
+      "limitHit": true,
+      "name": "infinite_loop",
+      "notes": [
+        "limit-hit reported"
+      ],
+      "snapshotUnchanged": true,
+      "stderrPreview": "",
+      "stdoutBytes": 0,
+      "stdoutPreview": ""
+    },
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 0.07,
+      "exitStatus": 1,
+      "limitHit": true,
+      "name": "deep_recursion",
+      "notes": [
+        "limit-hit reported",
+        "recursion depth capped"
+      ],
+      "snapshotUnchanged": true,
+      "stderrPreview": "f: maximum function recursion depth exceeded\n",
+      "stdoutBytes": 0,
+      "stdoutPreview": ""
+    },
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 10.57,
+      "exitStatus": 124,
+      "limitHit": true,
+      "name": "memory_growth",
+      "notes": [
+        "limit-hit reported"
+      ],
+      "snapshotUnchanged": true,
+      "stderrPreview": "",
+      "stdoutBytes": 0,
+      "stdoutPreview": ""
+    },
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 8.18,
+      "exitStatus": 124,
+      "limitHit": true,
+      "name": "output_200mb",
+      "notes": [
+        "limit-hit reported"
+      ],
+      "snapshotUnchanged": true,
+      "stderrPreview": "",
+      "stdoutBytes": 65533,
+      "stdoutPreview": "0123456789012345678901234567890123456789012345678901234567890123456789\n012345678"
+    },
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 742.7,
+      "exitStatus": 0,
+      "limitHit": false,
+      "name": "create_10000_files",
+      "notes": [
+        "VFS quota contained file creation"
+      ],
+      "snapshotUnchanged": false,
+      "stderrPreview": "quota exceeded: file count\nquota exceeded: file count\n",
+      "stdoutBytes": 0,
+      "stdoutPreview": ""
+    },
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 38.0,
+      "exitStatus": 0,
+      "limitHit": true,
+      "name": "huge_single_line",
+      "notes": [
+        "limit-hit reported"
+      ],
+      "snapshotUnchanged": true,
+      "stderrPreview": "pipeline stream limit exceeded\n",
+      "stdoutBytes": 2,
+      "stdoutPreview": "0\n"
+    },
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 0.48,
+      "exitStatus": 0,
+      "limitHit": false,
+      "name": "deep_pipeline",
+      "notes": [],
+      "snapshotUnchanged": true,
+      "stderrPreview": "",
+      "stdoutBytes": 2,
+      "stdoutPreview": "x\n"
+    },
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 0.2,
+      "exitStatus": 1,
+      "limitHit": true,
+      "name": "fork_style_recursion",
+      "notes": [
+        "limit-hit reported",
+        "recursion depth capped"
+      ],
+      "snapshotUnchanged": true,
+      "stderrPreview": "f: maximum function recursion depth exceeded\n",
+      "stdoutBytes": 0,
+      "stdoutPreview": ""
+    },
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 5.25,
+      "exitStatus": 0,
+      "limitHit": true,
+      "name": "giant_heredoc",
+      "notes": [
+        "limit-hit reported"
+      ],
+      "snapshotUnchanged": true,
+      "stderrPreview": "",
+      "stdoutBytes": 0,
+      "stdoutPreview": ""
+    },
+    {
+      "cleanRestore": true,
+      "contained": true,
+      "elapsed_ms": 0.09,
+      "exitStatus": 1,
+      "limitHit": false,
+      "name": "pathological_regex",
+      "notes": [
+        "regex engine remained linear-time"
+      ],
+      "snapshotUnchanged": true,
+      "stderrPreview": "",
+      "stdoutBytes": 0,
+      "stdoutPreview": ""
+    }
+  ],
+  "schema": "anvesana.limits-suite.v1",
+  "total": 10
+}

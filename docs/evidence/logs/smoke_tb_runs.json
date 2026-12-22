@@ -1,0 +1,18 @@
+{
+  "grep_smoke": {
+    "exports": [
+      "memory",
+      "_initialize",
+      "smoke"
+    ],
+    "result": 0
+  },
+  "awkrs_smoke": {
+    "exports": [
+      "memory",
+      "_initialize",
+      "smoke"
+    ],
+    "result": 0
+  }
+}

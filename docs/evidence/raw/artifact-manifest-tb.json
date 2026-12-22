@@ -1,0 +1,21 @@
+{
+  "schema": "anvesana.artifact-manifest.v1",
+  "files": [
+    {
+      "path": "anvesana_wasm.wasm",
+      "bytes": 1730824,
+      "sha256": "dfb7c9c096232bbc0bb90bee084444884873e8ca5ee88bcdb6dde33c3c02bc84"
+    },
+    {
+      "path": "engine.js",
+      "bytes": 1937,
+      "sha256": "ba45b4edf2f384229dc16497ae8210d2a9e05f6399e4181a2488bbfc5668ea5e"
+    },
+    {
+      "path": "worker.js",
+      "bytes": 1208,
+      "sha256": "3c3a96d689efb59777bfd56aea69257d7e73291577f9af26db6f11f2823bbf24"
+    }
+  ],
+  "manifestSha256": "d861c826d46c202d7310ecedff75535732a61ae9891ef5badaff33a434b1f911"
+}

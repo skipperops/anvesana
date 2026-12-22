@@ -1,0 +1,922 @@
+{
+  "schema": "anvesana.awk-failure-ledger.v1",
+  "note": "Every failed AWK test is listed with expected/actual output and classification. eawk has zero failures. awk-rs failures are joined to the frozen catalog by case id.",
+  "engines": {
+    "eawk": {
+      "passed": 294,
+      "total": 294,
+      "failures": []
+    },
+    "awk-rs": {
+      "passed": 244,
+      "total": 294,
+      "failure_count": 50,
+      "classifications": {
+        "engine bug": 45,
+        "gawk-only behavior": 5
+      },
+      "failures": [
+        {
+          "id": "awk-con-001",
+          "stratum": "CON",
+          "category": "functions",
+          "feature": "functions.builtins",
+          "int_group": null,
+          "classification": "gawk-only behavior",
+          "expected": {
+            "stdout": "bb\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "aa\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": "gensub"
+        },
+        {
+          "id": "awk-con-007",
+          "stratum": "CON",
+          "category": "functions",
+          "feature": "functions.builtins",
+          "int_group": null,
+          "classification": "gawk-only behavior",
+          "expected": {
+            "stdout": "16\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: runtime error at line 1, column 13: undefined function: strtonum\n",
+            "exit_status": 2
+          },
+          "note": "strtonum"
+        },
+        {
+          "id": "awk-con-009",
+          "stratum": "CON",
+          "category": "functions",
+          "feature": "functions.builtins",
+          "int_group": null,
+          "classification": "gawk-only behavior",
+          "expected": {
+            "stdout": "1:a\n2:b\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "1:a12b34\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": "regex-RS"
+        },
+        {
+          "id": "awk-con-011",
+          "stratum": "CON",
+          "category": "functions",
+          "feature": "functions.builtins",
+          "int_group": null,
+          "classification": "gawk-only behavior",
+          "expected": {
+            "stdout": "2 5\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: runtime error at line 1, column 13: undefined function: and\n",
+            "exit_status": 2
+          },
+          "note": "bitwise"
+        },
+        {
+          "id": "awk-con-012",
+          "stratum": "CON",
+          "category": "functions",
+          "feature": "functions.builtins",
+          "int_group": null,
+          "classification": "gawk-only behavior",
+          "expected": {
+            "stdout": "number\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: runtime error at line 1, column 13: undefined function: typeof\n",
+            "exit_status": 2
+          },
+          "note": "typeof"
+        },
+        {
+          "id": "awk-ext-033",
+          "stratum": "EXT",
+          "category": "records",
+          "feature": "records.record_separator",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "1:a:1\n2:b:1\n3:c:1\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "1:axbxc:1\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-ext-035",
+          "stratum": "EXT",
+          "category": "records",
+          "feature": "records.record_separator",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "a|b|",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "a:b:\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-ext-036",
+          "stratum": "EXT",
+          "category": "records",
+          "feature": "records.record_separator",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "a\nc\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "a\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-ext-062",
+          "stratum": "EXT",
+          "category": "patterns",
+          "feature": "patterns.begin_end",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "end\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-ext-161",
+          "stratum": "EXT",
+          "category": "control flow",
+          "feature": "control.next_exit",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "1\n3\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "1\n2\n3\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-ext-162",
+          "stratum": "EXT",
+          "category": "control flow",
+          "feature": "control.next_exit",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "a\n2\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "a\nx\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-ext-216",
+          "stratum": "EXT",
+          "category": "special variables",
+          "feature": "special.conversion",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "/work\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "/home/agent\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-ext-218",
+          "stratum": "EXT",
+          "category": "special variables",
+          "feature": "special.conversion",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "1\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "0\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-235",
+          "stratum": "INT",
+          "category": "special variables",
+          "feature": "variables.builtin",
+          "int_group": "B",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "[]\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "[/fixtures/awk/data.txt]\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-239",
+          "stratum": "INT",
+          "category": "special variables",
+          "feature": "variables.assignment",
+          "int_group": "B",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "5 alice\n5 bob\n5 carol\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "0 alice\n0 bob\n0 carol\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-240",
+          "stratum": "INT",
+          "category": "special variables",
+          "feature": "variables.builtin",
+          "int_group": "B",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "one\ntwo\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "alice\nbob\ncarol\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-241",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "C",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "alice 10 20\nbob 5 15\ncarol 8 7\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-242",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "C",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "one 1\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-245",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "C",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "3\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-246",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "C",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "a:1 a:1\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": " \n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-248",
+          "stratum": "INT",
+          "category": "fields",
+          "feature": "fields.default_whitespace",
+          "int_group": "C",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "alice\nbob\ncarol\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-249",
+          "stratum": "INT",
+          "category": "patterns",
+          "feature": "patterns.begin_end",
+          "int_group": "C",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "first\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-252",
+          "stratum": "INT",
+          "category": "functions",
+          "feature": "functions.builtins",
+          "int_group": "D",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "hi\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-253",
+          "stratum": "INT",
+          "category": "functions",
+          "feature": "functions.builtins",
+          "int_group": "D",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "before\nmid\nafter\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "before\nafter\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-255",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "D",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "x\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-256",
+          "stratum": "INT",
+          "category": "functions",
+          "feature": "functions.builtins",
+          "int_group": "D",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "one 1\ntwo 2\n0\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "1\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-257",
+          "stratum": "INT",
+          "category": "functions",
+          "feature": "functions.builtins",
+          "int_group": "D",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "a b\ndone\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "done\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-258",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.sub_gsub",
+          "int_group": "E",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "b\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-259",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.sub_gsub",
+          "int_group": "E",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "a\nb\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-262",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.sub_gsub",
+          "int_group": "E",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "x\ny\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "y\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-264",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.sub_gsub",
+          "int_group": "E",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "A\nok\nend\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "ok\nend\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-265",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.sub_gsub",
+          "int_group": "E",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "a\nb\nc\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "c\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-267",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "F",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "x\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+            "exit_status": 2
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-268",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "F",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "a\nb\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+            "exit_status": 2
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-269",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "F",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "y\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+            "exit_status": 2
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-271",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.sub_gsub",
+          "int_group": "F",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "out\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-272",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "F",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "ab\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+            "exit_status": 2
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-int-273",
+          "stratum": "INT",
+          "category": "strings",
+          "feature": "strings.concat_substr",
+          "int_group": "F",
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "x\ny\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+            "exit_status": 2
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-028",
+          "stratum": "REQ",
+          "category": "records",
+          "feature": "records.record_separator",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "1:a\n2:b\n3:c\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "1:a:b:c:\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-029",
+          "stratum": "REQ",
+          "category": "records",
+          "feature": "records.record_separator",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "1:a\n2:b\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "1:a;b;\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-031",
+          "stratum": "REQ",
+          "category": "records",
+          "feature": "records.record_separator",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "2 a\n2 c\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "3 a\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-032",
+          "stratum": "REQ",
+          "category": "records",
+          "feature": "records.record_separator",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "[a]\n2\n[c]\n2\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "[a]\n3\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-048",
+          "stratum": "REQ",
+          "category": "patterns",
+          "feature": "patterns.conditional",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "alpha two\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: parser error at line 1, column 9: unexpected token Some(And)\n",
+            "exit_status": 2
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-049",
+          "stratum": "REQ",
+          "category": "patterns",
+          "feature": "patterns.conditional",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "alpha\ngamma\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: parser error at line 1, column 9: unexpected token Some(Or)\n",
+            "exit_status": 2
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-156",
+          "stratum": "REQ",
+          "category": "control flow",
+          "feature": "control.next_exit",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "keep\nkeep2\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "keep\nskip\nkeep2\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-158",
+          "stratum": "REQ",
+          "category": "control flow",
+          "feature": "control.next_exit",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "end\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-159",
+          "stratum": "REQ",
+          "category": "control flow",
+          "feature": "control.next_exit",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "a\nend\n",
+            "exit_status": 2
+          },
+          "actual": {
+            "stdout": "a\nstop\n",
+            "stderr": "",
+            "exit_status": 2
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-168",
+          "stratum": "REQ",
+          "category": "functions",
+          "feature": "functions.user",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "1\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-213",
+          "stratum": "REQ",
+          "category": "special variables",
+          "feature": "special.conversion",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "C\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "C.UTF-8\n",
+            "stderr": "",
+            "exit_status": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "awk-req-214",
+          "stratum": "REQ",
+          "category": "special variables",
+          "feature": "special.conversion",
+          "int_group": null,
+          "classification": "engine bug",
+          "expected": {
+            "stdout": "2 file\n",
+            "exit_status": 0
+          },
+          "actual": {
+            "stdout": "",
+            "stderr": "gawk: fatal: cannot open file `file' for reading: No such file or directory\n",
+            "exit_status": 2
+          },
+          "note": ""
+        }
+      ]
+    }
+  }
+}

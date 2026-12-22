@@ -1,0 +1,40 @@
+  --> /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/brush-core-0.3.5/src/shell.rs:10:5
+   |
+10 | use tokio::sync::Mutex;
+   |     ^^^^^^^^^^^^^-----
+   |                  |
+   |                  no `Mutex` in `sync`
+   |
+help: consider importing this struct instead
+   |
+10 - use tokio::sync::Mutex;
+10 + use std::sync::Mutex;
+   |
+
+error[E0603]: module `sync` is private
+   --> /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/brush-core-0.3.5/src/builtins/bind.rs:4:12
+    |
+  4 | use tokio::sync::Mutex;
+    |            ^^^^ private module
+    |
+note: the module `sync` is defined here
+   --> /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.55.0/src/lib.rs:626:5
+    |
+626 |     mod sync;
+    |     ^^^^^^^^
+
+error[E0603]: module `sync` is private
+   --> /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/brush-core-0.3.5/src/shell.rs:10:12
+    |
+ 10 | use tokio::sync::Mutex;
+    |            ^^^^ private module
+    |
+note: the module `sync` is defined here
+   --> /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-1.55.0/src/lib.rs:626:5
+    |
+626 |     mod sync;
+    |     ^^^^^^^^
+
+Some errors have detailed explanations: E0432, E0603.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `brush-core` (lib) due to 4 previous errors

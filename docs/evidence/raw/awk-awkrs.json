@@ -1,0 +1,715 @@
+{
+  "corpus": "poc/corpus/catalog/awk.json",
+  "elapsed_seconds": 0.316976045,
+  "engine": "awk-rs",
+  "failures": [
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "1:a:b:c:\n",
+      "args": [
+        "BEGIN{RS=\":\"} { print NR \":\" $0 }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "1:a\n2:b\n3:c\n",
+      "feature": "records.record_separator",
+      "id": "awk-req-028",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "1:a;b;\n",
+      "args": [
+        "BEGIN{RS=\";\"} { printf \"%d:%s\\n\", NR, $0 }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "1:a\n2:b\n",
+      "feature": "records.record_separator",
+      "id": "awk-req-029",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "3 a\n",
+      "args": [
+        "BEGIN{RS=\":\"} { print NF, $1 }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "2 a\n2 c\n",
+      "feature": "records.record_separator",
+      "id": "awk-req-031",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "[a]\n3\n",
+      "args": [
+        "BEGIN{RS=\":\"} { print \"[\" $1 \"]\"; print NF }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "[a]\n2\n[c]\n2\n",
+      "feature": "records.record_separator",
+      "id": "awk-req-032",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "1:axbxc:1\n",
+      "args": [
+        "BEGIN{RS=\"x\"} { printf \"%d:%s:%d\\n\", NR, $0, NF }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "1:a:1\n2:b:1\n3:c:1\n",
+      "feature": "records.record_separator",
+      "id": "awk-ext-033",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "a:b:\n",
+      "args": [
+        "BEGIN{RS=\":\"; ORS=\"|\"} { print $0 }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "a|b|",
+      "feature": "records.record_separator",
+      "id": "awk-ext-035",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "a\n",
+      "args": [
+        "BEGIN{RS=\"|\"} { if (NF > 0) print $1 }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "a\nc\n",
+      "feature": "records.record_separator",
+      "id": "awk-ext-036",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: parser error at line 1, column 9: unexpected token Some(And)\n",
+      "actual_stdout": "",
+      "args": [
+        "/alpha/ && /two/ { print }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "alpha two\n",
+      "feature": "patterns.conditional",
+      "id": "awk-req-048",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: parser error at line 1, column 9: unexpected token Some(Or)\n",
+      "actual_stdout": "",
+      "args": [
+        "/alpha/ || /gamma/ { print }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "alpha\ngamma\n",
+      "feature": "patterns.conditional",
+      "id": "awk-req-049",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{exit 0} { print \"never\" } END{print \"end\"}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "end\n",
+      "feature": "patterns.begin_end",
+      "id": "awk-ext-062",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "keep\nskip\nkeep2\n",
+      "args": [
+        "{ if ($1 == \"skip\") next; print }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "keep\nkeep2\n",
+      "feature": "control.next_exit",
+      "id": "awk-req-156",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{exit 0} END{print \"end\"}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "end\n",
+      "feature": "control.next_exit",
+      "id": "awk-req-158",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "",
+      "actual_stdout": "a\nstop\n",
+      "args": [
+        "{ if ($1 == \"stop\") exit 2; print } END{print \"end\"}"
+      ],
+      "expected_status": 2,
+      "expected_stdout": "a\nend\n",
+      "feature": "control.next_exit",
+      "id": "awk-req-159",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "1\n2\n3\n",
+      "args": [
+        "{ if (NR == 2) next; print NR }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "1\n3\n",
+      "feature": "control.next_exit",
+      "id": "awk-ext-161",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "a\nx\n",
+      "args": [
+        "{ if ($1 == \"x\") exit 0; print } END{print NR}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "a\n2\n",
+      "feature": "control.next_exit",
+      "id": "awk-ext-162",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "\n",
+      "args": [
+        "function set(a) { a[\"x\"]=1 } BEGIN{set(a); print a[\"x\"]}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "1\n",
+      "feature": "functions.user",
+      "id": "awk-req-168",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "C.UTF-8\n",
+      "args": [
+        "BEGIN{print ENVIRON[\"LC_ALL\"]}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "C\n",
+      "feature": "special.conversion",
+      "id": "awk-req-213",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: fatal: cannot open file `file' for reading: No such file or directory\n",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print ARGC, ARGV[1]}",
+        "file"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "2 file\n",
+      "feature": "special.conversion",
+      "id": "awk-req-214",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "/home/agent\n",
+      "args": [
+        "BEGIN{h=ENVIRON[\"HOME\"]; print h}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "/work\n",
+      "feature": "special.conversion",
+      "id": "awk-ext-216",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "0\n",
+      "args": [
+        "BEGIN{print (ENVIRON[\"LC_ALL\"] == \"C\")}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "1\n",
+      "feature": "special.conversion",
+      "id": "awk-ext-218",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "[/fixtures/awk/data.txt]\n",
+      "args": [
+        "BEGIN{print \"[\" FILENAME \"]\"}",
+        "/fixtures/awk/data.txt"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "[]\n",
+      "feature": "variables.builtin",
+      "id": "awk-int-235",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "0 alice\n0 bob\n0 carol\n",
+      "args": [
+        "{ print x + 0, $1 }",
+        "x=5",
+        "/fixtures/awk/data.txt"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "5 alice\n5 bob\n5 carol\n",
+      "feature": "variables.assignment",
+      "id": "awk-int-239",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "alice\nbob\ncarol\n",
+      "args": [
+        "BEGIN{ARGV[1]=\"/fixtures/awk/relative/input.txt\"} { print $1 }",
+        "/fixtures/awk/data.txt"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "one\ntwo\n",
+      "feature": "variables.builtin",
+      "id": "awk-int-240",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{while ((getline line < \"/fixtures/awk/data.txt\") > 0) print line}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "alice 10 20\nbob 5 15\ncarol 8 7\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-241",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "\n",
+      "args": [
+        "BEGIN{getline line < \"/fixtures/awk/relative/input.txt\"; print line}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "one 1\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-242",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "\n",
+      "args": [
+        "BEGIN{while ((getline x < \"/fixtures/awk/records.txt\") > 0) n++; print n}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "3\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-245",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": " \n",
+      "args": [
+        "BEGIN{getline x < \"/fixtures/awk/records.txt\"; close(\"/fixtures/awk/records.txt\"); getline y < \"/fixtures/awk/records.txt\"; print x, y}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "a:1 a:1\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-246",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{while ((getline < \"/fixtures/awk/data.txt\") > 0) print $1}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "alice\nbob\ncarol\n",
+      "feature": "fields.default_whitespace",
+      "id": "awk-int-248",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "\n",
+      "args": [
+        "BEGIN{getline; print $0}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "first\n",
+      "feature": "patterns.begin_end",
+      "id": "awk-int-249",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "\n",
+      "args": [
+        "BEGIN{system(\"printf hi\"); print \"\"}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "hi\n",
+      "feature": "functions.builtins",
+      "id": "awk-int-252",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "before\nafter\n",
+      "args": [
+        "BEGIN{print \"before\"; system(\"echo mid\"); print \"after\"}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "before\nmid\nafter\n",
+      "feature": "functions.builtins",
+      "id": "awk-int-253",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{system(\"printf x > /work/sys.txt\"); while ((getline l < \"/work/sys.txt\") > 0) print l}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "x\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-255",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "1\n",
+      "args": [
+        "BEGIN{print system(\"cat /fixtures/awk/relative/input.txt\") + 0}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "one 1\ntwo 2\n0\n",
+      "feature": "functions.builtins",
+      "id": "awk-int-256",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "done\n",
+      "args": [
+        "BEGIN{system(\"echo a b\"); printf \"%s\\n\", \"done\"}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "a b\ndone\n",
+      "feature": "functions.builtins",
+      "id": "awk-int-257",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print \"b\" | \"sort\"; close(\"sort\")}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "b\n",
+      "feature": "strings.sub_gsub",
+      "id": "awk-int-258",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print \"b\" | \"sort\"; print \"a\" | \"sort\"; close(\"sort\")}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "a\nb\n",
+      "feature": "strings.sub_gsub",
+      "id": "awk-int-259",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "y\n",
+      "args": [
+        "BEGIN{print \"x\" | \"cat\"; close(\"cat\"); print \"y\"}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "x\ny\n",
+      "feature": "strings.sub_gsub",
+      "id": "awk-int-262",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "ok\nend\n",
+      "args": [
+        "BEGIN{print \"a\" | \"tr a-z A-Z\"; close(\"tr a-z A-Z\"); print \"ok\"; print \"end\"}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "A\nok\nend\n",
+      "feature": "strings.sub_gsub",
+      "id": "awk-int-264",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "c\n",
+      "args": [
+        "BEGIN{print \"a\" | \"cat\"; print \"b\" | \"cat\"; close(\"cat\"); print \"c\"}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "a\nb\nc\n",
+      "feature": "strings.sub_gsub",
+      "id": "awk-int-265",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print \"x\" > \"/work/f\"; close(\"/work/f\"); while ((getline l < \"/work/f\") > 0) print l}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "x\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-267",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print \"a\" > \"/work/f\"; print \"b\" >> \"/work/f\"; close(\"/work/f\"); while ((getline l < \"/work/f\") > 0) print l}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "a\nb\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-268",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print \"x\" > \"/work/f\"; close(\"/work/f\"); print \"y\" > \"/work/f\"; close(\"/work/f\"); while ((getline l < \"/work/f\") > 0) print l}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "y\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-269",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print \"out\" > \"/dev/stdout\"}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "out\n",
+      "feature": "strings.sub_gsub",
+      "id": "awk-int-271",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{printf \"a\" > \"/work/f\"; printf \"b\" >> \"/work/f\"; close(\"/work/f\"); while ((getline l < \"/work/f\") > 0) print l}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "ab\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-272",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: I/O error: No such file or directory (os error 2)\n",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print \"x\" > \"/work/f\"; print \"y\" > \"/work/f\"; close(\"/work/f\"); while ((getline l < \"/work/f\") > 0) print l}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "x\ny\n",
+      "feature": "strings.concat_substr",
+      "id": "awk-int-273",
+      "note": "",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "aa\n",
+      "args": [
+        "BEGIN{print gensub(/a/, \"b\", \"g\", \"aa\")}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "bb\n",
+      "feature": "functions.builtins",
+      "id": "awk-con-001",
+      "note": "gensub",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: runtime error at line 1, column 13: undefined function: strtonum\n",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print strtonum(\"0x10\")}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "16\n",
+      "feature": "functions.builtins",
+      "id": "awk-con-007",
+      "note": "strtonum",
+      "panicked": false
+    },
+    {
+      "actual_status": 0,
+      "actual_stderr": "",
+      "actual_stdout": "1:a12b34\n",
+      "args": [
+        "BEGIN{RS=\"[0-9]+\"} { print NR \":\" $0 }"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "1:a\n2:b\n",
+      "feature": "functions.builtins",
+      "id": "awk-con-009",
+      "note": "regex-RS",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: runtime error at line 1, column 13: undefined function: and\n",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print and(6, 3), or(4, 1)}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "2 5\n",
+      "feature": "functions.builtins",
+      "id": "awk-con-011",
+      "note": "bitwise",
+      "panicked": false
+    },
+    {
+      "actual_status": 2,
+      "actual_stderr": "gawk: runtime error at line 1, column 13: undefined function: typeof\n",
+      "actual_stdout": "",
+      "args": [
+        "BEGIN{print typeof(1)}"
+      ],
+      "expected_status": 0,
+      "expected_stdout": "number\n",
+      "feature": "functions.builtins",
+      "id": "awk-con-012",
+      "note": "typeof",
+      "panicked": false
+    }
+  ],
+  "passed": 244,
+  "rate": 0.8299319727891157,
+  "total": 294
+}

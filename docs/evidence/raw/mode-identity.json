@@ -1,0 +1,31 @@
+{
+  "schema": "anvesana.mode-identity.v1",
+  "manifestSha256": "750bbaeb832a2833da4384e120ceb5464b75388e6c77c153b123e26c8bfc48f1",
+  "sameManifestInAllModes": true,
+  "runs": [
+    {
+      "mode": "workspace",
+      "manifestSha256": "750bbaeb832a2833da4384e120ceb5464b75388e6c77c153b123e26c8bfc48f1",
+      "stdout": "2\n",
+      "exitStatus": 0,
+      "parseOk": true,
+      "artifactUnchanged": true
+    },
+    {
+      "mode": "challenge",
+      "manifestSha256": "750bbaeb832a2833da4384e120ceb5464b75388e6c77c153b123e26c8bfc48f1",
+      "stdout": "2\n",
+      "exitStatus": 0,
+      "parseOk": true,
+      "artifactUnchanged": true
+    },
+    {
+      "mode": "validator",
+      "manifestSha256": "750bbaeb832a2833da4384e120ceb5464b75388e6c77c153b123e26c8bfc48f1",
+      "stdout": "2\n",
+      "exitStatus": 0,
+      "parseOk": true,
+      "artifactUnchanged": true
+    }
+  ]
+}

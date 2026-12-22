@@ -1,0 +1,12 @@
+error[E0461]: couldn't find crate `ta_lib` with expected target triple wasm32-wasip1
+ --> tb_main.rs:1:1
+  |
+1 | extern crate ta_lib;
+  | ^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: the following crate versions were found:
+          crate `ta_lib`, target triple wasm32-unknown-unknown: /tmp/opencode/xlink_final/libta_lib_ta.rlib
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0461`.

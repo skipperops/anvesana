@@ -1,0 +1,29 @@
+{
+  "challengeRuns": 100,
+  "challengeSnapshotRestored": true,
+  "modeResults": [
+    {
+      "exitStatus": 0,
+      "mode": "workspace",
+      "stdout": "2\n"
+    },
+    {
+      "exitStatus": 0,
+      "mode": "challenge",
+      "stdout": "2\n"
+    },
+    {
+      "exitStatus": 0,
+      "mode": "validator",
+      "stdout": "2\n"
+    }
+  ],
+  "sameCommandResultInAllModes": true,
+  "schema": "anvesana.identity-run.v1",
+  "validatePassed": 100,
+  "validateRuns": 100,
+  "workspaceByteIdentical": true,
+  "workspaceHashAfter": "3f3e93efb186956c1925a88d3d0f232e1142b17c4342a65d02b90e275f420e62",
+  "workspaceHashBefore": "3f3e93efb186956c1925a88d3d0f232e1142b17c4342a65d02b90e275f420e62",
+  "workspaceUnchangedAcrossChallengeRuns": true
+}

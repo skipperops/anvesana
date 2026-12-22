@@ -1,0 +1,9 @@
+{
+  "corpus": "poc/corpus/catalog/awk.json",
+  "elapsed_seconds": 0.302817084,
+  "engine": "eawk",
+  "failures": [],
+  "passed": 294,
+  "rate": 1.0,
+  "total": 294
+}

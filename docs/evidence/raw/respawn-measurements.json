@@ -1,0 +1,42 @@
+{
+  "schema": "anvesana.respawn-measurements.v1",
+  "target": "TA",
+  "runs": [
+    {
+      "browser": "chromium",
+      "boot": {
+        "n": 30,
+        "median_ms": 27.5,
+        "p95_ms": 43.80000000074506,
+        "min_ms": 19.5,
+        "max_ms": 58.80000000074506
+      },
+      "readyAfterInit": {
+        "n": 30,
+        "median_ms": 27.799999998882413,
+        "p95_ms": 44.09999999962747,
+        "min_ms": 19.799999998882413,
+        "max_ms": 62.20000000111759
+      },
+      "allInitOk": true
+    },
+    {
+      "browser": "firefox",
+      "boot": {
+        "n": 30,
+        "median_ms": 49,
+        "p95_ms": 85,
+        "min_ms": 41,
+        "max_ms": 176
+      },
+      "readyAfterInit": {
+        "n": 30,
+        "median_ms": 50,
+        "p95_ms": 85,
+        "min_ms": 42,
+        "max_ms": 176
+      },
+      "allInitOk": true
+    }
+  ]
+}

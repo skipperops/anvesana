@@ -1,0 +1,272 @@
+name: Engine and browser harness
+
+on:
+  push:
+    branches: [poc/phase2]
+    paths:
+      - 'poc/engine/**'
+      - 'poc/harness/**'
+      - 'poc/oracle/**'
+      - '.github/workflows/engine.yml'
+  pull_request:
+    paths:
+      - 'poc/engine/**'
+      - 'poc/harness/**'
+      - 'poc/oracle/**'
+      - '.github/workflows/engine.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: '1.100.1'
+  NODE_VERSION: '20.19.2'
+
+jobs:
+  engine:
+    name: Build engine and run Rust/Node tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Assumes ubuntu-latest provides rustup (as GitHub-hosted runners do).
+      - name: Install pinned Rust toolchain and WASM targets
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustup target add wasm32-unknown-unknown wasm32-wasip1
+          rustc --version
+          cargo --version
+
+      - name: Prepare artifact directory
+        run: mkdir -p ci-artifacts
+
+      - name: Run Rust workspace tests
+        working-directory: poc/engine
+        run: |
+          set -euo pipefail
+          cargo test --locked --workspace 2>&1 | tee ../../ci-artifacts/cargo-test.log
+
+      - name: Build TA, TB, and CLI artifacts
+        working-directory: poc/engine
+        run: |
+          set -euo pipefail
+          # TB artifact path: poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm
+          cargo build --release --locked --target wasm32-wasip1 -p anvesana-wasm 2>&1 | tee ../../ci-artifacts/build-tb.log
+          # CLI used by the Docker-backed pipeline suite.
+          cargo build --release --locked -p anvesana-cli 2>&1 | tee ../../ci-artifacts/build-cli.log
+
+      - name: Build TA and install it into the browser harness
+        working-directory: poc/engine
+        run: |
+          set -euo pipefail
+          # Harness expects the TA artifact at poc/harness/engine.wasm.
+          cargo build --release --locked --target wasm32-unknown-unknown -p anvesana-wasm 2>&1 | tee ../../ci-artifacts/build-ta.log
+          cp target/wasm32-unknown-unknown/release/anvesana_wasm.wasm ../harness/engine.wasm
+          node ../harness/tools/inspect-wasm.mjs ../harness/engine.wasm > ../../ci-artifacts/wasm-inspect-ta.json
+          node ../harness/tools/manifest.mjs ../../ci-artifacts/artifact-manifest-ta.json \
+            ../harness/engine.wasm ../harness/engine.js ../harness/worker.js
+
+      # TB intentionally imports six wasi_snapshot_preview1 functions, so
+      # inspect-wasm.mjs exits 1 for TB. Record and verify that expected result.
+      - name: Inspect TB artifact (expect documented WASI imports)
+        working-directory: poc/engine
+        run: |
+          set -euo pipefail
+          set +e
+          node ../harness/tools/inspect-wasm.mjs target/wasm32-wasip1/release/anvesana_wasm.wasm \
+            > ../../ci-artifacts/wasm-inspect-tb.json
+          rc=$?
+          set -e
+          if [ "$rc" -ne 1 ]; then
+            echo "expected inspect-wasm exit 1 for TB, got $rc" >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          with open('../../ci-artifacts/wasm-inspect-tb.json', encoding='utf-8') as f:
+              report = json.load(f)
+          forbidden = report.get('forbiddenImports', [])
+          assert report.get('isolationPass') is False
+          assert len(forbidden) == 6, f"expected 6 forbidden imports, got {len(forbidden)}"
+          assert all(i.get('module') == 'wasi_snapshot_preview1' for i in forbidden)
+          print('TB inspection recorded the 6 expected WASI imports')
+          PY
+          node ../harness/tools/manifest.mjs ../../ci-artifacts/artifact-manifest-tb.json \
+            target/wasm32-wasip1/release/anvesana_wasm.wasm ../harness/engine.js ../harness/worker.js
+
+      - name: Run Node TA smoke tests
+        run: |
+          set -euo pipefail
+          node poc/harness/tests/node-smoke.mjs > ci-artifacts/node-smoke.json
+          node poc/harness/tests/parse-only.mjs ci-artifacts/parse-only.json | tee ci-artifacts/parse-only.log
+          node poc/harness/tests/persistence-node.mjs ci-artifacts/persistence-node.json > ci-artifacts/persistence-node.log
+
+      - name: Run Node TB WASI reactor smoke test
+        run: |
+          set -euo pipefail
+          # Usage: tb-node-smoke.cjs <out.json> <wasmPath>
+          node poc/harness/tests/tb-node-smoke.cjs ci-artifacts/tb-node-smoke.json \
+            poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm \
+            > ci-artifacts/tb-node-smoke.log 2>&1
+
+      - name: Upload engine logs and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-artifacts
+          path: ci-artifacts/
+          if-no-files-found: warn
+
+  browser:
+    name: Browser harness (Chromium + Firefox)
+    runs-on: ubuntu-latest
+    needs: engine
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install pinned Rust toolchain and WASM targets
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+          cargo --version
+
+      - name: Build TA into the browser harness
+        working-directory: poc/engine
+        run: |
+          set -euo pipefail
+          cargo build --release --locked --target wasm32-unknown-unknown -p anvesana-wasm
+          cp target/wasm32-unknown-unknown/release/anvesana_wasm.wasm ../harness/engine.wasm
+
+      # No package-lock.json is committed, so use npm install rather than npm ci.
+      # playwright is pinned to 1.66.1 in poc/harness/package.json.
+      - name: Install harness dependencies and Playwright browsers
+        working-directory: poc/harness
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          # --with-deps installs Chromium/Firefox plus required OS libraries.
+          npx playwright install --with-deps chromium firefox
+
+      - name: Prepare artifact directory
+        run: mkdir -p ci-artifacts
+
+      - name: Run browser harness test (Chromium + Firefox)
+        working-directory: poc/harness
+        run: |
+          set -euo pipefail
+          # Screenshots are written to poc/harness/tests/harness-{chromium,firefox}.png.
+          node tests/browser-playwright.cjs "$GITHUB_WORKSPACE/ci-artifacts/browser-result.json" \
+            | tee "$GITHUB_WORKSPACE/ci-artifacts/browser-result.log"
+
+      - name: Run browser persistence tests (Chromium + Firefox)
+        working-directory: poc/harness
+        run: |
+          set -euo pipefail
+          node tests/persistence-playwright.cjs "$GITHUB_WORKSPACE/ci-artifacts/persistence-browser.json" \
+            | tee "$GITHUB_WORKSPACE/ci-artifacts/persistence-browser.log"
+
+      - name: Run browser pipeline/cancellation tests (Chromium + Firefox)
+        working-directory: poc/harness
+        run: |
+          set -euo pipefail
+          node tests/pipeline-playwright.cjs "$GITHUB_WORKSPACE/ci-artifacts/pipeline-browser.json" \
+            | tee "$GITHUB_WORKSPACE/ci-artifacts/pipeline-browser.log"
+
+      - name: Upload browser results and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-artifacts
+          path: |
+            ci-artifacts/
+            poc/harness/tests/harness-*.png
+          if-no-files-found: warn
+
+  pipeline:
+    name: Docker-backed pipeline evidence suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned Rust toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustc --version
+          cargo --version
+
+      - name: Docker preflight
+        run: |
+          set -euo pipefail
+          docker version
+          docker info
+
+      - name: Build pinned oracle image
+        run: |
+          set -euo pipefail
+          # Builds anvesana-oracle:t01 from poc/oracle/Dockerfile.
+          # Network is needed at build time for the pinned base/snapshot.
+          make -C poc/oracle build
+
+      - name: Build host CLI
+        working-directory: poc/engine
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p anvesana-cli
+
+      - name: Run pipeline suite against oracle
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifacts /tmp/opencode/evidence
+          # pipeline_suite.py uses /tmp/opencode/pipe_data (creates ~300 MB of
+          # inputs), deletes/recreates --work, and invokes `sudo -n docker`
+          # internally (available on GitHub-hosted runners). It exits 0 even
+          # when individual criteria fail; inspect the JSON summary.
+          python3 poc/engine/scripts/pipeline_suite.py \
+            --cli poc/engine/target/release/anvesana-cli \
+            --out ci-artifacts/pipeline-suite.json \
+            --work /tmp/opencode/pipe_work \
+            2>&1 | tee ci-artifacts/pipeline-suite.log
+
+      - name: Summarize pipeline suite results
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -f ci-artifacts/pipeline-suite.json ]; then
+            python3 - <<'PY'
+          import json
+          with open('ci-artifacts/pipeline-suite.json', encoding='utf-8') as f:
+              report = json.load(f)
+          print('functionalPassCount', report.get('functionalPassCount'), '/', report.get('functionalTotal'))
+          print(json.dumps(report.get('summary', {}), indent=2, sort_keys=True))
+          PY
+          fi
+
+      - name: Upload pipeline suite results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-artifacts
+          path: ci-artifacts/
+          if-no-files-found: warn

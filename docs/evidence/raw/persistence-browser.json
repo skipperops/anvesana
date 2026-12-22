@@ -1,0 +1,91 @@
+{
+  "schema": "anvesana.browser-persistence.v1",
+  "runs": [
+    {
+      "browser": "chromium",
+      "checks": [
+        {
+          "name": "first tab writer",
+          "pass": true
+        },
+        {
+          "name": "progress + workspace write",
+          "pass": true
+        },
+        {
+          "name": "reload writer lock",
+          "pass": true
+        },
+        {
+          "name": "progress survives reload",
+          "pass": true
+        },
+        {
+          "name": "IndexedDB workspace survives reload",
+          "pass": true
+        },
+        {
+          "name": "corrupt progress resets safely",
+          "pass": true
+        },
+        {
+          "name": "second tab is read-only",
+          "pass": true
+        },
+        {
+          "name": "second tab still has isolated engine",
+          "pass": true
+        },
+        {
+          "name": "closing writer promotes reloaded second tab",
+          "pass": true
+        }
+      ],
+      "passed": 9,
+      "total": 9
+    },
+    {
+      "browser": "firefox",
+      "checks": [
+        {
+          "name": "first tab writer",
+          "pass": true
+        },
+        {
+          "name": "progress + workspace write",
+          "pass": true
+        },
+        {
+          "name": "reload writer lock",
+          "pass": true
+        },
+        {
+          "name": "progress survives reload",
+          "pass": true
+        },
+        {
+          "name": "IndexedDB workspace survives reload",
+          "pass": true
+        },
+        {
+          "name": "corrupt progress resets safely",
+          "pass": true
+        },
+        {
+          "name": "second tab is read-only",
+          "pass": true
+        },
+        {
+          "name": "second tab still has isolated engine",
+          "pass": true
+        },
+        {
+          "name": "closing writer promotes reloaded second tab",
+          "pass": true
+        }
+      ],
+      "passed": 9,
+      "total": 9
+    }
+  ]
+}

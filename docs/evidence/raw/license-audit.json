@@ -1,0 +1,306 @@
+{
+  "schema": "anvesana.license-audit.v1",
+  "rust": {
+    "workspace_license": "Apache-2.0",
+    "cargo_lock_sha256": "0af158c1cdbcb8490725043a63258845b69d69a6d910d15a62fe2121391d870c",
+    "linked_into_wasm_package_count": 34,
+    "license_counts": {
+      "Unlicense OR MIT": 2,
+      "Apache-2.0": 4,
+      "MIT OR Apache-2.0": 22,
+      "Apache-2.0 OR MIT": 2,
+      "MIT": 3,
+      "(MIT OR Apache-2.0) AND Unicode-3.0": 1
+    },
+    "packages": [
+      {
+        "name": "aho-corasick",
+        "version": "1.1.5",
+        "license": "Unlicense OR MIT",
+        "repository": "https://github.com/BurntSushi/aho-corasick",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "anvesana-engine",
+        "version": "0.1.0",
+        "license": "Apache-2.0",
+        "repository": null,
+        "source": "local path"
+      },
+      {
+        "name": "anvesana-vfs",
+        "version": "0.1.0",
+        "license": "Apache-2.0",
+        "repository": null,
+        "source": "local path"
+      },
+      {
+        "name": "anvesana-wasm",
+        "version": "0.1.0",
+        "license": "Apache-2.0",
+        "repository": null,
+        "source": "local path"
+      },
+      {
+        "name": "awk-rs",
+        "version": "0.2.0",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/quinnjr/rawk",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "bit-set",
+        "version": "0.8.0",
+        "license": "Apache-2.0 OR MIT",
+        "repository": "https://github.com/contain-rs/bit-set",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "bit-vec",
+        "version": "0.8.0",
+        "license": "Apache-2.0 OR MIT",
+        "repository": "https://github.com/contain-rs/bit-vec",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "block-buffer",
+        "version": "0.10.4",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/RustCrypto/utils",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "cfg-if",
+        "version": "1.0.5",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/rust-lang/cfg-if",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "cpufeatures",
+        "version": "0.2.17",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/RustCrypto/utils",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "crypto-common",
+        "version": "0.1.7",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/RustCrypto/traits",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "digest",
+        "version": "0.10.7",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/RustCrypto/traits",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "eawk",
+        "version": "0.1.1",
+        "license": "Apache-2.0",
+        "repository": "https://github.com/awklib/eawk",
+        "source": "local path"
+      },
+      {
+        "name": "fancy-regex",
+        "version": "0.20.2",
+        "license": "MIT",
+        "repository": "https://github.com/fancy-regex/fancy-regex",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "generic-array",
+        "version": "0.14.7",
+        "license": "MIT",
+        "repository": "https://github.com/fizyk20/generic-array.git",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "itoa",
+        "version": "1.0.19",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/dtolnay/itoa",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "libc",
+        "version": "0.2.192",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/rust-lang/libc",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "memchr",
+        "version": "2.8.4",
+        "license": "Unlicense OR MIT",
+        "repository": "https://github.com/BurntSushi/memchr",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "proc-macro2",
+        "version": "1.0.107",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/dtolnay/proc-macro2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "quote",
+        "version": "1.0.47",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/dtolnay/quote",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "regex",
+        "version": "1.13.2",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/rust-lang/regex",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "regex-automata",
+        "version": "0.4.19",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/rust-lang/regex",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "regex-syntax",
+        "version": "0.8.12",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/rust-lang/regex",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "serde",
+        "version": "1.0.230",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/serde-rs/serde",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "serde_core",
+        "version": "1.0.230",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/serde-rs/serde",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "serde_derive",
+        "version": "1.0.230",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/serde-rs/serde",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "serde_json",
+        "version": "1.0.157",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/serde-rs/json",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "sha2",
+        "version": "0.10.9",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/RustCrypto/hashes",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "syn",
+        "version": "3.0.10",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/dtolnay/syn",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "thiserror",
+        "version": "2.0.21",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/dtolnay/thiserror",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "thiserror-impl",
+        "version": "2.0.21",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/dtolnay/thiserror",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "typenum",
+        "version": "1.20.1",
+        "license": "MIT OR Apache-2.0",
+        "repository": "https://github.com/paholg/typenum",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "unicode-ident",
+        "version": "1.0.27",
+        "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+        "repository": "https://github.com/dtolnay/unicode-ident",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "zmij",
+        "version": "1.0.23",
+        "license": "MIT",
+        "repository": "https://github.com/dtolnay/zmij",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      }
+    ],
+    "copyleft_in_shipped_wasm": false,
+    "verdict": "All linked crate licenses are permissive (MIT, Apache-2.0, Unlicense, Unicode-3.0 alternatives); compatible with Apache-2.0 distribution."
+  },
+  "vendored": [
+    {
+      "component": "eawk 0.1.1 (patched)",
+      "path": "poc/engine/vendor/eawk",
+      "license": "Apache-2.0",
+      "license_file": "poc/engine/vendor/eawk/LICENSE",
+      "note": "Patched local fork; 636 added / 92 removed source lines."
+    },
+    {
+      "component": "xterm.js",
+      "path": "poc/harness/vendor/xterm",
+      "license": "MIT",
+      "license_file": "poc/harness/vendor/xterm/LICENSE",
+      "sha256": "1f991ac3b4b283ebf96e60ae23a00a52765dd3a2e46fa6fdda9f1aab032f7495",
+      "note": "Vendored browser terminal library, unmodified."
+    }
+  ],
+  "oracles": {
+    "tools": "dash, bash, GNU coreutils, grep, sed, findutils, gawk, onetrue-awk",
+    "use": "CI and evidence only; inside Docker image anvesana-oracle:t01. No GPL binaries or sources committed or shipped in the engine WASM/harness.",
+    "verdict": "GPL oracle tools are not shipped; compatible with Apache-2.0 distribution of shipped artifacts."
+  },
+  "maintenance": {
+    "pin": "poc/engine/Cargo.lock and poc/smokes/Cargo.lock pin all crate versions; eawk is a local patched vendor crate.",
+    "dependency_count_note": "34 crates linked into anvesana-wasm including workspace crates; awk-rs is linked because the engine exposes both AWK adapters, though eawk is the selected runtime engine.",
+    "key_maintenance_signals": [
+      {
+        "crate": "eawk",
+        "version": "0.1.1",
+        "signal": "Young 0.x crate; selected only because it passes 100% of the frozen corpus; local fork must be maintained/upstreamed."
+      },
+      {
+        "crate": "awk-rs",
+        "version": "0.2.0",
+        "signal": "Young 0.x crate; fails REQ/INT gates and is not selected for default execution."
+      },
+      {
+        "crate": "brush-core",
+        "version": "0.3.5",
+        "signal": "Active upstream shell project, but rejects wasm32-unknown-unknown and wasm32-wasip1 builds due tokio::sync; not shipped."
+      },
+      {
+        "crate": "regex/fancy-regex/serde/sha2",
+        "version": "lock pinned",
+        "signal": "Widely used maintained Rust ecosystem crates pinned in Cargo.lock."
+      }
+    ]
+  }
+}

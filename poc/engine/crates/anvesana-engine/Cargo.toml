@@ -1,0 +1,15 @@
+[package]
+name = "anvesana-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anvesana-vfs = { path = "../anvesana-vfs" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+regex = { workspace = true }
+fancy-regex = { workspace = true }
+eawk = { workspace = true }
+awk-rs = { workspace = true }
+sha2 = { workspace = true }

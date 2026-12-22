@@ -1,0 +1,247 @@
+{
+  "schema": "anvesana.browser-harness-run.v1",
+  "runs": [
+    {
+      "browser": "chromium",
+      "elapsed_ms": 2925,
+      "result": {
+        "schema": "anvesana.browser-harness.v1",
+        "total": 27,
+        "passed": 27,
+        "results": [
+          {
+            "name": "smoke: echo hi",
+            "pass": true
+          },
+          {
+            "name": "smoke: cat hello.txt",
+            "pass": true
+          },
+          {
+            "name": "smoke: echo a > f; echo b >> f; cat < f",
+            "pass": true
+          },
+          {
+            "name": "smoke: echo a | cat",
+            "pass": true
+          },
+          {
+            "name": "smoke: printf \"x\\ny\\n\" | grep y",
+            "pass": true
+          },
+          {
+            "name": "smoke: f() { echo \"fn:$1\"; }; f ok",
+            "pass": true
+          },
+          {
+            "name": "smoke: for x in a b c; do echo $x; done",
+            "pass": true
+          },
+          {
+            "name": "smoke: echo $(echo sub)",
+            "pass": true
+          },
+          {
+            "name": "smoke: cat <<'EOF'\nline1\nline2\nEOF",
+            "pass": true
+          },
+          {
+            "name": "smoke: cat data.txt | awk -F: '{ s += $2 } END { print s }'",
+            "pass": true
+          },
+          {
+            "name": "challenge refuses fs.read",
+            "pass": true
+          },
+          {
+            "name": "challenge refuses replayed workspace message",
+            "pass": true
+          },
+          {
+            "name": "workspace fs.write",
+            "pass": true
+          },
+          {
+            "name": "snapshot hash",
+            "pass": true
+          },
+          {
+            "name": "snapshot restore hash",
+            "pass": true
+          },
+          {
+            "name": "restore byte-identical",
+            "pass": true
+          },
+          {
+            "name": "reset message",
+            "pass": true
+          },
+          {
+            "name": "interrupt message",
+            "pass": true
+          },
+          {
+            "name": "progress rejects unvalidated write",
+            "pass": true
+          },
+          {
+            "name": "progress writes on pass",
+            "pass": true
+          },
+          {
+            "name": "malformed import rejected",
+            "pass": true
+          },
+          {
+            "name": "traversal import rejected",
+            "pass": true
+          },
+          {
+            "name": "oversized import rejected",
+            "pass": true
+          },
+          {
+            "name": "safe import preview",
+            "pass": true
+          },
+          {
+            "name": "IndexedDB workspace roundtrip",
+            "pass": true
+          },
+          {
+            "name": "IndexedDB workspace export schema",
+            "pass": true
+          },
+          {
+            "name": "100 worker kill/respawn clean",
+            "pass": true
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "xtermRendered": true
+    },
+    {
+      "browser": "firefox",
+      "elapsed_ms": 5519,
+      "result": {
+        "schema": "anvesana.browser-harness.v1",
+        "total": 27,
+        "passed": 27,
+        "results": [
+          {
+            "name": "smoke: echo hi",
+            "pass": true
+          },
+          {
+            "name": "smoke: cat hello.txt",
+            "pass": true
+          },
+          {
+            "name": "smoke: echo a > f; echo b >> f; cat < f",
+            "pass": true
+          },
+          {
+            "name": "smoke: echo a | cat",
+            "pass": true
+          },
+          {
+            "name": "smoke: printf \"x\\ny\\n\" | grep y",
+            "pass": true
+          },
+          {
+            "name": "smoke: f() { echo \"fn:$1\"; }; f ok",
+            "pass": true
+          },
+          {
+            "name": "smoke: for x in a b c; do echo $x; done",
+            "pass": true
+          },
+          {
+            "name": "smoke: echo $(echo sub)",
+            "pass": true
+          },
+          {
+            "name": "smoke: cat <<'EOF'\nline1\nline2\nEOF",
+            "pass": true
+          },
+          {
+            "name": "smoke: cat data.txt | awk -F: '{ s += $2 } END { print s }'",
+            "pass": true
+          },
+          {
+            "name": "challenge refuses fs.read",
+            "pass": true
+          },
+          {
+            "name": "challenge refuses replayed workspace message",
+            "pass": true
+          },
+          {
+            "name": "workspace fs.write",
+            "pass": true
+          },
+          {
+            "name": "snapshot hash",
+            "pass": true
+          },
+          {
+            "name": "snapshot restore hash",
+            "pass": true
+          },
+          {
+            "name": "restore byte-identical",
+            "pass": true
+          },
+          {
+            "name": "reset message",
+            "pass": true
+          },
+          {
+            "name": "interrupt message",
+            "pass": true
+          },
+          {
+            "name": "progress rejects unvalidated write",
+            "pass": true
+          },
+          {
+            "name": "progress writes on pass",
+            "pass": true
+          },
+          {
+            "name": "malformed import rejected",
+            "pass": true
+          },
+          {
+            "name": "traversal import rejected",
+            "pass": true
+          },
+          {
+            "name": "oversized import rejected",
+            "pass": true
+          },
+          {
+            "name": "safe import preview",
+            "pass": true
+          },
+          {
+            "name": "IndexedDB workspace roundtrip",
+            "pass": true
+          },
+          {
+            "name": "IndexedDB workspace export schema",
+            "pass": true
+          },
+          {
+            "name": "100 worker kill/respawn clean",
+            "pass": true
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "xtermRendered": true
+    }
+  ]
+}

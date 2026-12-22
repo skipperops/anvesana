@@ -1,0 +1,41 @@
+{
+  "results": [
+    {
+      "cancelLatencyMs": 10.19,
+      "cooperativeCancelled": true,
+      "exitStatus": 124,
+      "limitHit": true,
+      "name": "shell_while_true",
+      "script": "while true; do :; done",
+      "sessionUsableAfter": true
+    },
+    {
+      "cancelLatencyMs": 10.19,
+      "cooperativeCancelled": true,
+      "exitStatus": 124,
+      "limitHit": true,
+      "name": "awk_begin_loop",
+      "script": "awk 'BEGIN { while (1) {} }'",
+      "sessionUsableAfter": true
+    },
+    {
+      "cancelLatencyMs": 0.2,
+      "cooperativeCancelled": false,
+      "exitStatus": 0,
+      "limitHit": false,
+      "name": "yes_sort",
+      "script": "yes | sort",
+      "sessionUsableAfter": true
+    },
+    {
+      "cancelLatencyMs": 0.13,
+      "cooperativeCancelled": false,
+      "exitStatus": 0,
+      "limitHit": false,
+      "name": "yes_cat_cat",
+      "script": "yes | cat | cat",
+      "sessionUsableAfter": true
+    }
+  ],
+  "schema": "anvesana.cancel-suite.v1"
+}

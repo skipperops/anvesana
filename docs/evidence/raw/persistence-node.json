@@ -1,0 +1,131 @@
+{
+  "schema": "anvesana.persistence-node.v1",
+  "total": 31,
+  "passed": 31,
+  "results": [
+    {
+      "name": "schema names",
+      "pass": true
+    },
+    {
+      "name": "path safety \"notes.txt\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"dir/sub/file-1.txt\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"/abs\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"../x\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"a/../b\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"a/./b\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"a//b\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"a\\\\b\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"a\\u0000b\"",
+      "pass": true
+    },
+    {
+      "name": "path safety \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "pass": true
+    },
+    {
+      "name": "progress rejects non-object",
+      "pass": true
+    },
+    {
+      "name": "progress rejects schema",
+      "pass": true
+    },
+    {
+      "name": "progress rejects missing map",
+      "pass": true
+    },
+    {
+      "name": "progress rejects bad passed flag",
+      "pass": true
+    },
+    {
+      "name": "progress accepts baseline",
+      "pass": true
+    },
+    {
+      "name": "workspace rejects traversal",
+      "pass": true
+    },
+    {
+      "name": "workspace rejects non-text",
+      "pass": true
+    },
+    {
+      "name": "workspace rejects too many files",
+      "pass": true
+    },
+    {
+      "name": "workspace rejects oversized content",
+      "pass": true
+    },
+    {
+      "name": "parse rejects malformed",
+      "pass": true
+    },
+    {
+      "name": "parse rejects oversized raw",
+      "pass": true
+    },
+    {
+      "name": "parse rejects wrong kind schema",
+      "pass": true
+    },
+    {
+      "name": "parse safe preview",
+      "pass": true
+    },
+    {
+      "name": "load missing progress default",
+      "pass": true
+    },
+    {
+      "name": "load corrupt progress resets",
+      "pass": true
+    },
+    {
+      "name": "progress write rejected unless pass",
+      "pass": true
+    },
+    {
+      "name": "progress write accepted on pass",
+      "pass": true
+    },
+    {
+      "name": "export progress roundtrip",
+      "pass": true
+    },
+    {
+      "name": "progress quota failure returns false",
+      "pass": true
+    }
+  ]
+}

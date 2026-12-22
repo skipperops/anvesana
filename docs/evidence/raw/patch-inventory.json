@@ -1,0 +1,101 @@
+{
+  "schema": "anvesana.patch-inventory.v1",
+  "patches": [
+    {
+      "component": "eawk 0.1.1",
+      "kind": "patch/fork (vendored)",
+      "path": "poc/engine/vendor/eawk",
+      "source": "crates.io eawk 0.1.1 (local registry copy)",
+      "per_file": {
+        "Cargo.toml": {
+          "added": 0,
+          "removed": 27
+        },
+        "ast.rs": {
+          "added": 2,
+          "removed": 0
+        },
+        "builtins.rs": {
+          "added": 213,
+          "removed": 12
+        },
+        "fields.rs": {
+          "added": 27,
+          "removed": 2
+        },
+        "interp.rs": {
+          "added": 254,
+          "removed": 65
+        },
+        "io.rs": {
+          "added": 53,
+          "removed": 12
+        },
+        "lib.rs": {
+          "added": 34,
+          "removed": 1
+        },
+        "parser.rs": {
+          "added": 24,
+          "removed": 0
+        },
+        "value.rs": {
+          "added": 29,
+          "removed": 0
+        }
+      },
+      "source_added": 636,
+      "source_removed": 92,
+      "diff_file": "docs/evidence/logs/eawk_vendor.diff",
+      "purpose": "Add WASM/VFS host I/O hooks, AWK semantics/conformance fixes, builtins (CON features), regex/RS/FPAT/ARGV/getline support, deterministic clock/seed, and cooperative cancellation.",
+      "upstreamability": "Medium: changes are localized to eight source files but include public host-I/O hooks and cancellation semantics that would need upstream design agreement; not submitted."
+    }
+  ],
+  "adapters": [
+    {
+      "component": "anvesana-engine AWK adapter (EawkEngine + AwkRsEngine)",
+      "path": "poc/engine/crates/anvesana-engine/src/awk.rs",
+      "lines": 374,
+      "kind": "adapter"
+    },
+    {
+      "component": "anvesana-vfs",
+      "path": "poc/engine/crates/anvesana-vfs/src/lib.rs",
+      "lines": 742,
+      "kind": "own code"
+    },
+    {
+      "component": "custom shell interpreter under C1 contingency",
+      "path": "poc/engine/crates/anvesana-engine/src/{syntax,executor,expr,utils,runtime,contract,grading}.rs",
+      "lines": 7959,
+      "kind": "own code (C1 deviation)"
+    },
+    {
+      "component": "anvesana-wasm ABI",
+      "path": "poc/engine/crates/anvesana-wasm/src/lib.rs",
+      "lines": 104,
+      "kind": "own code"
+    },
+    {
+      "component": "anvesana-cli evidence suites",
+      "path": "poc/engine/crates/anvesana-cli/src/main.rs",
+      "lines": 1088,
+      "kind": "own test/evidence tooling"
+    }
+  ],
+  "unpatched_smokes": [
+    {
+      "component": "uutils uu_cat 0.13.0",
+      "result": "host and wasm32-wasip1 run; wasm32-unknown-unknown compile fails on platform::is_safe_overwrite cfg; not integrated"
+    },
+    {
+      "component": "grep-regex/grep-searcher stack",
+      "result": "host, TA, TB smoke pass; not selected for shipping; grep is implemented in own utils"
+    },
+    {
+      "component": "awk-rs 0.2.0",
+      "result": "host and TB smoke pass; TA compiles but runtime panics in std::env; 244/294 on corpus; not selected"
+    }
+  ],
+  "c1_deviation": "Plan contingency C1 (custom interpreter) was implemented without a separately recorded PO approval at G2. The broad owner instruction to finish the PoC authorized execution; this deviation is listed in the failure ledger for explicit ratification."
+}

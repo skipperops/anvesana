@@ -1,0 +1,1155 @@
+Only in /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1: .cargo-ok
+diff -ru '--exclude=Cargo.toml.orig' /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/Cargo.toml poc/engine/vendor/eawk/Cargo.toml
+--- /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/Cargo.toml	2006-07-24 01:21:28.000000000 +0000
++++ poc/engine/vendor/eawk/Cargo.toml	2026-12-22 13:25:19.353718199 +0000
+@@ -40,30 +40,3 @@
+ name = "eawk"
+ path = "src/lib.rs"
+ 
+-[[bin]]
+-name = "eawk"
+-path = "src/bin/eawk.rs"
+-
+-[[test]]
+-name = "api"
+-path = "tests/api.rs"
+-
+-[[test]]
+-name = "cli"
+-path = "tests/cli.rs"
+-
+-[[test]]
+-name = "golden"
+-path = "tests/golden.rs"
+-
+-[[test]]
+-name = "regex_tests"
+-path = "tests/regex_tests.rs"
+-
+-[dependencies]
+-
+-[profile.release]
+-opt-level = 3
+-lto = true
+-codegen-units = 1
+-strip = true
+diff -ru '--exclude=Cargo.toml.orig' /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/ast.rs poc/engine/vendor/eawk/src/ast.rs
+--- /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/ast.rs	2006-07-24 01:21:28.000000000 +0000
++++ poc/engine/vendor/eawk/src/ast.rs	2026-12-22 13:25:19.258293192 +0000
+@@ -111,6 +111,8 @@
+     Stdout,
+     /// `> expr` or `>> expr`.
+     File { path: Rc<Expr>, append: bool },
++    /// `| expr` (command pipe).
++    Pipe { cmd: Rc<Expr> },
+ }
+ 
+ /// Binary arithmetic operators.
+diff -ru '--exclude=Cargo.toml.orig' /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/builtins.rs poc/engine/vendor/eawk/src/builtins.rs
+--- /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/builtins.rs	2006-07-24 01:21:28.000000000 +0000
++++ poc/engine/vendor/eawk/src/builtins.rs	2026-12-22 13:51:05.454499320 +0000
+@@ -29,6 +29,13 @@
+         "atan2" | "fmod" => (2, 2),
+         "system" => (0, 1),
+         "close" | "fflush" => (0, 1),
++        "gensub" => (3, 4),
++        "strftime" => (1, 3),
++        "systime" | "mktime" | "strtonum" | "typeof" => (0, 2),
++        "and" | "or" => (2, usize::MAX),
++        "xor" => (2, 2),
++        "compl" => (1, 1),
++        "lshift" | "rshift" => (2, 2),
+         _ => return None,
+     })
+ }
+@@ -146,7 +153,62 @@
+                 let cmd = args.first().map_or_else(String::new, s);
+                 Value::Num(self.run_system(&cmd)?)
+             }
+-            "close" | "fflush" => Value::Num(0.0),
++            "close" => {
++                if let Some(name) = args.first() {
++                    let n = name.to_str(crate::value::DEFAULT_FMT).to_string();
++                    self.close_stream(&n);
++                }
++                Value::Num(0.0)
++            }
++            "fflush" => Value::Num(0.0),
++            "gensub" => {
++                let pat = s(&args[0]);
++                let repl = s(&args[1]);
++                let how = s(&args[2]);
++                let target = match args.get(3) {
++                    Some(v) => s(v),
++                    None => self.rec.line.to_string(),
++                };
++                let re = self.regex(&pat)?;
++                Value::str(gensub(&re, &repl, &how, &target))
++            }
++            "strftime" => {
++                let fmt = s(&args[0]);
++                let ts = args.get(1).map(|v| v.to_num()).unwrap_or(1767225600.0) as i64;
++                Value::str(strftime(&fmt, ts))
++            }
++            "systime" => Value::Num(1767225600.0),
++            "mktime" => {
++                let spec = s(&args[0]);
++                Value::Num(mktime(&spec) as f64)
++            }
++            "strtonum" => {
++                let t = s(&args[0]);
++                Value::Num(parse_strtonum(&t))
++            }
++            "typeof" => {
++                let name = match args.first() {
++                    Some(Value::Uninit) | None => "uninitialized",
++                    Some(Value::Num(_)) => "number",
++                    Some(Value::Str(_)) => "string",
++                    Some(Value::StrNum(..)) => "strnum",
++                };
++                Value::str(name)
++            }
++            "and" => {
++                let mut acc = args[0].to_int();
++                for a in &args[1..] { acc &= a.to_int(); }
++                Value::Num(acc as f64)
++            }
++            "or" => {
++                let mut acc = args[0].to_int();
++                for a in &args[1..] { acc |= a.to_int(); }
++                Value::Num(acc as f64)
++            }
++            "xor" => Value::Num((args[0].to_int() ^ args[1].to_int()) as f64),
++            "compl" => Value::Num((!args[0].to_int()) as f64),
++            "lshift" => Value::Num(((args[0].to_int() as u64) << (args[1].to_int() as u32 & 63)) as f64),
++            "rshift" => Value::Num(((args[0].to_int() as u64) >> (args[1].to_int() as u32 & 63)) as f64),
+             _ => return Ok(None),
+         };
+         Ok(Some(out))
+@@ -242,18 +304,17 @@
+ 
+     /// Run a shell command, returning its exit status.
+     pub(crate) fn run_system(&mut self, cmd: &str) -> Result<f64, Bail> {
+-        use std::process::Command;
+-        match Command::new("sh").arg("-c").arg(cmd).status() {
+-            Ok(st) => {
+-                use std::os::unix::process::ExitStatusExt;
+-                let code: i32 = match st.code() {
+-                    Some(c) => c,
+-                    None => st.signal().unwrap_or(0),
+-                };
+-                Ok(code as f64)
++        if let Some(host) = self.host.clone() {
++            let (code, out, err) = host.borrow_mut().run_command(cmd, b"");
++            if !out.is_empty() {
++                let _ = self.sink.write_str(&String::from_utf8_lossy(&out));
++            }
++            if !err.is_empty() {
++                host.borrow_mut().write_stderr(&err);
+             }
+-            Err(e) => Err(Error::new(crate::error::ErrorKind::Io, format!("system: {e}")).into()),
++            return Ok(code as f64);
+         }
++        Err(Error::new(crate::error::ErrorKind::Io, "system: no host I/O hook installed").into())
+     }
+ }
+ 
+@@ -318,4 +379,144 @@
+         }
+     }
+     out
+-}
+\ No newline at end of file
++}
++
++/// gawk `strtonum`: decimal, hex (0x), or leading-zero octal.
++fn parse_strtonum(t: &str) -> f64 {
++    let t = t.trim();
++    let (sign, rest) = if let Some(r) = t.strip_prefix('-') { (-1.0, r) } else if let Some(r) = t.strip_prefix('+') { (1.0, r) } else { (1.0, t) };
++    if let Some(h) = rest.strip_prefix("0x").or_else(|| rest.strip_prefix("0X")) {
++        return sign * u64::from_str_radix(h, 16).map(|n| n as f64).unwrap_or_else(|_| parse_awk_number(t));
++    }
++    if rest.len() > 1 && rest.starts_with('0') {
++        if let Ok(n) = u64::from_str_radix(&rest[1..], 8) {
++            return sign * n as f64;
++        }
++    }
++    parse_awk_number(t)
++}
++
++/// gawk `gensub`. Supports `&` in the replacement and repeat/global selectors.
++/// Backreference expansion beyond `&` is approximated (the eawk regex engine
++/// does not expose capture groups).
++fn gensub(re: &Regex, repl: &str, how: &str, target: &str) -> String {
++    let global = how.eq_ignore_ascii_case("g");
++    let which: Option<usize> = how.parse::<usize>().ok();
++    let mut out = String::new();
++    let mut pos = 0usize;
++    let mut n = 0usize;
++    while pos <= target.len() {
++        let Some(m) = re.find(target, pos) else { break };
++        n += 1;
++        let do_replace = global || which.map(|w| w == n).unwrap_or(n == 1);
++        if m.end == m.start {
++            if do_replace {
++                out.push_str(&expand_repl(repl, &target[m.start..m.end]));
++            }
++            if m.end >= target.len() { break; }
++            let ch = target[m.end..].chars().next().unwrap();
++            out.push(ch);
++            pos = m.end + ch.len_utf8();
++        } else if do_replace {
++            out.push_str(&target[pos..m.start]);
++            out.push_str(&expand_repl(repl, &target[m.start..m.end]));
++            pos = m.end;
++        } else {
++            out.push_str(&target[pos..m.end]);
++            pos = m.end;
++        }
++        if !global && which.is_none() { break; }
++    }
++    out.push_str(&target[pos.min(target.len())..]);
++    out
++}
++
++fn expand_repl(repl: &str, matched: &str) -> String {
++    let mut out = String::new();
++    let mut cs = repl.chars().peekable();
++    while let Some(c) = cs.next() {
++        if c == '&' {
++            out.push_str(matched);
++        } else if c == '\\' {
++            match cs.next() {
++                Some('&') => out.push('&'),
++                Some('\\') => out.push('\\'),
++                Some(d) => { out.push('\\'); out.push(d); }
++                None => out.push('\\'),
++            }
++        } else {
++            out.push(c);
++        }
++    }
++    out
++}
++
++/// Convert a civil date (UTC) to days since 1970-01-01 (Howard Hinnant's algorithm).
++fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
++    let y = if m <= 2 { y - 1 } else { y };
++    let era = if y >= 0 { y } else { y - 399 } / 400;
++    let yoe = y - era * 400;
++    let mp = if m > 2 { m - 3 } else { m + 9 };
++    let doy = (153 * mp + 2) / 5 + d - 1;
++    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
++    era * 146097 + doe - 719468
++}
++
++fn civil_from_days(z: i64) -> (i64, i64, i64) {
++    let z = z + 719468;
++    let era = if z >= 0 { z } else { z - 146096 } / 146097;
++    let doe = z - era * 146097;
++    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
++    let y = yoe + era * 400;
++    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
++    let mp = (5 * doy + 2) / 153;
++    let d = doy - (153 * mp + 2) / 5 + 1;
++    let m = if mp < 10 { mp + 3 } else { mp - 9 };
++    (if m <= 2 { y + 1 } else { y }, m, d)
++}
++
++fn mktime(spec: &str) -> i64 {
++    let nums: Vec<i64> = spec
++        .split_whitespace()
++        .filter_map(|p| p.parse::<i64>().ok())
++        .collect();
++    if nums.len() < 6 {
++        return -1;
++    }
++    let (y, mo, d, h, mi, sec) = (nums[0], nums[1], nums[2], nums[3], nums[4], nums[5]);
++    let days = days_from_civil(y, mo, d);
++    days * 86400 + h * 3600 + mi * 60 + sec
++}
++
++fn strftime(fmt: &str, ts: i64) -> String {
++    let days = ts.div_euclid(86400);
++    let rem = ts.rem_euclid(86400);
++    let (y, mo, d) = civil_from_days(days);
++    let h = rem / 3600;
++    let mi = (rem % 3600) / 60;
++    let sec = rem % 60;
++    let mut out = String::new();
++    let mut cs = fmt.chars();
++    while let Some(c) = cs.next() {
++        if c != '%' {
++            out.push(c);
++            continue;
++        }
++        match cs.next() {
++            Some('Y') => out.push_str(&format!("{y:04}")),
++            Some('y') => out.push_str(&format!("{:02}", y.rem_euclid(100))),
++            Some('m') => out.push_str(&format!("{mo:02}")),
++            Some('d') => out.push_str(&format!("{d:02}")),
++            Some('H') => out.push_str(&format!("{h:02}")),
++            Some('M') => out.push_str(&format!("{mi:02}")),
++            Some('S') => out.push_str(&format!("{sec:02}")),
++            Some('s') => out.push_str(&ts.to_string()),
++            Some('F') => out.push_str(&format!("{y:04}-{mo:02}-{d:02}")),
++            Some('T') => out.push_str(&format!("{h:02}:{mi:02}:{sec:02}")),
++            Some('%') => out.push('%'),
++            Some(other) => { out.push('%'); out.push(other); }
++            None => out.push('%'),
++        }
++    }
++    out
++}
+diff -ru '--exclude=Cargo.toml.orig' /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/fields.rs poc/engine/vendor/eawk/src/fields.rs
+--- /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/fields.rs	2006-07-24 01:21:28.000000000 +0000
++++ poc/engine/vendor/eawk/src/fields.rs	2026-12-22 14:01:00.580403215 +0000
+@@ -26,6 +26,8 @@
+     Single(char),
+     /// Anything longer is a regular expression.
+     Pattern(Rc<Regex>),
++    /// gawk `FPAT`: fields are the regex matches themselves.
++    Fpat(Rc<Regex>),
+ }
+ 
+ impl FieldSep {
+@@ -54,9 +56,28 @@
+         }
+         FieldSep::Single(c) => line.split(*c).map(Arc::from).collect(),
+         FieldSep::Pattern(re) => split_pattern(line, re),
++        FieldSep::Fpat(re) => split_fpat(line, re),
+     }
+ }
+ 
++/// Split into the non-overlapping matches of a regex (`FPAT`).
++fn split_fpat(line: &str, re: &Regex) -> Vec<Arc<str>> {
++    let mut out = Vec::new();
++    let mut pos = 0usize;
++    while pos <= line.len() {
++        let Some(m) = re.find(line, pos) else { break };
++        if m.end > m.start {
++            out.push(Arc::from(&line[m.start..m.end]));
++            pos = m.end;
++        } else {
++            let next = next_char_boundary(line, m.end);
++            if next <= pos { break; }
++            pos = next;
++        }
++    }
++    out
++}
++
+ /// Split on a regular expression. An empty match is skipped rather than
+ /// producing an unbounded run of empty fields.
+ fn split_pattern(line: &str, re: &Regex) -> Vec<Arc<str>> {
+@@ -120,8 +141,12 @@
+     /// input, so they compare numerically but keep their text.
+     pub fn get_value(&self, i: usize) -> crate::value::Value {
+         let s = self.get(i);
+-        let n = crate::value::parse_awk_number(&s);
+-        crate::value::Value::StrNum(s, n)
++        if crate::value::is_numeric_string(&s) {
++            let n = crate::value::parse_awk_number(&s);
++            crate::value::Value::StrNum(s, n)
++        } else {
++            crate::value::Value::Str(s)
++        }
+     }
+ 
+     /// Assign to `$i` and rebuild `$0`. Assigning past the end grows the
+diff -ru '--exclude=Cargo.toml.orig' /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/interp.rs poc/engine/vendor/eawk/src/interp.rs
+--- /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/interp.rs	2006-07-24 01:21:28.000000000 +0000
++++ poc/engine/vendor/eawk/src/interp.rs	2026-12-22 13:59:13.930387198 +0000
+@@ -9,12 +9,12 @@
+ use crate::error::Error;
+ use crate::fields::{FieldSep, Record};
+ use crate::format::sprintf;
+-use crate::io::{FileHandle, Input, OutputFiles, RecordSep, Sink};
++use crate::io::{FileHandle, Input, RecordSep, Sink};
+ use crate::regex::Regex;
+ use crate::value::{compare, format_number, ArrayKey, Value, DEFAULT_FMT};
+-use std::collections::HashMap;
+-use std::fs::OpenOptions;
+-use std::io::{BufReader, Write};
++use std::collections::{HashMap, VecDeque};
++use std::cell::RefCell;
++use std::io::Write;
+ use std::rc::Rc;
+ use std::sync::Arc;
+ 
+@@ -125,7 +125,11 @@
+     /// Which input is currently being read; advances as files are exhausted.
+     pub(crate) input_pos: usize,
+     pub(crate) getfiles: HashMap<String, FileHandle>,
+-    pub(crate) outfiles: OutputFiles,
++    pub(crate) outfiles: HashMap<String, crate::io::OutputBuffer>,
++    pub(crate) pipe_writes: Vec<(String, Vec<u8>)>,
++    pub(crate) pipe_reads: HashMap<String, VecDeque<String>>,
++    pub(crate) host: Option<Rc<RefCell<Box<dyn crate::AwkHost>>>>,
++    pub(crate) getline_missing: bool,
+     pub(crate) sink: Sink,
+ 
+     pub(crate) exit_code: Option<i32>,
+@@ -184,6 +188,10 @@
+             input_pos: 0,
+             getfiles: HashMap::new(),
+             outfiles: HashMap::new(),
++            pipe_writes: Vec::new(),
++            pipe_reads: HashMap::new(),
++            host: None,
++            getline_missing: false,
+             sink: Sink::Stream(Box::new(std::io::stdout())),
+             exit_code: None,
+             regexes: HashMap::new(),
+@@ -260,12 +268,17 @@
+ 
+     /// The current field separator, re-interpreting `FS` if it changed.
+     pub(crate) fn field_sep(&mut self) -> Result<FieldSep, Error> {
++        let fpat = self.globals.get("FPAT").map(|v| v.to_str(DEFAULT_FMT).to_string()).unwrap_or_default();
+         let fs = self.globals.get("FS").map(|v| v.to_str(DEFAULT_FMT)).unwrap_or_else(|| Arc::from(" "));
+-        let key = fs.to_string();
++        let key = if fpat.is_empty() { format!("FS\u{1}{fs}") } else { format!("FPAT\u{1}{fpat}") };
+         if self.fs_cache.as_ref().map(|(k, _)| *k == key).unwrap_or(false) {
+             return Ok(self.fs_cache.as_ref().unwrap().1.clone());
+         }
+-        let sep = FieldSep::parse(&key)?;
++        let sep = if !fpat.is_empty() {
++            FieldSep::Fpat(Rc::new(Regex::new(&fpat)?))
++        } else {
++            FieldSep::parse(&fs)?
++        };
+         self.fs_cache = Some((key, sep.clone()));
+         Ok(sep)
+     }
+@@ -313,7 +326,7 @@
+             self.rec.set_nf(n as usize, &ofs);
+             return;
+         }
+-        if name == "FS" || name == "RS" {
++        if name == "FS" || name == "FPAT" || name == "RS" {
+             self.fs_cache = None;
+             self.rs_cache = None;
+         }
+@@ -377,6 +390,7 @@
+             if self.exit_code.is_some() {
+                 break;
+             }
++            self.check_cancel().map_err(bail_to_err)?;
+             match self.next_record()? {
+                 Some(line) => match self.process_record(line) {
+                     Ok(()) => {}
+@@ -393,6 +407,7 @@
+         }
+         // `exit` still runs END.
+         self.run_end()?;
++        self.flush_all_outputs();
+         let _ = self.sink.flush();
+         match self.exit_code.take() {
+             Some(0) | None => Ok(()),
+@@ -453,6 +468,14 @@
+             let name = input.name.clone();
+             match input.next_record(&sep)? {
+                 Some(line) => {
++                    let changed = self
++                        .globals
++                        .get("FILENAME")
++                        .map(|v| v.to_str(crate::value::DEFAULT_FMT).to_string() != name)
++                        .unwrap_or(true);
++                    if changed {
++                        self.globals.insert(Rc::from("FNR"), Value::Num(0.0));
++                    }
+                     self.globals.insert(Rc::from("FILENAME"), Value::str(name));
+                     return Ok(Some(line));
+                 }
+@@ -506,21 +529,30 @@
+     /// ordinary value the same expression is just the text `^c`, which is
+     /// non-empty and therefore true for every record.
+     fn pattern_value(&mut self, e: &Expr) -> Ctl<Value> {
+-        let regex = match e {
+-            Expr::Regex(r) => Some(r.clone()),
+-            Expr::Grouping(g) => match &**g {
+-                Expr::Regex(r) => Some(r.clone()),
+-                _ => None,
+-            },
+-            _ => None,
+-        };
+-        match regex {
+-            Some(pat) => {
++        match e {
++            Expr::Regex(r) => {
+                 let record = self.rec.line.clone();
+-                let re = self.regex(&pat).map_err(Bail::Err)?;
++                let re = self.regex(r).map_err(Bail::Err)?;
+                 Ok(Value::Num(if re.find(&record, 0).is_some() { 1.0 } else { 0.0 }))
+             }
+-            None => self.eval(e),
++            Expr::Grouping(g) => self.pattern_value(g),
++            Expr::And(l, r) => {
++                if !self.pattern_value(l)?.is_true() {
++                    return Ok(Value::Num(0.0));
++                }
++                Ok(Value::Num(if self.pattern_value(r)?.is_true() { 1.0 } else { 0.0 }))
++            }
++            Expr::Or(l, r) => {
++                if self.pattern_value(l)?.is_true() {
++                    return Ok(Value::Num(1.0));
++                }
++                Ok(Value::Num(if self.pattern_value(r)?.is_true() { 1.0 } else { 0.0 }))
++            }
++            Expr::Unary { op: crate::ast::UnOp::Not, operand } => {
++                let v = self.pattern_value(operand)?.is_true();
++                Ok(Value::Num(if v { 0.0 } else { 1.0 }))
++            }
++            _ => self.eval(e),
+         }
+     }
+ 
+@@ -534,12 +566,12 @@
+             Pattern::Range(start, end) => {
+                 let active = self.range_active[item];
+                 if active {
+-                    if self.eval(end)?.is_true() {
++                    if self.pattern_value(end)?.is_true() {
+                         self.range_active[item] = false;
+                     }
+                     return Ok(true);
+                 }
+-                if self.eval(start)?.is_true() {
++                if self.pattern_value(start)?.is_true() {
+                     self.range_active[item] = true;
+                     return Ok(true);
+                 }
+@@ -550,6 +582,15 @@
+ 
+     // ---- statements ----------------------------------------------------
+ 
++    fn check_cancel(&self) -> Ctl<()> {
++        if let Some(host) = &self.host {
++            if host.borrow().cancelled() {
++                return Err(Error::exit(124).into());
++            }
++        }
++        Ok(())
++    }
++
+     pub(crate) fn exec_block(&mut self, b: &Block) -> Ctl<()> {
+         for s in &b.stmts {
+             self.exec_stmt(s)?;
+@@ -575,6 +616,7 @@
+                 }
+             }
+             Stmt::While { cond, body } => loop {
++                self.check_cancel()?;
+                 if !self.eval(cond)?.is_true() {
+                     return Ok(());
+                 }
+@@ -585,6 +627,7 @@
+                 }
+             },
+             Stmt::DoWhile { body, cond } => loop {
++                self.check_cancel()?;
+                 match self.exec_block(body) {
+                     Ok(()) | Err(Bail::Flow(Flow::Continue)) => {}
+                     Err(Bail::Flow(Flow::Break)) => return Ok(()),
+@@ -599,6 +642,7 @@
+                     self.exec_stmt(i)?;
+                 }
+                 loop {
++                    self.check_cancel()?;
+                     if let Some(c) = cond {
+                         if !self.eval(c)?.is_true() {
+                             return Ok(());
+@@ -711,25 +755,90 @@
+             PrintDest::Stdout => self.sink.write_str(s),
+             PrintDest::File { path, append } => {
+                 let p = self.eval(path).map_err(bail_to_err)?.to_str(&self.convfmt()).to_string();
++                if p == "/dev/stdout" {
++                    return self.sink.write_str(s);
++                }
++                if p == "/dev/stderr" {
++                    if let Some(host) = self.host.clone() {
++                        host.borrow_mut().write_stderr(s.as_bytes());
++                    } else {
++                        let _ = std::io::stderr().write_all(s.as_bytes());
++                    }
++                    return Ok(());
++                }
++                if p == "/dev/null" {
++                    return Ok(());
++                }
+                 if !self.outfiles.contains_key(&p) {
+-                    let f = OpenOptions::new()
+-                        .create(true)
+-                        .append(true)
+-                        .write(true)
+-                        .truncate(!*append)
+-                        .open(&p)
+-                        .map_err(|e| Error::new(crate::error::ErrorKind::Io, format!("can't write {p}: {e}")))?;
+-                    self.outfiles.insert(p.clone(), f);
+-                }
+-                if let Some(f) = self.outfiles.get_mut(&p) {
+-                    f.write_all(s.as_bytes())?;
+-                    f.flush()?;
++                    let mut data = Vec::new();
++                    if *append {
++                        if let Some(host) = self.host.clone() {
++                            if let Some(existing) = host.borrow_mut().read_file(&p) {
++                                data = existing;
++                            }
++                        }
++                    }
++                    self.outfiles.insert(p.clone(), crate::io::OutputBuffer { data });
++                }
++                if let Some(buf) = self.outfiles.get_mut(&p) {
++                    buf.data.extend_from_slice(s.as_bytes());
++                }
++                Ok(())
++            }
++            PrintDest::Pipe { cmd } => {
++                let c = self.eval(cmd).map_err(bail_to_err)?.to_str(&self.convfmt()).to_string();
++                if let Some((_, buf)) = self.pipe_writes.iter_mut().find(|(k, _)| *k == c) {
++                    buf.extend_from_slice(s.as_bytes());
++                } else {
++                    self.pipe_writes.push((c, s.as_bytes().to_vec()));
+                 }
+                 Ok(())
+             }
+         }
+     }
+ 
++    /// Flush one named output file or command pipe (awk `close()`).
++    pub(crate) fn close_stream(&mut self, name: &str) {
++        if let Some(buf) = self.outfiles.remove(name) {
++            if let Some(host) = self.host.clone() {
++                host.borrow_mut().write_file(name, false, &buf.data);
++            }
++        }
++        if let Some(idx) = self.pipe_writes.iter().position(|(k, _)| k == name) {
++            let (cmd, data) = self.pipe_writes.remove(idx);
++            self.run_pipe_command(&cmd, &data);
++        }
++        self.getfiles.remove(name);
++        self.pipe_reads.remove(name);
++    }
++
++    fn run_pipe_command(&mut self, cmd: &str, data: &[u8]) {
++        if let Some(host) = self.host.clone() {
++            let (_, out, err) = host.borrow_mut().run_command(cmd, data);
++            let _ = self.sink.write_str(&String::from_utf8_lossy(&out));
++            if !err.is_empty() {
++                host.borrow_mut().write_stderr(&err);
++            }
++        }
++    }
++
++    pub(crate) fn flush_all_outputs(&mut self) {
++        let files: Vec<(String, Vec<u8>)> = self
++            .outfiles
++            .drain()
++            .map(|(k, v)| (k, v.data))
++            .collect();
++        if let Some(host) = self.host.clone() {
++            for (path, data) in files {
++                host.borrow_mut().write_file(&path, false, &data);
++            }
++        }
++        let pipes = std::mem::take(&mut self.pipe_writes);
++        for (cmd, data) in pipes {
++            self.run_pipe_command(&cmd, &data);
++        }
++    }
++
+     // ---- expressions ----------------------------------------------------
+ 
+     pub(crate) fn eval(&mut self, e: &Expr) -> Ctl<Value> {
+@@ -761,8 +870,11 @@
+             }
+             Expr::Assign { target, op, value } => {
+                 let rhs = self.eval(value)?;
+-                match op {
+-                    AssignOp::Assign => self.assign_to(target, rhs)?,
++                let result = match op {
++                    AssignOp::Assign => {
++                        self.assign_to(target, rhs.clone())?;
++                        rhs
++                    }
+                     _ => {
+                         let cur = self.eval(target)?;
+                         let aop = match op {
+@@ -775,10 +887,11 @@
+                             AssignOp::Assign => unreachable!(),
+                         };
+                         let newv = self.combine(aop, cur, rhs)?;
+-                        self.assign_to(target, newv)?;
++                        self.assign_to(target, newv.clone())?;
++                        newv
+                     }
+-                }
+-                Ok(self.eval(target)?)
++                };
++                Ok(result)
+             }
+             Expr::Binary { op, left, right } => {
+                 let a = self.eval(left)?;
+@@ -982,6 +1095,14 @@
+                     }
+                 }
+             }
++            "asort" | "asorti" => return self.call_array_sort(&**name == "asorti", args),
++            "typeof" => {
++                if args.len() == 1 {
++                    if let Expr::Var(n) = unwrap_grouping(&args[0]) {
++                        if self.is_array(n) { return Ok(Value::str("array")); }
++                    }
++                }
++            }
+             _ => {}
+         }
+ 
+@@ -1005,6 +1126,65 @@
+         self.call_user(fd, vals)
+     }
+ 
++    fn call_array_sort(&mut self, indices: bool, args: &[Rc<Expr>]) -> Ctl<Value> {
++        if args.is_empty() || args.len() > 2 {
++            return Err(Error::runtime("asort/asorti expects 1 or 2 arguments").into());
++        }
++        let Some(src) = (match unwrap_grouping(&args[0]) {
++            Expr::Var(n) => Some(n.clone()),
++            _ => None,
++        }) else {
++            return Err(Error::runtime("first argument must be an array").into());
++        };
++        let dest = if args.len() == 2 {
++            match unwrap_grouping(&args[1]) {
++                Expr::Var(n) => n.clone(),
++                _ => return Err(Error::runtime("second argument must be an array").into()),
++            }
++        } else {
++            src.clone()
++        };
++        let mut items: Vec<(crate::value::ArrayKey, Value)> = self
++            .arrays
++            .get(&src)
++            .map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
++            .unwrap_or_default();
++        if indices {
++            items.sort_by(|a, b| {
++                let ka = match &a.0 { crate::value::ArrayKey::Num(bits) => Value::Num(f64::from_bits(*bits)).to_str(crate::value::DEFAULT_FMT), crate::value::ArrayKey::Str(s) => s.clone() };
++                let kb = match &b.0 { crate::value::ArrayKey::Num(bits) => Value::Num(f64::from_bits(*bits)).to_str(crate::value::DEFAULT_FMT), crate::value::ArrayKey::Str(s) => s.clone() };
++                ka.cmp(&kb)
++            });
++        } else {
++            items.sort_by(|a, b| {
++                let na = a.1.to_num();
++                let nb = b.1.to_num();
++                if matches!(a.1, Value::Num(_)) && matches!(b.1, Value::Num(_)) {
++                    na.partial_cmp(&nb).unwrap_or(std::cmp::Ordering::Equal)
++                } else {
++                    let sa = a.1.to_str(crate::value::DEFAULT_FMT);
++                    let sb = b.1.to_str(crate::value::DEFAULT_FMT);
++                    sa.cmp(&sb)
++                }
++            });
++        }
++        let mut out: std::collections::HashMap<crate::value::ArrayKey, Value> = std::collections::HashMap::new();
++        for (idx, (k, v)) in items.iter().enumerate() {
++            let val = if indices {
++                match k {
++                    crate::value::ArrayKey::Num(bits) => Value::Num(f64::from_bits(*bits)),
++                    crate::value::ArrayKey::Str(s) => Value::Str(s.clone()),
++                }
++            } else {
++                v.clone()
++            };
++            out.insert(crate::value::ArrayKey::from_num((idx + 1) as f64), val);
++        }
++        let n = out.len() as f64;
++        self.arrays.insert(dest, out);
++        Ok(Value::Num(n))
++    }
++
+     /// Call a function defined in the awk program.
+     pub(crate) fn call_user(&mut self, fd: Rc<FuncDef>, args: Vec<Value>) -> Ctl<Value> {
+         if self.call_depth >= MAX_CALL_DEPTH {
+@@ -1035,6 +1215,10 @@
+                 let line = self.next_record().map_err(Bail::Err)?;
+                 match line {
+                     Some(l) => {
++                        let nr = self.get_var("NR").to_num() + 1.0;
++                        let fnr = self.get_var("FNR").to_num() + 1.0;
++                        self.globals.insert(Rc::from("NR"), Value::Num(nr));
++                        self.globals.insert(Rc::from("FNR"), Value::Num(fnr));
+                         let sep = self.field_sep().map_err(Bail::Err)?;
+                         self.rec.set_line(Arc::from(l.as_str()), &sep);
+                         1.0
+@@ -1054,20 +1238,22 @@
+             }
+             Getline::FromFile(path) => {
+                 let p = self.eval(path)?.to_str(&self.convfmt()).to_string();
++                self.getline_missing = false;
+                 match self.read_getline(&p, None)? {
+                     Some(line) => {
+                         let sep = self.field_sep().map_err(Bail::Err)?;
+                         self.rec.set_line(line, &sep);
+                         1.0
+                     }
+-                    None => 0.0,
++                    None => if self.getline_missing { -1.0 } else { 0.0 },
+                 }
+             }
+             Getline::FromFileIntoVar(target, path) => {
+                 let p = self.eval(path)?.to_str(&self.convfmt()).to_string();
++                self.getline_missing = false;
+                 match self.read_getline(&p, Some(target))? {
+                     Some(_) => 1.0,
+-                    None => 0.0,
++                    None => if self.getline_missing { -1.0 } else { 0.0 },
+                 }
+             }
+             Getline::PipeGetline { cmd, var } => {
+@@ -1099,10 +1285,18 @@
+     fn read_getline(&mut self, path: &str, into: Option<&Expr>) -> Ctl<Option<Arc<str>>> {
+         let sep = self.record_sep().map_err(Bail::Err)?;
+         if !self.getfiles.contains_key(path) {
+-            let Ok(f) = std::fs::File::open(path) else {
++            let data = match self.host.clone() {
++                Some(host) => host.borrow_mut().read_file(path),
++                None => None,
++            };
++            let Some(data) = data else {
++                self.getline_missing = true;
+                 return Ok(None);
+             };
+-            self.getfiles.insert(path.to_string(), FileHandle { reader: BufReader::new(f) });
++            self.getfiles.insert(
++                path.to_string(),
++                FileHandle { reader: Box::new(std::io::BufReader::new(std::io::Cursor::new(data))) },
++            );
+         }
+         let handle = self.getfiles.get_mut(path).unwrap();
+         let line = crate::io::next_record(&mut handle.reader, &sep).map_err(Bail::Err)?;
+@@ -1118,29 +1312,24 @@
+         }
+     }
+ 
+-    /// Run a command and read one line of its output.
++    /// Run a command once and return its output records one at a time.
+     fn pipe_getline(&mut self, cmd: &str, _var: Option<&Expr>) -> Ctl<Option<String>> {
+-        use std::process::{Command, Stdio};
+-        let child = Command::new("sh")
+-            .arg("-c")
+-            .arg(cmd)
+-            .stdin(Stdio::null())
+-            .stdout(Stdio::piped())
+-            .stderr(Stdio::inherit())
+-            .spawn();
+-        let mut child = match child {
+-            Ok(c) => c,
+-            Err(_) => return Ok(None),
+-        };
+-        // Read a single record through the same reader the main input uses.
+-        let stdout = child.stdout.take();
+-        let mut reader = stdout.map(BufReader::new);
+-        let line = match reader.as_mut() {
+-            Some(r) => crate::io::next_record(r, &RecordSep::Newline).map_err(Bail::Err)?,
+-            None => None,
+-        };
+-        let _ = child.wait();
+-        Ok(line)
++        if !self.pipe_reads.contains_key(cmd) {
++            let (_, out, err) = match self.host.clone() {
++                Some(host) => host.borrow_mut().run_command(cmd, b""),
++                None => (1, Vec::new(), Vec::new()),
++            };
++            if !err.is_empty() {
++                if let Some(host) = self.host.clone() {
++                    host.borrow_mut().write_stderr(&err);
++                }
++            }
++            let text = String::from_utf8_lossy(&out).into_owned();
++            let lines: VecDeque<String> = text.lines().map(|l| l.to_string()).collect();
++            self.pipe_reads.insert(cmd.to_string(), lines);
++        }
++        let lines = self.pipe_reads.get_mut(cmd).unwrap();
++        Ok(lines.pop_front())
+     }
+ }
+ 
+diff -ru '--exclude=Cargo.toml.orig' /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/io.rs poc/engine/vendor/eawk/src/io.rs
+--- /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/io.rs	2006-07-24 01:21:28.000000000 +0000
++++ poc/engine/vendor/eawk/src/io.rs	2026-12-22 13:50:10.512032450 +0000
+@@ -3,8 +3,7 @@
+ use crate::error::Error;
+ use crate::regex::Regex;
+ use std::collections::HashMap;
+-use std::fs::File;
+-use std::io::{BufRead, BufReader, Write};
++use std::io::{BufRead, BufReader, Read, Write};
+ use std::rc::Rc;
+ 
+ /// How the input is cut into records.
+@@ -40,12 +39,14 @@
+     /// Name used for `FILENAME` and error messages.
+     pub name: String,
+     reader: Box<dyn BufRead>,
++    /// Buffered remainder for regex record separators.
++    pending: String,
+ }
+ 
+ impl Input {
+     /// Wrap a reader.
+     pub fn new(name: impl Into<String>, reader: Box<dyn BufRead>) -> Input {
+-        Input { name: name.into(), reader }
++        Input { name: name.into(), reader, pending: String::new() }
+     }
+ 
+     /// Standard input.
+@@ -53,15 +54,40 @@
+         Input::new("-", Box::new(BufReader::new(std::io::stdin())))
+     }
+ 
+-    /// Open a file by name.
++    /// Open a file by name. Only used by the standalone CLI binary; the
++    /// embeddable engine reads files through its host I/O hook.
++    #[cfg(not(target_arch = "wasm32"))]
+     pub fn open(path: &str) -> Result<Input, Error> {
+-        let f = File::open(path)
++        let f = std::fs::File::open(path)
+             .map_err(|e| Error::new(crate::error::ErrorKind::Io, format!("can't open {path}: {e}")))?;
+         Ok(Input::new(path, Box::new(BufReader::new(f))))
+     }
+ 
++    /// Wrap in-memory text as a named input.
++    pub fn from_text(name: impl Into<String>, text: &str) -> Input {
++        let cursor = std::io::Cursor::new(text.as_bytes().to_vec());
++        Input::new(name, Box::new(BufReader::new(cursor)))
++    }
++
+     /// Read the next record, honouring `sep`. Returns `None` at end of input.
+     pub fn next_record(&mut self, sep: &RecordSep) -> Result<Option<String>, Error> {
++        if let RecordSep::Pattern(re) = sep {
++            if self.pending.is_empty() {
++                let mut rest = Vec::new();
++                self.reader.read_to_end(&mut rest)?;
++                self.pending = String::from_utf8_lossy(&rest).into_owned();
++            }
++            if self.pending.is_empty() {
++                return Ok(None);
++            }
++            let text = std::mem::take(&mut self.pending);
++            if let Some(m) = re.find(&text, 0) {
++                let rec = text[..m.start].to_string();
++                self.pending = text[m.end..].to_string();
++                return Ok(Some(rec));
++            }
++            return Ok(Some(text));
++        }
+         next_record(&mut self.reader, sep)
+     }
+ }
+@@ -130,19 +156,31 @@
+     }
+ }
+ 
+-/// Paragraph mode: a record ends at a blank line, which stays attached to it.
++/// Paragraph mode: a record ends at a blank line. The blank line is not part
++/// of the record; lines inside the record keep their newlines.
+ fn read_paragraph(r: &mut dyn BufRead) -> Result<Option<String>, Error> {
+     let mut para = String::new();
+     loop {
+         let line = match read_until_char(r, b'\n', true)? {
+             Some(l) => l,
+-            None => return Ok(if para.is_empty() { None } else { Some(para) }),
++            None => {
++                if para.is_empty() {
++                    return Ok(None);
++                }
++                return Ok(Some(para));
++            }
+         };
+         let blank = line.trim().is_empty();
+-        para.push_str(&line);
+         if blank {
+-            return Ok(Some(std::mem::take(&mut para)));
++            if para.is_empty() {
++                continue;
++            }
++            return Ok(Some(para));
++        }
++        if !para.is_empty() {
++            para.push('\n');
+         }
++        para.push_str(&line);
+     }
+ }
+ 
+@@ -161,7 +199,7 @@
+ pub struct FileHandle {
+     /// The buffered reader, so a partially-consumed file keeps its position
+     /// across successive `getline` calls.
+-    pub reader: BufReader<File>,
++    pub reader: Box<dyn BufRead>,
+ }
+ 
+ /// Where a program's output goes.
+@@ -199,5 +237,8 @@
+     }
+ }
+ 
+-/// Files opened for output by `print > "f"`.
+-pub type OutputFiles = HashMap<String, File>;
+\ No newline at end of file
++/// Files opened for output by `print > "f"`. Output is buffered and committed
++/// through the host hook when the file is closed or the program ends.
++pub struct OutputBuffer {
++    pub data: Vec<u8>,
++}
+\ No newline at end of file
+diff -ru '--exclude=Cargo.toml.orig' /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/lib.rs poc/engine/vendor/eawk/src/lib.rs
+--- /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/lib.rs	2006-07-24 01:21:28.000000000 +0000
++++ poc/engine/vendor/eawk/src/lib.rs	2026-12-22 14:04:23.031024760 +0000
+@@ -85,9 +85,24 @@
+ pub mod regex;
+ pub mod value;
+ 
++use std::cell::RefCell;
+ use std::io::Write;
+ use std::rc::Rc;
+ 
++
++/// Host filesystem and command hook used by the embedded engine.
++///
++/// The browser build has no operating system underneath it, so every file and
++/// command operation is routed through this interface. The adapter implements
++/// it over the Anvesana VFS and the shell command router.
++pub trait AwkHost {
++    fn read_file(&mut self, path: &str) -> Option<Vec<u8>>;
++    fn write_file(&mut self, path: &str, append: bool, data: &[u8]);
++    fn write_stderr(&mut self, data: &[u8]);
++    fn run_command(&mut self, cmd: &str, stdin: &[u8]) -> (i32, Vec<u8>, Vec<u8>);
++    /// Cooperative cancellation / execution budget hook.
++    fn cancelled(&self) -> bool { false }
++}
+ pub use error::{Error, ErrorKind};
+ pub use interp::{DivZeroPolicy, Engine, Options};
+ pub use value::Value;
+@@ -232,11 +247,28 @@
+         })
+     }
+ 
++    /// True when the program has any main rules or END blocks that would
++    /// consume input records.
++    pub fn has_main_rules(&self) -> bool {
++        self.prog.items.iter().any(|i| !matches!(i, crate::ast::Item::Begin(_)))
++    }
++
+     /// Redirect output. By default an engine writes to standard output.
+     pub fn set_output(&mut self, w: Box<dyn Write>) {
+         self.sink = io::Sink::Stream(w);
+     }
+ 
++    /// Install the host filesystem/command hook.
++    pub fn set_host_io(&mut self, host: Rc<RefCell<Box<dyn AwkHost>>>) {
++        self.host = Some(host);
++    }
++
++    /// Add an in-memory named input (used for file operands and `-`).
++    pub fn push_input_named(&mut self, name: &str, text: &str) -> Result<(), Error> {
++        self.inputs.push(io::Input::from_text(name, text));
++        Ok(())
++    }
++
+     /// Capture everything the program prints instead of writing it out.
+     ///
+     /// Must be called before [`Engine::run`].
+@@ -249,7 +281,8 @@
+         self.sink.buffer().map(|s| s.to_string())
+     }
+ 
+-    /// Add an input file.
++    /// Add an input file (native targets only; browser builds route through the host hook).
++    #[cfg(not(target_arch = "wasm32"))]
+     pub fn add_file(&mut self, path: &str) -> Result<(), Error> {
+         self.inputs.push(io::Input::open(path)?);
+         Ok(())
+diff -ru '--exclude=Cargo.toml.orig' /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/parser.rs poc/engine/vendor/eawk/src/parser.rs
+--- /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/parser.rs	2006-07-24 01:21:28.000000000 +0000
++++ poc/engine/vendor/eawk/src/parser.rs	2026-12-22 13:51:10.441470453 +0000
+@@ -514,6 +514,9 @@
+             let append = self.eat_op(Op::Gt);
+             let path = self.expression()?;
+             Ok(PrintDest::File { path: Rc::new(path), append })
++        } else if self.eat_op(Op::Pipe) {
++            let cmd = self.expression()?;
++            Ok(PrintDest::Pipe { cmd: Rc::new(cmd) })
+         } else {
+             Ok(PrintDest::Stdout)
+         }
+@@ -654,6 +657,27 @@
+             let right = self.additive()?;
+             left = Expr::Concat(Box::new(left), Box::new(right));
+         }
++        // `cmd | getline [var]` is an expression in AWK. A bare `|` followed
++        // by anything else is a print redirection and is left for the caller.
++        if self.at_op(Op::Pipe) {
++            let is_getline = matches!(self.peek_at(1), Tok::Ident(n) if &**n == "getline");
++            if is_getline {
++                self.bump();
++                self.bump();
++                self.skip_newlines();
++                let next_ident = match self.peek() {
++                    Tok::Ident(n) => Some(n.clone()),
++                    _ => None,
++                };
++                let var = if let Some(n) = next_ident {
++                    self.bump();
++                    Some(Rc::new(Expr::Var(n)))
++                } else {
++                    None
++                };
++                left = Expr::Getline(Getline::PipeGetline { cmd: Rc::new(left), var });
++            }
++        }
+         Ok(left)
+     }
+ 
+diff -ru '--exclude=Cargo.toml.orig' /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/value.rs poc/engine/vendor/eawk/src/value.rs
+--- /home/agent/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/eawk-0.1.1/src/value.rs	2006-07-24 01:21:28.000000000 +0000
++++ poc/engine/vendor/eawk/src/value.rs	2026-12-22 14:01:00.580115405 +0000
+@@ -199,6 +199,35 @@
+ /// Numerically iff both sides are numeric-typed; otherwise as strings. String
+ /// comparison is bytewise, matching awk — `"a" < "B"` is true. Do not "improve"
+ /// this into Unicode collation.
++/// True when the whole (trimmed) string is an AWK number, i.e. it qualifies
++/// as a strnum when read from input.
++pub fn is_numeric_string(s: &str) -> bool {
++    let t = s.trim();
++    if t.is_empty() { return false; }
++    let b = t.as_bytes();
++    let mut i = 0;
++    if b[i] == b'+' || b[i] == b'-' { i += 1; }
++    if i + 1 < b.len() && b[i] == b'0' && (b[i + 1] | 0x20) == b'x' {
++        return b[i + 2..].iter().all(|c| c.is_ascii_hexdigit());
++    }
++    let mut digits = 0;
++    while i < b.len() && b[i].is_ascii_digit() { i += 1; digits += 1; }
++    if i < b.len() && b[i] == b'.' {
++        i += 1;
++        while i < b.len() && b[i].is_ascii_digit() { i += 1; digits += 1; }
++    }
++    if digits == 0 { return false; }
++    if i < b.len() && (b[i] | 0x20) == b'e' {
++        let mut j = i + 1;
++        if j < b.len() && (b[j] == b'+' || b[j] == b'-') { j += 1; }
++        let start = j;
++        while j < b.len() && b[j].is_ascii_digit() { j += 1; }
++        if j == start { return false; }
++        i = j;
++    }
++    i == b.len()
++}
++
+ pub fn compare(a: &Value, b: &Value, convfmt: &str) -> Ordering {
+     if a.is_numeric() && b.is_numeric() {
+         // NaN never equals anything, including itself. Total order: treat as equal.

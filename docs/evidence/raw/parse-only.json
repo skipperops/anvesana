@@ -1,0 +1,81 @@
+{
+  "schema": "anvesana.parse-only.v1",
+  "total": 10,
+  "passed": 10,
+  "vfsHashUnchanged": true,
+  "workspaceNames": [
+    "in.txt"
+  ],
+  "results": [
+    {
+      "script": "echo hi",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 1
+    },
+    {
+      "script": "echo a > out.txt",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 1
+    },
+    {
+      "script": "cat in.txt | grep x | wc -l",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 1
+    },
+    {
+      "script": "f() { echo \"$1\"; }; f ok",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 2
+    },
+    {
+      "script": "for x in a b c; do echo $x; done",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 1
+    },
+    {
+      "script": "while read l; do echo \"$l\"; done < in.txt",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 1
+    },
+    {
+      "script": "if test -f in.txt; then echo yes; else echo no; fi",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 1
+    },
+    {
+      "script": "case \"$x\" in a) echo A;; *) echo other;; esac",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 1
+    },
+    {
+      "script": "echo $(printf \"x\\n\" | tr x y)",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 1
+    },
+    {
+      "script": "cat <<'EOF'\nline\nEOF",
+      "ok": true,
+      "executed": true,
+      "hasTree": true,
+      "statements": 1
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "anvesana.wasm-inspect.v1",
+  "path": "poc/harness/engine.wasm",
+  "bytes": 1692150,
+  "version": 1,
+  "imports": [],
+  "exports": [
+    {
+      "name": "memory",
+      "kind": "memory",
+      "index": 0
+    },
+    {
+      "name": "anv_alloc",
+      "kind": "func",
+      "index": 27
+    },
+    {
+      "name": "anv_dispatch",
+      "kind": "func",
+      "index": 28
+    },
+    {
+      "name": "anv_free",
+      "kind": "func",
+      "index": 29
+    },
+    {
+      "name": "anv_output_len",
+      "kind": "func",
+      "index": 30
+    },
+    {
+      "name": "anv_output_ptr",
+      "kind": "func",
+      "index": 31
+    },
+    {
+      "name": "anv_state",
+      "kind": "func",
+      "index": 32
+    },
+    {
+      "name": "anv_version",
+      "kind": "func",
+      "index": 33
+    }
+  ],
+  "forbiddenImports": [],
+  "isolationPass": true
+}

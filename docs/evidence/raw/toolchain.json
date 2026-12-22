@@ -1,0 +1,24 @@
+{
+  "schema": "anvesana.toolchain.v1",
+  "os": "Linux-7.0.14-sailor.20-x86_64-4k-x86_64-with-glibc2.41",
+  "kernel": "Linux sbx-001madmw83mpk9aq1swmwzk7xq6 7.0.14-sailor.20-x86_64-4k #1 SMP PREEMPT Sun Dec 13 21:05:06 UTC 2026 x86_64 GNU/Linux",
+  "arch": "x86_64",
+  "cpus": 4,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "rustup_targets_installed": [
+    "wasm32-unknown-unknown",
+    "wasm32-wasip1",
+    "x86_64-unknown-linux-gnu"
+  ],
+  "node": "v20.19.2",
+  "npm": "11.21.3",
+  "python": "Python 3.14.11",
+  "docker": "Docker version 29.10.2, build 57d3ebd50e85d419aea23dcbab0d012e0863e930",
+  "oracle_image": "anvesana-oracle:t01 2964b95db542 sha256:2964b95db542cf01504c692e2c184787a08e084a123ffe6ae0ddb1c6db63e269\ndebian:13-slim faa19aad47c2 sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979\nhello-world:latest 8c1bdbe92e92 sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1",
+  "commands": {
+    "TA_build": "cargo build --release --target wasm32-unknown-unknown -p anvesana-wasm",
+    "TB_build": "cargo build --release --target wasm32-wasip1 -p anvesana-wasm",
+    "CLI_build": "cargo build --release -p anvesana-cli"
+  }
+}

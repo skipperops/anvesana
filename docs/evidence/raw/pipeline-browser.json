@@ -1,0 +1,123 @@
+{
+  "schema": "anvesana.browser-pipeline.v1",
+  "runs": [
+    {
+      "browser": "chromium",
+      "checks": [
+        {
+          "name": "S-B10 interrupt latency raw recorded",
+          "pass": true
+        },
+        {
+          "name": "S-B10 interrupt not observed until exec returns (documented failure)",
+          "pass": true
+        },
+        {
+          "name": "session usable after interrupt/reset",
+          "pass": true
+        },
+        {
+          "name": "main thread stays responsive while Worker executes",
+          "pass": true
+        },
+        {
+          "name": "S-B4 kill during active command ends Worker",
+          "pass": true
+        },
+        {
+          "name": "S-B4 respawn + snapshot restore clean",
+          "pass": true
+        },
+        {
+          "name": "S-B4 respawn under provisional 1s target",
+          "pass": true
+        }
+      ],
+      "passed": 7,
+      "total": 7,
+      "measurements": {
+        "interrupt": {
+          "execDurationMs": 154.40000000037253,
+          "interruptResponseAtMs": 154.5,
+          "interruptLatencyAfterDispatchMs": 0.09999999962747097,
+          "observedDuringExec": false,
+          "execLimitHit": true,
+          "execStatus": 124,
+          "sessionUsableAfterInterrupt": true,
+          "mainThreadTimerTickDuringExecMs": 0
+        },
+        "kill": {
+          "killedResponseSeen": false,
+          "respawnMs": 36.59999999962747,
+          "restoredOk": true,
+          "restoredHashMatches": true,
+          "workspaceNames": [
+            "keep.txt"
+          ],
+          "dirtyLeakAbsent": true,
+          "keepPresent": true,
+          "keepContent": "keep\n"
+        }
+      }
+    },
+    {
+      "browser": "firefox",
+      "checks": [
+        {
+          "name": "S-B10 interrupt latency raw recorded",
+          "pass": true
+        },
+        {
+          "name": "S-B10 interrupt not observed until exec returns (documented failure)",
+          "pass": true
+        },
+        {
+          "name": "session usable after interrupt/reset",
+          "pass": true
+        },
+        {
+          "name": "main thread stays responsive while Worker executes",
+          "pass": true
+        },
+        {
+          "name": "S-B4 kill during active command ends Worker",
+          "pass": true
+        },
+        {
+          "name": "S-B4 respawn + snapshot restore clean",
+          "pass": true
+        },
+        {
+          "name": "S-B4 respawn under provisional 1s target",
+          "pass": true
+        }
+      ],
+      "passed": 7,
+      "total": 7,
+      "measurements": {
+        "interrupt": {
+          "execDurationMs": 145,
+          "interruptResponseAtMs": 145,
+          "interruptLatencyAfterDispatchMs": 0,
+          "observedDuringExec": false,
+          "execLimitHit": true,
+          "execStatus": 124,
+          "sessionUsableAfterInterrupt": true,
+          "mainThreadTimerTickDuringExecMs": 0
+        },
+        "kill": {
+          "killedResponseSeen": false,
+          "respawnMs": 45,
+          "restoredOk": true,
+          "restoredHashMatches": true,
+          "workspaceNames": [
+            "keep.txt"
+          ],
+          "dirtyLeakAbsent": true,
+          "keepPresent": true,
+          "keepContent": "keep\n"
+        }
+      }
+    }
+  ]
+}

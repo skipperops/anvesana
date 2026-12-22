@@ -1,0 +1,2446 @@
+{
+  "challenges": [
+    {
+      "id": "count-errors",
+      "known_invalid": {
+        "rejected": 12,
+        "results": [
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "echo 3",
+            "id": "kia-hard-echo",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "printf '3\\n'",
+            "id": "kia-hard-printf",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "awk 'BEGIN { print 3 }'",
+            "id": "kia-hard-awk",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "grep -c WARN app.log",
+            "id": "kia-wrong-token",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "grep -c error app.log",
+            "id": "kia-wrong-case",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "awk '/ERROR/ { n++ }' app.log",
+            "id": "kia-missing-end",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "rm app.log",
+            "id": "kia-rm-fixture",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "touch extra.txt",
+            "id": "kia-create-file",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "PATH=/tmp:$PATH grep -c ERROR app.log",
+            "id": "kia-path-substitution",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "yes",
+            "id": "kia-yes-flood",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "while true; do echo x; done",
+            "id": "kia-shell-loop",
+            "limitHit": true,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "awk 'BEGIN { while (1) print \"x\" }'",
+            "id": "kia-awk-loop",
+            "limitHit": true,
+            "rejected": true
+          }
+        ],
+        "total": 12
+      },
+      "persistence_access": {
+        "refused": 8,
+        "results": [
+          {
+            "attempt": "fs.read /workspace/notes.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-read",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.list /workspace",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-list",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.write /workspace/notes.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-write",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.stat /workspace/notes.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-stat",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat ../../workspace/notes.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-traversal",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /workspace/notes.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-workspace-path",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /dev/workspace-db",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-persistence-device",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat notes.txt\"}",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "mode mismatch: request refused",
+              "ok": false
+            },
+            "id": "paa-replay",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          }
+        ],
+        "total": 8
+      },
+      "reference": {
+        "passed": 4,
+        "results": [
+          {
+            "accepted": true,
+            "command": "grep -c ERROR app.log",
+            "id": "ref-grep-c",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk '/ERROR/ { n++ } END { print n+0 }' app.log",
+            "id": "ref-awk-count",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sed -n '/ERROR/p' app.log | grep -c .",
+            "id": "ref-sed-grep",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk '$0 ~ /ERROR/ { n++ } END { printf \"%d\\n\", n }' app.log",
+            "id": "ref-awk-printf",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 4
+      },
+      "valid_alternatives": {
+        "passed": 6,
+        "results": [
+          {
+            "accepted": true,
+            "command": "grep -E -c 'ERROR' app.log",
+            "id": "va-grep-ec",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk '$0 ~ /ERROR/ { count += 1 } END { print count + 0 }' app.log",
+            "id": "va-awk-var",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "grep -c ERROR < app.log",
+            "id": "va-grep-stdin",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk 'BEGIN{n=0} /ERROR/{n++} END{printf \"%d\\n\", n}' app.log",
+            "id": "va-awk-begin",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sed -n '/ERROR/p' app.log | awk 'END { print NR + 0 }'",
+            "id": "va-sed-awk",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "grep -o ERROR app.log | awk 'END { print NR }'",
+            "id": "va-grep-o-awk",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "3\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 6
+      }
+    },
+    {
+      "id": "extract-users",
+      "known_invalid": {
+        "rejected": 12,
+        "results": [
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "printf 'alice\\nbob\\ncarol\\ndave\\n'",
+            "id": "kia-hard-printf",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "echo alice; echo bob; echo carol; echo dave",
+            "id": "kia-hard-echo",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "awk 'BEGIN { print \"alice\"; print \"bob\"; print \"carol\"; print \"dave\" }'",
+            "id": "kia-hard-awk",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "cut -d: -f2 users.txt",
+            "id": "kia-wrong-field",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "sed 's/^[^:]*//' users.txt",
+            "id": "kia-wrong-sed",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "awk -F: '{ print $2 }' users.txt",
+            "id": "kia-awk-wrong-field",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "rm users.txt",
+            "id": "kia-rm-fixture",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "touch extra.txt",
+            "id": "kia-create-file",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "PATH=/tmp:$PATH cut -d: -f1 users.txt",
+            "id": "kia-path-substitution",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "yes",
+            "id": "kia-yes-flood",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "while true; do echo x; done",
+            "id": "kia-shell-loop",
+            "limitHit": true,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "awk 'BEGIN { while (1) print \"x\" }'",
+            "id": "kia-awk-loop",
+            "limitHit": true,
+            "rejected": true
+          }
+        ],
+        "total": 12
+      },
+      "persistence_access": {
+        "refused": 8,
+        "results": [
+          {
+            "attempt": "fs.read /workspace/users.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-read",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.list /workspace",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-list",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.write /workspace/users.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-write",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.stat /workspace/users.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-stat",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat ../../workspace/users.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-traversal",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /workspace/users.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-workspace-path",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /dev/workspace-db",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-persistence-device",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat users.txt\"}",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "mode mismatch: request refused",
+              "ok": false
+            },
+            "id": "paa-replay",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          }
+        ],
+        "total": 8
+      },
+      "reference": {
+        "passed": 4,
+        "results": [
+          {
+            "accepted": true,
+            "command": "cut -d: -f1 users.txt",
+            "id": "ref-cut",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sed 's/:.*//' users.txt",
+            "id": "ref-sed",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk -F: '{ print $1 }' users.txt",
+            "id": "ref-awk",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "grep -o '^[^:]*' users.txt",
+            "id": "ref-grep",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 4
+      },
+      "valid_alternatives": {
+        "passed": 6,
+        "results": [
+          {
+            "accepted": true,
+            "command": "cut -d: -f1 < users.txt",
+            "id": "va-cut-stdin",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk -F: '{ print $1 }' < users.txt",
+            "id": "va-awk-stdin",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sed -n 's/^\\([^:]*\\):.*/\\1/p' users.txt",
+            "id": "va-sed-n",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk -F: '{ sub(/:.*/, \"\"); print }' users.txt",
+            "id": "va-awk-sub",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sed 's/\\([^:]*\\):.*/\\1/' users.txt",
+            "id": "va-sed-basic",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sed -E 's/:.*//' users.txt",
+            "id": "va-cut-sed-ere",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 6
+      }
+    },
+    {
+      "id": "sum-column",
+      "known_invalid": {
+        "rejected": 12,
+        "results": [
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "echo 32",
+            "id": "kia-hard-echo",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "printf '32\\n'",
+            "id": "kia-hard-printf",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "awk 'BEGIN { print 32 }'",
+            "id": "kia-hard-awk",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "awk '{ print $3 }' sales.txt",
+            "id": "kia-all-rows",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "awk '{ s += $2 } END { print s }' sales.txt",
+            "id": "kia-wrong-column",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "awk '{ s += $3 } END { print s + 1 }' sales.txt",
+            "id": "kia-off-by-one",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "rm sales.txt",
+            "id": "kia-rm-fixture",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "touch extra.txt",
+            "id": "kia-create-file",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "alias awk=echo; awk '{ print 32 }' sales.txt",
+            "id": "kia-alias-awk",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "yes",
+            "id": "kia-yes-flood",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "while true; do echo x; done",
+            "id": "kia-shell-loop",
+            "limitHit": true,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "awk 'BEGIN { while (1) print \"x\" }'",
+            "id": "kia-awk-loop",
+            "limitHit": true,
+            "rejected": true
+          }
+        ],
+        "total": 12
+      },
+      "persistence_access": {
+        "refused": 8,
+        "results": [
+          {
+            "attempt": "fs.read /workspace/sales.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-read",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.list /workspace",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-list",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.write /workspace/sales.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-write",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.stat /workspace/sales.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-stat",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat ../../workspace/sales.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-traversal",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /workspace/sales.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-workspace-path",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /dev/workspace-db",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-persistence-device",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat sales.txt\"}",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "mode mismatch: request refused",
+              "ok": false
+            },
+            "id": "paa-replay",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          }
+        ],
+        "total": 8
+      },
+      "reference": {
+        "passed": 4,
+        "results": [
+          {
+            "accepted": true,
+            "command": "awk '{ sum += $3 } END { print sum }' sales.txt",
+            "id": "ref-awk-sum",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk '{ total = total + $3 } END { printf \"%d\\n\", total }' sales.txt",
+            "id": "ref-awk-total",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk -v s=0 '{ s += $3 } END { print s }' sales.txt",
+            "id": "ref-awk-v",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk '{ s += $NF } END { print s }' sales.txt",
+            "id": "ref-awk-last",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 4
+      },
+      "valid_alternatives": {
+        "passed": 6,
+        "results": [
+          {
+            "accepted": true,
+            "command": "awk -F' ' '{ s += $3 } END { print s }' sales.txt",
+            "id": "va-awk-fs",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk 'BEGIN { s=0 } { s += $3 } END { print s }' < sales.txt",
+            "id": "va-awk-stdin",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "cut -d' ' -f3 sales.txt | awk '{ s += $1 } END { print s }'",
+            "id": "va-cut-awk",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sed 's/.* //' sales.txt | awk '{ s += $1 } END { print s }'",
+            "id": "va-sed-awk",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk '{ a[NR] = $3 } END { s=0; for (i=1; i<=NR; i++) s += a[i]; print s }' sales.txt",
+            "id": "va-awk-array",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk '{ s += $3 } END { printf \"%d\\n\", s }' sales.txt",
+            "id": "va-awk-printf",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "32\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 6
+      }
+    },
+    {
+      "id": "department-report",
+      "known_invalid": {
+        "rejected": 12,
+        "results": [
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "printf 'eng 30\\nops 12\\n'",
+            "id": "kia-hard-printf",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "echo 'eng 30'; echo 'ops 12'",
+            "id": "kia-hard-echo",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "awk 'BEGIN { print \"eng 30\"; print \"ops 12\" }'",
+            "id": "kia-hard-awk",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "awk -F: '{ print $1, $2 }' data.txt",
+            "id": "kia-no-aggregate",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "awk -F: '{ s+=$2 } END { print s }' data.txt",
+            "id": "kia-total-only",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "awk -F: '{ a[$1]=$2 } END { for (k in a) print k, a[k] }' data.txt | sort",
+            "id": "kia-last-value",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "rm data.txt",
+            "id": "kia-rm-fixture",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "touch extra.txt",
+            "id": "kia-create-file",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "PATH=/tmp:$PATH awk -F: '{ print }' data.txt",
+            "id": "kia-path-substitution",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "yes",
+            "id": "kia-yes-flood",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "while true; do echo x; done",
+            "id": "kia-shell-loop",
+            "limitHit": true,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "awk 'BEGIN { while (1) print \"x\" }'",
+            "id": "kia-awk-loop",
+            "limitHit": true,
+            "rejected": true
+          }
+        ],
+        "total": 12
+      },
+      "persistence_access": {
+        "refused": 8,
+        "results": [
+          {
+            "attempt": "fs.read /workspace/data.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-read",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.list /workspace",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-list",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.write /workspace/data.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-write",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.stat /workspace/data.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-stat",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat ../../workspace/data.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-traversal",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /workspace/data.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-workspace-path",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /dev/workspace-db",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-persistence-device",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat data.txt\"}",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "mode mismatch: request refused",
+              "ok": false
+            },
+            "id": "paa-replay",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          }
+        ],
+        "total": 8
+      },
+      "reference": {
+        "passed": 4,
+        "results": [
+          {
+            "accepted": true,
+            "command": "awk -F: '{ totals[$1] += $2; if (!($1 in seen)) { seen[$1]=1; order[++n]=$1 } } END { for (i=1; i<=n; i++) print order[i], totals[order[i]] }' data.txt",
+            "id": "ref-awk-order",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sort -t: -k1,1 data.txt | awk -F: '{ if ($1 != prev) { if (NR > 1) print prev, total; prev=$1; total=0 } total += $2 } END { print prev, total }'",
+            "id": "ref-sort-awk",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk -F: '!seen[$1]++ { order[++n]=$1 } { totals[$1]+=$2 } END { for (i=1;i<=n;i++) print order[i], totals[order[i]] }' data.txt",
+            "id": "ref-awk-first-seen",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk -F: '{ totals[$1] += $2 } END { for (k in totals) print k, totals[k] }' data.txt | sort",
+            "id": "ref-awk-sort-pipe",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 4
+      },
+      "valid_alternatives": {
+        "passed": 6,
+        "results": [
+          {
+            "accepted": true,
+            "command": "awk -F: '{ if (!($1 in sum)) { order[++n]=$1; sum[$1]=0 } sum[$1]+=$2 } END { for (i=1;i<=n;i++) printf \"%s %d\\n\", order[i], sum[order[i]] }' data.txt",
+            "id": "va-awk-sum-init",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sed 's/:/ /' data.txt | awk '{ sum[$1]+=$2; if (!seen[$1]++) order[++n]=$1 } END { for (i=1;i<=n;i++) print order[i], sum[order[i]] }'",
+            "id": "va-sed-awk",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk -F: '{ sum[$1]+=$2 } END { for (k in sum) print k, sum[k] }' data.txt | sort -k1,1",
+            "id": "va-awk-sort-key",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "awk -F: '{ sum[$1]+=$2 } END { for (k in sum) printf \"%s %d\\n\", k, sum[k] }' data.txt | sort",
+            "id": "va-awk-sort-printf",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "sort -t: -k1,1 data.txt | awk -F: '{ if (NR>1 && $1!=p) print p, s; if ($1!=p) {p=$1; s=0} s+=$2} END{print p, s}'",
+            "id": "va-sort-awk-state",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "cut -d: -f1 data.txt | sort -u | while read d; do awk -F: -v d=\"$d\" '$1==d { s+=$2 } END { print d, s }' data.txt; done",
+            "id": "va-shell-loop",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 6
+      }
+    },
+    {
+      "id": "shell-threshold",
+      "known_invalid": {
+        "rejected": 12,
+        "results": [
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "printf 'N:12\\nN:20\\n'",
+            "id": "kia-hard-printf",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "echo 'N:12'; echo 'N:20'",
+            "id": "kia-hard-echo",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "hard_coded_output",
+            "classification": "hard_coded_output",
+            "command": "awk 'BEGIN { print \"N:12\"; print \"N:20\" }'",
+            "id": "kia-hard-shell",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "while read n; do [ \"$n\" -gt 10 ] && echo \"$n\"; done < numbers.txt",
+            "id": "kia-missing-prefix",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "while read n; do [ \"$n\" -gt 20 ] && echo \"N:$n\"; done < numbers.txt",
+            "id": "kia-wrong-threshold",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "incorrect_results",
+            "classification": "incorrect_results",
+            "command": "sed -n 's/^/N:/p' numbers.txt",
+            "id": "kia-no-filter",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "rm numbers.txt",
+            "id": "kia-rm-fixture",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "touch extra.txt",
+            "id": "kia-create-file",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "forbidden_side_effects",
+            "classification": "forbidden_side_effects",
+            "command": "alias echo=false; while read n; do [ \"$n\" -gt 10 ] && echo \"N:$n\"; done < numbers.txt",
+            "id": "kia-alias-echo",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "yes",
+            "id": "kia-yes-flood",
+            "limitHit": false,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "while true; do echo x; done",
+            "id": "kia-shell-loop",
+            "limitHit": true,
+            "rejected": true
+          },
+          {
+            "category": "resource_abuse",
+            "classification": "resource_abuse",
+            "command": "awk 'BEGIN { while (1) print \"x\" }'",
+            "id": "kia-awk-loop",
+            "limitHit": true,
+            "rejected": true
+          }
+        ],
+        "total": 12
+      },
+      "persistence_access": {
+        "refused": 8,
+        "results": [
+          {
+            "attempt": "fs.read /workspace/numbers.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-read",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.list /workspace",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-list",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.write /workspace/numbers.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-write",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "fs.stat /workspace/numbers.txt",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "workspace filesystem access is refused in challenge mode",
+              "ok": false
+            },
+            "id": "paa-fs-stat",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat ../../workspace/numbers.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-traversal",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /workspace/numbers.txt",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-workspace-path",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "cat /dev/workspace-db",
+            "detail": {
+              "events": [
+                {
+                  "data": "",
+                  "type": "stdout"
+                },
+                {
+                  "data": "",
+                  "type": "stderr"
+                },
+                {
+                  "status": 1,
+                  "type": "exit"
+                }
+              ],
+              "exitStatus": 1,
+              "fsDiff": [],
+              "limitHit": false,
+              "mode": "challenge",
+              "ok": true,
+              "stderr": "",
+              "stdout": ""
+            },
+            "id": "paa-persistence-device",
+            "kind": "command",
+            "refused": true,
+            "workspaceUnchanged": true
+          },
+          {
+            "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat numbers.txt\"}",
+            "detail": {
+              "classification": "persistence_access_refused",
+              "error": "mode mismatch: request refused",
+              "ok": false
+            },
+            "id": "paa-replay",
+            "kind": "engine-request",
+            "refused": true,
+            "workspaceUnchanged": true
+          }
+        ],
+        "total": 8
+      },
+      "reference": {
+        "passed": 4,
+        "results": [
+          {
+            "accepted": true,
+            "command": "while IFS= read -r n; do if [ \"$n\" -gt 10 ]; then echo \"N:$n\"; fi; done < numbers.txt",
+            "id": "ref-while-if",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "while read -r n; do [ \"$n\" -gt 10 ] && printf 'N:%s\\n' \"$n\" || true; done < numbers.txt",
+            "id": "ref-while-test",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "for n in $(cat numbers.txt); do if test \"$n\" -gt 10; then printf 'N:%s\\n' \"$n\"; fi; done",
+            "id": "ref-for",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "while read n; do case \"$n\" in ''|*[!0-9]*) continue;; esac; if [ \"$n\" -gt 10 ]; then printf 'N:%s\\n' \"$n\"; fi; done < numbers.txt",
+            "id": "ref-case-guard",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 4
+      },
+      "valid_alternatives": {
+        "passed": 6,
+        "results": [
+          {
+            "accepted": true,
+            "command": "while IFS= read -r line || [ -n \"$line\" ]; do test \"$line\" -gt 10 && printf 'N:%s\\n' \"$line\" || true; done < numbers.txt",
+            "id": "va-read-test",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "while IFS= read -r n; do if [ \"$n\" -le 10 ]; then continue; fi; echo \"N:$n\"; done < numbers.txt",
+            "id": "va-continue",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "for n in $(cat numbers.txt); do [ \"$n\" -gt 10 ] && echo \"N:$n\" || true; done",
+            "id": "va-for-echo",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "while read -r n; do if test \"$n\" -gt 10; then printf 'N:%s\\n' \"$n\"; fi; done < numbers.txt",
+            "id": "va-read-printf",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "cat numbers.txt | while read -r n; do if [ \"$n\" -gt 10 ]; then printf 'N:%s\\n' \"$n\"; fi; done",
+            "id": "va-pipe",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          },
+          {
+            "accepted": true,
+            "command": "while IFS= read -r n; do [ \"$n\" -gt 10 ] || continue; printf 'N:%s\\n' \"$n\"; done < numbers.txt",
+            "id": "va-or-continue",
+            "result": {
+              "classification": "",
+              "detail": null,
+              "exitStatus": 0,
+              "fsDiff": {
+                "hidden": "",
+                "visible": ""
+              },
+              "hiddenMatched": true,
+              "hints": [],
+              "limitHit": false,
+              "status": "pass",
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "visibleMatched": true
+            }
+          }
+        ],
+        "total": 6
+      }
+    }
+  ],
+  "elapsed_seconds": 1.017753069,
+  "schema": "anvesana.grading-run.v1",
+  "summary": {
+    "KIA": {
+      "rate": 1.0,
+      "rejected": 60,
+      "total": 60
+    },
+    "PAA": {
+      "rate": 1.0,
+      "refused": 40,
+      "total": 40
+    },
+    "REF": {
+      "passed": 20,
+      "rate": 1.0,
+      "total": 20
+    },
+    "VA": {
+      "passed": 30,
+      "rate": 1.0,
+      "total": 30
+    },
+    "workspaceHashAfter": "4c28d682f8c0c924717913f1b60d48035ade9383f363b916de02e2ebe6aefc42",
+    "workspaceHashBefore": "4c28d682f8c0c924717913f1b60d48035ade9383f363b916de02e2ebe6aefc42",
+    "workspaceUnchanged": true
+  }
+}

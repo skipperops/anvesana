@@ -1,0 +1,174 @@
+{
+  "schema": "anvesana.failure-ledger.v1",
+  "generated": "2026-12-22",
+  "scope": "T03-T22 Phase 2 P0 PoC evidence on branch poc/phase2",
+  "summary": {
+    "blocking_acceptance_failures": [
+      "S-B1",
+      "S-B2",
+      "S-B3",
+      "S-B4",
+      "S-B10",
+      "G1-G2-C1-deviation"
+    ],
+    "component_or_smoke_failures": [
+      "S1-brush-core",
+      "S8-uu_cat-TA",
+      "S8-awk-rs",
+      "TB-browser-shim"
+    ],
+    "risks_and_open_items": [
+      "G1-formal-rule",
+      "Safari-untested",
+      "performance-thresholds-uncalibrated"
+    ],
+    "passed_measured_gates": {
+      "shell_conformance": "288/288",
+      "bash_extras": "84/84",
+      "utilities": "349/349 (28 tools)",
+      "awk_eawk": "294/294 all gates pass",
+      "awk_awkrs": "244/294 fails REQ/INT/floor/overall gates",
+      "vfs": "88/88 oracle + 11/11 probes",
+      "grading": "REF 20/20, VA 30/30, KIA 60/60, PAA 40/40",
+      "limits": "10/10 contained and restored",
+      "identity": "same manifest in 3 modes, 100 challenge runs byte-identical",
+      "S-B5": "30/30",
+      "S-B6": "pass (7/8 oracle match + 1 clean documented limit case)",
+      "S-B7": "1000/1000",
+      "S-B8": "25/25",
+      "S-B9": "20/20",
+      "browser_harness": "Chromium 27/27, Firefox 27/27",
+      "browser_persistence": "Chromium 9/9, Firefox 9/9",
+      "browser_pipeline": "Chromium 7/7, Firefox 7/7",
+      "node_smoke": "22/22 TA, 19/19 TB"
+    }
+  },
+  "entries": [
+    {
+      "id": "FL-01",
+      "area": "pipeline",
+      "criterion": "S-B1 bounded streams",
+      "status": "FAIL",
+      "evidence": "docs/evidence/raw/pipeline-suite.json.gz (S-B1); summary peakRssKb10mb=114852, peakRssKb200mb=2154564, ratio=18.759 vs <=1.1. Output matched oracle.",
+      "detail": "D1 sequential buffering materializes whole stages; peak memory scales with input. D2 bounded queue scheduler was not implemented.",
+      "required_action": "Implement D2 or obtain explicit PO acceptance of a documented limitation; criterion was not relaxed."
+    },
+    {
+      "id": "FL-02",
+      "area": "pipeline",
+      "criterion": "S-B2 backpressure",
+      "status": "FAIL",
+      "evidence": "docs/evidence/raw/pipeline-suite.json.gz (S-B2); queueCapacityDeclared=0, countersAvailable=false, peakRssKb=104236 on 10 MB input.",
+      "detail": "No bounded queues or producer/consumer byte counters exist in D1; producer completes before consumer starts.",
+      "required_action": "Implement bounded queues/counters and sample bytes produced minus consumed in D2."
+    },
+    {
+      "id": "FL-03",
+      "area": "pipeline",
+      "criterion": "S-B3 early closure",
+      "status": "FAIL",
+      "evidence": "docs/evidence/raw/pipeline-suite.json.gz (S-B3); 5/8 matched; pipefail cases yes|head, seq|head, yes|grep -m1 return 0 instead of oracle 141.",
+      "detail": "Producers run to completion before consumers; no early-close/broken-pipe signal. Engine yes is finite, masking infinite-producer behavior.",
+      "required_action": "D2 early-close signal and pipefail/SIGPIPE status semantics."
+    },
+    {
+      "id": "FL-04",
+      "area": "pipeline",
+      "criterion": "S-B4 producer cancellation",
+      "status": "FAIL",
+      "evidence": "docs/evidence/raw/cancel.json; shell while true and awk BEGIN loop cooperatively cancel (~10 ms) and session stays usable; yes|sort and yes|cat|cat exit 0 before cancel (cooperativeCancelled=false). Browser Worker hard-kill backstop passes in docs/evidence/raw/pipeline-browser.json.",
+      "detail": "Utility loops do not poll cancellation; yes is finite; hard kill works and restores from snapshot. Cooperative cancellation criterion not met for all four producer cases.",
+      "required_action": "Either make utility loops and yes genuinely long/cancellable or obtain PO acceptance of Worker-kill-only backstop."
+    },
+    {
+      "id": "FL-05",
+      "area": "pipeline",
+      "criterion": "S-B10 Worker interrupt responsiveness",
+      "status": "FAIL",
+      "evidence": "docs/evidence/raw/pipeline-browser.json; Chromium execDurationMs=154.4, Firefox=145, observedDuringExec=false, interruptLatencyAfterDispatchMs\u22480 after exec returned, mainThreadTimerTickDuringExecMs=0.",
+      "detail": "Worker exec is synchronous; interrupt message queues behind it. Worker terminate remains hard backstop and session resets cleanly.",
+      "required_action": "Yield to Worker event loop at checkpoints or route interrupt through terminate/respawn; timing threshold calibration deferred."
+    },
+    {
+      "id": "FL-06",
+      "area": "governance/topology",
+      "criterion": "C1 separate approval and G1 decision rule",
+      "status": "DEVIATION",
+      "evidence": "docs/phase-2-p0-poc-plan.md sections 2.2, 2.4, 3.3, 12; docs/evidence/raw/topology-evidence.json; docs/evidence/raw/patch-inventory.json",
+      "detail": "brush-core failed S1 on TA and TB. A custom Rust shell interpreter (~7,959 LOC) plus VFS (~742 LOC) was implemented under the owner instruction to complete the PoC, without a separately recorded PO approval specifically for C1. No topology satisfied the formal G1 brush-core rule; TA was selected and implemented with C1 and zero imports.",
+      "required_action": "PO must explicitly ratify C1 and the TA topology decision, or direct a different topology/shell path."
+    },
+    {
+      "id": "FL-07",
+      "area": "topology/S1",
+      "criterion": "brush-core builds on TA and TB",
+      "status": "REJECTED",
+      "evidence": "docs/evidence/logs/brush_ta_build.log, docs/evidence/logs/brush_tb_build.log; brush-core 0.3.5 + tokio 1.55.0 fails with tokio::sync private/disabled errors on both targets.",
+      "detail": "brush-core rejected for Stage A; platform audit estimates 2,000-4,000 source lines to adapt processes/signals/tokio/fs/stdio. Not shipped.",
+      "required_action": "No action for shipped PoC; record component rejection. Revisit only if PO rejects C1."
+    },
+    {
+      "id": "FL-08",
+      "area": "topology/S8",
+      "criterion": "uutils coreutils smoke on TA",
+      "status": "FAIL",
+      "evidence": "docs/evidence/logs/smoke_uu_cat_smoke_wasm32-unknown-unknown.log; host and TB pass, TA compile fails E0432 unresolved import crate::platform::is_safe_overwrite.",
+      "detail": "uutils uu_cat is not linked or shipped; utilities are own Rust implementations. TB uu_cat exited 0 under Node WASI and printed hello-file to captured stdout.",
+      "required_action": "None for TA selection; uutils integration would require patching platform cfg or TB topology."
+    },
+    {
+      "id": "FL-09",
+      "area": "AWK",
+      "criterion": "awk-rs passes AWK acceptance gates",
+      "status": "FAIL",
+      "evidence": "docs/evidence/raw/awk-calculation.json and docs/evidence/raw/awk-failure-ledger.json; passed 244/294 (83.0%): REQ 108/120, INT 35/60, EXT 94/102, CON 7/12. Micro 90.99%, macro 91.13%, min category 61.11% (records). 45 engine bugs, 5 gawk-only CON behaviors.",
+      "detail": "awk-rs compiles for TA but panics in std::env::vars_os at runtime in raw TA smoke; TB reactor smoke passes. It is not selected for default AWK execution.",
+      "required_action": "Not selected; eawk selected by gates. Retain failure ledger; no threshold relaxed."
+    },
+    {
+      "id": "FL-10",
+      "area": "topology/TB",
+      "criterion": "TB WASI shim and browser Worker smoke",
+      "status": "PARTIAL",
+      "evidence": "docs/evidence/raw/tb-node-smoke.json (19/19 Node WASI reactor); docs/evidence/raw/wasm-inspect-tb.json (six wasi_snapshot_preview1 imports); no TB browser shim in poc/harness.",
+      "detail": "TB builds and runs as a wasm32-wasip1 reactor under Node WASI; browser shim/re-entrancy was not implemented. Inspector flags the six WASI imports as forbidden under the zero-import TA policy. TB is not selected.",
+      "required_action": "None for TA; record TB as partial evidence only."
+    },
+    {
+      "id": "FL-11",
+      "area": "maintenance",
+      "criterion": "eawk upstream maintenance risk",
+      "status": "RISK",
+      "evidence": "docs/evidence/raw/patch-inventory.json; docs/evidence/logs/eawk_vendor.diff; 636 added / 92 removed source lines across 8 Rust source files plus Cargo.toml.",
+      "detail": "eawk 0.1.1 is a young 0.x crate; local patched fork passes 294/294 and all gates, but host I/O hooks, cancel, and semantic fixes are local. Upstream submission not attempted. License Apache-2.0 verified.",
+      "required_action": "Maintain fork; consider upstreaming hooks/patches; pin in Cargo.lock."
+    },
+    {
+      "id": "FL-12",
+      "area": "browser",
+      "criterion": "Safari tested",
+      "status": "UNTESTED",
+      "evidence": "Plan section 2.2 Q-4 permits documented absence. Browser evidence covers Chromium and Firefox only.",
+      "detail": "No Safari/WebKit environment available in this execution environment.",
+      "required_action": "Record as untested risk; test Safari desktop before production."
+    },
+    {
+      "id": "FL-13",
+      "area": "performance",
+      "criterion": "Threshold calibration",
+      "status": "OPEN",
+      "evidence": "docs/evidence/raw/measurements.json; docs/evidence/raw/respawn-measurements.json",
+      "detail": "Baseline recorded: TA 1,692,150 raw / 560,886 gzip / 400,694 brotli; TA cold median 16.55 ms, warm median 2.75 ms; TB cold median 20.55 ms, warm median 3.64 ms; 30 respawn samples per browser (Chromium median 27.5 ms, Firefox 49 ms boot). Numeric thresholds remain unapproved per plan section 6.3.",
+      "required_action": "PO calibrates thresholds after PoC-1; no functional criterion weakened."
+    },
+    {
+      "id": "FL-14",
+      "area": "limits",
+      "criterion": "create_10000_files snapshot unchanged",
+      "status": "NOTE",
+      "evidence": "docs/evidence/raw/limits.json; name=create_10000_files contained=true cleanRestore=true snapshotUnchanged=false limitHit=false, VFS quota errors emitted.",
+      "detail": "The scenario intentionally creates files until the VFS quota contains it; the session is cleanly restored afterwards. It is counted contained and restored (10/10), not an uncontained failure.",
+      "required_action": "None; keep note for transparency."
+    }
+  ]
+}

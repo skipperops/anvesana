@@ -1,0 +1,118 @@
+{
+  "schema": "anvesana.wasm-inspect.v1",
+  "path": "poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm",
+  "bytes": 1730824,
+  "version": 1,
+  "imports": [
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "random_get",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "environ_get",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "environ_sizes_get",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "clock_time_get",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "fd_write",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "proc_exit",
+      "kind": "func"
+    }
+  ],
+  "exports": [
+    {
+      "name": "memory",
+      "kind": "memory",
+      "index": 0
+    },
+    {
+      "name": "_initialize",
+      "kind": "func",
+      "index": 7
+    },
+    {
+      "name": "anv_alloc",
+      "kind": "func",
+      "index": 35
+    },
+    {
+      "name": "anv_dispatch",
+      "kind": "func",
+      "index": 36
+    },
+    {
+      "name": "anv_free",
+      "kind": "func",
+      "index": 37
+    },
+    {
+      "name": "anv_output_len",
+      "kind": "func",
+      "index": 38
+    },
+    {
+      "name": "anv_output_ptr",
+      "kind": "func",
+      "index": 39
+    },
+    {
+      "name": "anv_state",
+      "kind": "func",
+      "index": 40
+    },
+    {
+      "name": "anv_version",
+      "kind": "func",
+      "index": 41
+    }
+  ],
+  "forbiddenImports": [
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "random_get",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "environ_get",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "environ_sizes_get",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "clock_time_get",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "fd_write",
+      "kind": "func"
+    },
+    {
+      "module": "wasi_snapshot_preview1",
+      "name": "proc_exit",
+      "kind": "func"
+    }
+  ],
+  "isolationPass": false
+}

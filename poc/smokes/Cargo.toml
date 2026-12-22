@@ -1,0 +1,8 @@
+[workspace]
+members = ["uu_cat_smoke", "grep_smoke", "awkrs_smoke"]
+resolver = "2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1

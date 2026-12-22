@@ -1,0 +1,150 @@
+{
+  "corpus": "poc/corpus/catalog/utilities.json",
+  "elapsed_seconds": 0.358557119,
+  "failures": [],
+  "passed": 349,
+  "per_tool": {
+    "basename": {
+      "passed": 4,
+      "rate": 1.0,
+      "total": 4
+    },
+    "cat": {
+      "passed": 10,
+      "rate": 1.0,
+      "total": 10
+    },
+    "cp": {
+      "passed": 1,
+      "rate": 1.0,
+      "total": 1
+    },
+    "cut": {
+      "passed": 12,
+      "rate": 1.0,
+      "total": 12
+    },
+    "dirname": {
+      "passed": 4,
+      "rate": 1.0,
+      "total": 4
+    },
+    "echo": {
+      "passed": 6,
+      "rate": 1.0,
+      "total": 6
+    },
+    "env": {
+      "passed": 1,
+      "rate": 1.0,
+      "total": 1
+    },
+    "false": {
+      "passed": 1,
+      "rate": 1.0,
+      "total": 1
+    },
+    "find": {
+      "passed": 20,
+      "rate": 1.0,
+      "total": 20
+    },
+    "grep": {
+      "passed": 142,
+      "rate": 1.0,
+      "total": 142
+    },
+    "head": {
+      "passed": 8,
+      "rate": 1.0,
+      "total": 8
+    },
+    "ls": {
+      "passed": 3,
+      "rate": 1.0,
+      "total": 3
+    },
+    "mkdir": {
+      "passed": 1,
+      "rate": 1.0,
+      "total": 1
+    },
+    "mv": {
+      "passed": 1,
+      "rate": 1.0,
+      "total": 1
+    },
+    "printf": {
+      "passed": 6,
+      "rate": 1.0,
+      "total": 6
+    },
+    "pwd": {
+      "passed": 1,
+      "rate": 1.0,
+      "total": 1
+    },
+    "rm": {
+      "passed": 1,
+      "rate": 1.0,
+      "total": 1
+    },
+    "sed": {
+      "passed": 45,
+      "rate": 1.0,
+      "total": 45
+    },
+    "seq": {
+      "passed": 8,
+      "rate": 1.0,
+      "total": 8
+    },
+    "sort": {
+      "passed": 12,
+      "rate": 1.0,
+      "total": 12
+    },
+    "tail": {
+      "passed": 8,
+      "rate": 1.0,
+      "total": 8
+    },
+    "tee": {
+      "passed": 6,
+      "rate": 1.0,
+      "total": 6
+    },
+    "touch": {
+      "passed": 1,
+      "rate": 1.0,
+      "total": 1
+    },
+    "tr": {
+      "passed": 8,
+      "rate": 1.0,
+      "total": 8
+    },
+    "true": {
+      "passed": 1,
+      "rate": 1.0,
+      "total": 1
+    },
+    "uniq": {
+      "passed": 10,
+      "rate": 1.0,
+      "total": 10
+    },
+    "wc": {
+      "passed": 12,
+      "rate": 1.0,
+      "total": 12
+    },
+    "xargs": {
+      "passed": 16,
+      "rate": 1.0,
+      "total": 16
+    }
+  },
+  "rate": 1.0,
+  "total": 349
+}

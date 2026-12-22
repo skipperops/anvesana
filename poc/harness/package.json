@@ -1,0 +1,13 @@
+{
+  "name": "anvesana-harness",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser harness tests for the Anvesana WASM engine",
+  "scripts": {
+    "test:node": "node tests/node-smoke.mjs",
+    "test:browser": "node tests/browser-playwright.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

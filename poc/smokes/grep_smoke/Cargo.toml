@@ -1,0 +1,12 @@
+[package]
+name = "grep_smoke"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+grep-matcher = "0.1"
+grep-regex = "0.1"
+grep-searcher = { version = "0.1", default-features = false }
