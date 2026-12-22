@@ -1,6 +1,6 @@
 {
   "schema": "anvesana.awk-calculation.v1",
-  "corpus_sha256": "awk",
+  "corpus_sha256": "fc05f2105d329a8b6632c7da4921123a0c03e62d91f1fe269820016b62812c62",
   "denominators": {
     "REQ": 120,
     "EXT": 102,

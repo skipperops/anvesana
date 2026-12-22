@@ -258,6 +258,7 @@ All files below are committed; paths are relative to repository root.
 - `docs/dependency-license-audit.md`, `docs/evidence/raw/license-audit.json`, `patch-inventory.json`, `logs/eawk_vendor.diff`
 - `docs/evidence/final-evidence-report.md`
 - `docs/adr/ADR-011-poc-architecture-and-deviations.md`, `ADR-012-awk-engine-selection.md`, `ADR-013-pipeline-design-limitations.md`, `ADR-014-shared-engine-grading-persistence.md`
-- Raw runs: `docs/evidence/raw/{shell,bash-extras,utilities,awk-eawk,awk-awkrs,awk-calculation,awk-failure-ledger,grading,vfs,limits,cancel,identity,mode-identity,node-smoke,tb-node-smoke,parse-only,persistence-node,persistence-browser,pipeline-browser,browser-harness,measurements,respawn-measurements,topology-evidence,toolchain,artifact-manifest-ta,artifact-manifest-tb,wasm-inspect-ta,wasm-inspect-tb,reproducible-build-hashes,pipeline-suite-summary}.json`
+- Raw runs: `docs/evidence/raw/{shell,bash-extras,utilities,awk-eawk,awk-awkrs,awk-calculation,awk-failure-ledger,grading,vfs,limits,cancel,identity,mode-identity,node-smoke,tb-node-smoke,parse-only,persistence-node,persistence-browser,pipeline-browser,browser-harness,measurements,respawn-measurements,topology-evidence,toolchain,artifact-manifest-ta,artifact-manifest-tb,wasm-inspect-ta,wasm-inspect-tb,pipeline-suite-summary}.json`
+- Raw reproducibility hashes: `docs/evidence/raw/reproducible-build-hashes.txt`
 - Raw pipeline full output: `docs/evidence/raw/pipeline-suite.json.gz`
 - Logs: `docs/evidence/logs/brush_{ta,tb}_build.log`, `xlink_{mixed_ta_rlib,control_tb_rlib}.log`, `repro_build_{a,b}.log`, `smoke_*`, `toolchain_final.json`

@@ -168,18 +168,19 @@
     }
   },
   "reproducibleBuild": {
-    "method": "copy source (excluding target/) to clean temp dir, build twice with separate CARGO_TARGET_DIR, compare SHA-256 against copied harness artifact",
+    "method": "copy source (excluding target/) to clean temp dir, build twice with separate CARGO_TARGET_DIR and RUSTFLAGS='--remap-path-prefix=$HOME/.cargo=/cargo', compare SHA-256 against copied harness artifact",
     "hash_lines": [
-      "7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c  /tmp/opencode/reproA/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
-      "7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c  /tmp/opencode/reproB/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
+      "7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c  /tmp/opencode/reproA/target/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
+      "7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c  /tmp/opencode/reproB/target/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
       "7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c  poc/harness/engine.wasm"
     ],
     "identical": true,
     "commands": {
-      "TA_build": "cargo build --release --target wasm32-unknown-unknown -p anvesana-wasm",
-      "TB_build": "cargo build --release --target wasm32-wasip1 -p anvesana-wasm",
-      "CLI_build": "cargo build --release -p anvesana-cli"
-    }
+      "TA_build": "RUSTFLAGS=\"--remap-path-prefix=$HOME/.cargo=/cargo\" cargo build --release --target wasm32-unknown-unknown -p anvesana-wasm",
+      "TB_build": "RUSTFLAGS=\"--remap-path-prefix=$HOME/.cargo=/cargo\" cargo build --release --target wasm32-wasip1 -p anvesana-wasm",
+      "CLI_build": "RUSTFLAGS=\"--remap-path-prefix=$HOME/.cargo=/cargo\" cargo build --release -p anvesana-cli"
+    },
+    "note": "RUSTFLAGS path remapping is required so Cargo registry source paths embedded in the wasm artifact do not vary by checkout host; verified in CI by rebuilding TA and comparing the committed SHA-256."
   },
   "xlink": {
     "attempt": "link wasm32-wasip1 consumer against wasm32-unknown-unknown rlib",

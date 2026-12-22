@@ -24,7 +24,7 @@ runtime is memory only.
 - `persistence-node.json` 31/31 and `persistence-browser.json` Chromium 9/9 / Firefox 9/9:
   reload survival, IndexedDB workspace, corrupt progress reset, malformed/traversal/
   oversized import rejection, two-tab read-only lock, promotion after writer closes.
-- `browser-harness.json`: Chromium 27/27 and Firefox 27/27; The harness CSP in `poc/harness/index.html` uses
+- `browser-harness.json`: Chromium 27/27 and Firefox 27/27; the harness CSP in `poc/harness/index.html` uses
   `'wasm-unsafe-eval'`, no SharedArrayBuffer/cross-origin isolation.
 
 ## Decision
