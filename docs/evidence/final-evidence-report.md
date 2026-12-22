@@ -243,8 +243,11 @@ Full details: `docs/dependency-license-audit.md` and
 ## 7. CI and reproducibility
 
 - Existing workflows `.github/workflows/oracle.yml` and `corpus.yml` unchanged.
-- Added `.github/workflows/engine.yml`: pinned Rust 1.100.1, wasm targets, cargo tests, reproducible TA build check, TB reactor build, CLI suites with exact count assertions, Node TA/TB smoke, persistence Node test, and Chromium+Firefox Playwright harness/persistence/pipeline tests.
-- Raw workflow artifacts (logs, CLI JSON outputs, manifests) are uploaded by CI.
+- Added `.github/workflows/engine.yml` with three jobs:
+  - **Engine:** pinned Rust 1.100.1 + Node 20.19.2, `cargo test --locked --workspace`, TA/TB/CLI builds, TA rebuild hash check against committed `poc/harness/engine.wasm`, TB import inspection (recorded 6 forbidden WASI imports), manifests, Node TA 22/22 smoke, TB WASI reactor 19/19 smoke, parse-only, persistence Node, core CLI suites (shell 288/288, Bash extras 84/84, utilities 349/349, eawk 294/294, awk-rs baseline 244/294, grading, VFS, limits, cancel, identity), mode identity, and 18 assertions in `poc/engine/scripts/check_evidence.py`.
+  - **Browser:** rebuilds TA, runs Chromium + Firefox Playwright harness, persistence, and pipeline/cancellation tests, and uploads results/screenshots.
+  - **Docker-backed pipeline:** builds `anvesana-oracle:t01`, runs the full T11 pipeline suite, and uploads baseline-aware summaries (S-B1–S-B4/S-B10 failures remain recorded, not gated as passing).
+- Raw workflow artifacts (logs, CLI outputs, manifests) are uploaded by CI.
 
 ## 8. Evidence index
 

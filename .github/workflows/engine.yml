@@ -69,8 +69,15 @@ jobs:
         run: |
           set -euo pipefail
           # Harness expects the TA artifact at poc/harness/engine.wasm.
+          committed=$(sha256sum ../harness/engine.wasm | awk '{print $1}')
           cargo build --release --locked --target wasm32-unknown-unknown -p anvesana-wasm 2>&1 | tee ../../ci-artifacts/build-ta.log
           cp target/wasm32-unknown-unknown/release/anvesana_wasm.wasm ../harness/engine.wasm
+          built=$(sha256sum ../harness/engine.wasm | awk '{print $1}')
+          if [ "$built" != "$committed" ]; then
+            echo "reproducible TA build mismatch: committed $committed, built $built" >&2
+            exit 1
+          fi
+          echo "TA build matches committed artifact: $built"
           node ../harness/tools/inspect-wasm.mjs ../harness/engine.wasm > ../../ci-artifacts/wasm-inspect-ta.json
           node ../harness/tools/manifest.mjs ../../ci-artifacts/artifact-manifest-ta.json \
             ../harness/engine.wasm ../harness/engine.js ../harness/worker.js
@@ -117,6 +124,25 @@ jobs:
           node poc/harness/tests/tb-node-smoke.cjs ci-artifacts/tb-node-smoke.json \
             poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm \
             > ci-artifacts/tb-node-smoke.log 2>&1
+
+      - name: Run core CLI evidence suites and assert counts
+        run: |
+          set -euo pipefail
+          CLI=poc/engine/target/release/anvesana-cli
+          CAT=poc/corpus/catalog
+          FX=poc/corpus/fixtures
+          "$CLI" shell --catalog "$CAT/shell_conformance.json" --fixtures "$FX" --out ci-artifacts/shell.json | tee ci-artifacts/shell.log
+          "$CLI" shell --catalog "$CAT/bash_extras.json" --kind extras --fixtures "$FX" --out ci-artifacts/bash-extras.json | tee ci-artifacts/bash-extras.log
+          "$CLI" utils --catalog "$CAT/utilities.json" --fixtures "$FX" --out ci-artifacts/utilities.json > ci-artifacts/utilities.log
+          "$CLI" awk --catalog "$CAT/awk.json" --fixtures "$FX" --engine eawk --out ci-artifacts/awk-eawk.json | tee ci-artifacts/awk-eawk.log
+          "$CLI" awk --catalog "$CAT/awk.json" --fixtures "$FX" --engine awk-rs --out ci-artifacts/awk-awkrs.json > ci-artifacts/awk-awkrs.log
+          "$CLI" grading --catalog "$CAT/grading.json" --corpus poc/corpus --out ci-artifacts/grading.json | tee ci-artifacts/grading.log
+          "$CLI" vfs --out ci-artifacts/vfs.json | tee ci-artifacts/vfs.log
+          "$CLI" limits --out ci-artifacts/limits.json > ci-artifacts/limits.log
+          "$CLI" cancel --out ci-artifacts/cancel.json > ci-artifacts/cancel.log
+          "$CLI" identity --catalog "$CAT/grading.json" --out ci-artifacts/identity.json > ci-artifacts/identity.log
+          node poc/harness/tests/mode-identity.mjs ci-artifacts/artifact-manifest-ta.json ci-artifacts/mode-identity.json
+          python3 poc/engine/scripts/check_evidence.py ci-artifacts | tee ci-artifacts/check-evidence.log
 
       - name: Upload engine logs and reports
         if: always()
