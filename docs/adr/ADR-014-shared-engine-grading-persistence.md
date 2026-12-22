@@ -14,7 +14,7 @@ runtime is memory only.
 
 ## Evidence
 
-- `mode-identity.json`: identical manifest `750bbaeb832a2833da4384e120ceb5464b75388e6c77c153b123e26c8bfc48f1`
+- `mode-identity.json`: identical manifest `d8a75507260959330b98066276165d655e6c2a159284f716a5aa2c04752e7c76`
   in all three modes; same command output/status; parse-only works; artifact unchanged.
 - `identity.json`: 100 challenge runs + 100 validations; workspace byte-identical before
   and after (`3f3e93ef…`); challenge snapshot restored.

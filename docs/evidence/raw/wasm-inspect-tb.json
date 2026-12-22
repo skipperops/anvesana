@@ -1,7 +1,7 @@
 {
   "schema": "anvesana.wasm-inspect.v1",
   "path": "poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm",
-  "bytes": 1730824,
+  "bytes": 1729816,
   "version": 1,
   "imports": [
     {

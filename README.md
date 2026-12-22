@@ -21,7 +21,7 @@ Honest close-out status: shell (288/288), Bash extras (84/84), utilities (349/34
 ## Technology Direction
 
 - Rust workspace (`anvesana-vfs`, `anvesana-engine`, `anvesana-wasm`, `anvesana-cli`) compiled to WebAssembly.
-- Selected browser artifact: one `wasm32-unknown-unknown` module with **zero host imports** (`poc/harness/engine.wasm`, 1,692,150 bytes raw / ~561 KB gzip / ~401 KB brotli).
+- Selected browser artifact: one `wasm32-unknown-unknown` module with **zero host imports** (`poc/harness/engine.wasm`, 1,691,142 bytes raw / ~561 KB gzip / ~401 KB brotli).
 - Browser-side execution in a killable Web Worker with xterm.js.
 - Rust in-memory Virtual Filesystem with quotas, symlinks, snapshot/restore and no host filesystem access.
 - Shared execution engine and manifest for Guided Challenges, Full Terminal and validator modes; modes differ only in configuration.

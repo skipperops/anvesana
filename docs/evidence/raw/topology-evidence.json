@@ -28,30 +28,30 @@
     "TA": {
       "target": "wasm32-unknown-unknown",
       "path": "poc/harness/engine.wasm",
-      "bytes": 1692150,
-      "sha256": "df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5",
-      "manifestSha256": "750bbaeb832a2833da4384e120ceb5464b75388e6c77c153b123e26c8bfc48f1",
+      "bytes": 1691142,
+      "sha256": "7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c",
+      "manifestSha256": "d8a75507260959330b98066276165d655e6c2a159284f716a5aa2c04752e7c76",
       "imports": [],
       "isolationPass": true,
       "compressed": {
         "path": "poc/harness/engine.wasm",
-        "uncompressed": 1692150,
-        "gzip": 560886,
-        "brotli": 400694
+        "uncompressed": 1691142,
+        "gzip": 561002,
+        "brotli": 400350
       },
       "warm": {
         "n": 30,
-        "median_ms": 2.747002000000009,
-        "p95_ms": 27.65480199999999,
-        "min_ms": 2.470481999999947,
-        "max_ms": 54.23489300000003
+        "median_ms": 4.537154000000044,
+        "p95_ms": 18.80192500000001,
+        "min_ms": 3.5982329999999934,
+        "max_ms": 57.76745700000001
       },
       "cold": {
         "n": 30,
-        "median_ms": 16.549162999999993,
-        "p95_ms": 26.075941,
-        "min_ms": 14.527411,
-        "max_ms": 32.270916
+        "median_ms": 25.373379999999997,
+        "p95_ms": 56.699854999999985,
+        "min_ms": 15.819843000000006,
+        "max_ms": 58.71783700000003
       },
       "browser": {
         "chromium": {
@@ -73,7 +73,7 @@
       },
       "note": "Selected browser artifact; zero imports; tested in Chromium and Firefox.",
       "memory": {
-        "rss_kb_median": 65900,
+        "rss_kb_median": 65800,
         "wasm_memory_bytes_median": 1572864,
         "n": 30,
         "note": "Fresh child process after init + exec; includes Node baseline RSS."
@@ -83,17 +83,17 @@
           "browser": "chromium",
           "boot": {
             "n": 30,
-            "median_ms": 27.5,
-            "p95_ms": 43.80000000074506,
-            "min_ms": 19.5,
-            "max_ms": 58.80000000074506
+            "median_ms": 29.800000000745058,
+            "p95_ms": 50.79999999888241,
+            "min_ms": 21.59999999962747,
+            "max_ms": 55.30000000074506
           },
           "readyAfterInit": {
             "n": 30,
-            "median_ms": 27.799999998882413,
-            "p95_ms": 44.09999999962747,
-            "min_ms": 19.799999998882413,
-            "max_ms": 62.20000000111759
+            "median_ms": 30.09999999962747,
+            "p95_ms": 53.79999999888241,
+            "min_ms": 21.90000000037253,
+            "max_ms": 57.19999999925494
           },
           "allInitOk": true
         },
@@ -101,17 +101,17 @@
           "browser": "firefox",
           "boot": {
             "n": 30,
-            "median_ms": 49,
-            "p95_ms": 85,
-            "min_ms": 41,
-            "max_ms": 176
+            "median_ms": 51,
+            "p95_ms": 89,
+            "min_ms": 44,
+            "max_ms": 202
           },
           "readyAfterInit": {
             "n": 30,
-            "median_ms": 50,
-            "p95_ms": 85,
-            "min_ms": 42,
-            "max_ms": 176
+            "median_ms": 51,
+            "p95_ms": 89,
+            "min_ms": 45,
+            "max_ms": 203
           },
           "allInitOk": true
         }
@@ -120,9 +120,9 @@
     "TB": {
       "target": "wasm32-wasip1",
       "path": "poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm",
-      "bytes": 1730824,
-      "sha256": "dfb7c9c096232bbc0bb90bee084444884873e8ca5ee88bcdb6dde33c3c02bc84",
-      "manifestSha256": "d861c826d46c202d7310ecedff75535732a61ae9891ef5badaff33a434b1f911",
+      "bytes": 1729816,
+      "sha256": "dae5e8409de85eaa91fd480902a6cf6f007c36b26b09ecc7e4ec96aa63ede84d",
+      "manifestSha256": "34334f766392105454c5e6b7a12ac9d09826e622e0e219e0e9646b67806478eb",
       "imports": [
         "wasi_snapshot_preview1.random_get",
         "wasi_snapshot_preview1.environ_get",
@@ -135,23 +135,23 @@
       "isolationNote": "TB imports six wasi_snapshot_preview1 functions; the inspector flags them as forbidden imports for the zero-import TA policy. TB has no browser WASI shim and is not the selected topology.",
       "compressed": {
         "path": "poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm",
-        "uncompressed": 1730824,
-        "gzip": 581987,
-        "brotli": 417703
+        "uncompressed": 1729816,
+        "gzip": 581939,
+        "brotli": 417948
       },
       "warm": {
         "n": 30,
-        "median_ms": 3.637053000000037,
-        "p95_ms": 15.022181999999987,
-        "min_ms": 3.3580029999999965,
-        "max_ms": 49.98068000000001
+        "median_ms": 5.416735000000017,
+        "p95_ms": 25.179851000000042,
+        "min_ms": 4.548892999999907,
+        "max_ms": 53.344153000000006
       },
       "cold": {
         "n": 30,
-        "median_ms": 20.549546000000007,
-        "p95_ms": 28.374912999999992,
-        "min_ms": 17.67447399999999,
-        "max_ms": 32.229926000000006
+        "median_ms": 27.782842999999986,
+        "p95_ms": 47.013427000000036,
+        "min_ms": 18.839404000000002,
+        "max_ms": 47.523589000000015
       },
       "nodeSmoke": {
         "passed": 19,
@@ -160,7 +160,7 @@
       "browserWorkerTested": false,
       "note": "TB was built for wasm32-wasip1 and tested as a WASI reactor under Node. No browser WASI shim was implemented; TB is not the selected browser topology.",
       "memory": {
-        "rss_kb_median": 67124,
+        "rss_kb_median": 67080,
         "wasm_memory_bytes_median": 1507328,
         "n": 30,
         "note": "Fresh Node WASI child process after init + exec; includes Node baseline RSS."
@@ -170,9 +170,9 @@
   "reproducibleBuild": {
     "method": "copy source (excluding target/) to clean temp dir, build twice with separate CARGO_TARGET_DIR, compare SHA-256 against copied harness artifact",
     "hash_lines": [
-      "df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5  /tmp/opencode/reproA/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
-      "df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5  /tmp/opencode/reproB/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
-      "df66e77b6161e19fe70843e9bf19fec978e7a48148de2da67a14943b3bd91ba5  poc/harness/engine.wasm"
+      "7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c  /tmp/opencode/reproA/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
+      "7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c  /tmp/opencode/reproB/wasm32-unknown-unknown/release/anvesana_wasm.wasm",
+      "7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c  poc/harness/engine.wasm"
     ],
     "identical": true,
     "commands": {
@@ -367,7 +367,7 @@
     "S9": {
       "TA": "pass",
       "TB": "partial",
-      "note": "TA: manifest 750bbaeb... identical across workspace/challenge/validator, 1,692,150 bytes raw / 560,886 gzip / 400,694 brotli; browser harness and 30-run start measurements recorded. TB: manifest d861c826... built and 19/19 Node WASI smoke, but browser Worker not run."
+      "note": "TA: manifest d8a75507... identical across workspace/challenge/validator, 1,691,142 bytes raw / 561,002 gzip / 400,350 brotli; browser harness and 30-run start measurements recorded. TB: manifest 34334f76... built and 19/19 Node WASI smoke, but browser Worker not run."
     },
     "S10": {
       "TA": "recorded",

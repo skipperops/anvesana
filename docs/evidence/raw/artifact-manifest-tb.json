@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "anvesana_wasm.wasm",
-      "bytes": 1730824,
-      "sha256": "dfb7c9c096232bbc0bb90bee084444884873e8ca5ee88bcdb6dde33c3c02bc84"
+      "bytes": 1729816,
+      "sha256": "dae5e8409de85eaa91fd480902a6cf6f007c36b26b09ecc7e4ec96aa63ede84d"
     },
     {
       "path": "engine.js",
@@ -17,5 +17,5 @@
       "sha256": "3c3a96d689efb59777bfd56aea69257d7e73291577f9af26db6f11f2823bbf24"
     }
   ],
-  "manifestSha256": "d861c826d46c202d7310ecedff75535732a61ae9891ef5badaff33a434b1f911"
+  "manifestSha256": "34334f766392105454c5e6b7a12ac9d09826e622e0e219e0e9646b67806478eb"
 }

@@ -715,7 +715,7 @@ After the report, stop and wait for the Product Owner's review and explicit auth
 | Shell/utilities | Shell 288/288, extras 84/84, utilities 349/349 (28 tools); custom interpreter. | Pass on TA. |
 | VFS/grading/limits/identity | VFS 88/88 + 11/11 probes; grading 100% all sets; limits 10/10; manifest identical 3 modes; 100 challenge runs workspace byte-identical. | Pass. |
 | Persistence | Local Storage progress + IndexedDB workspace + exports/import validation + two-tab lock: Node 31/31, Chromium/Firefox 9/9 each. | Pass. |
-| Measurements T21 | TA 1,692,150 bytes raw / 560,886 gzip / 400,694 brotli; TB 1,730,824 / 581,987 / 417,703; 30 cold/warm/memory samples and 30 browser respawn samples per browser recorded. | Baseline recorded; thresholds uncalibrated (PO). |
+| Measurements T21 | TA 1,691,142 bytes raw / 561,002 gzip / 400,350 brotli; TB 1,729,816 / 581,939 / 417,948; 30 cold/warm/memory samples and 30 browser respawn samples per browser recorded. | Baseline recorded; thresholds uncalibrated (PO). |
 | License audit | 34 linked crates all permissive; eawk fork Apache-2.0; xterm MIT; GPL oracles CI only. | Pass. |
 | T22 close-out | Final evidence report, failure ledger, ADRs 011–014, README update, `.gitignore`, engine CI workflow. | Complete; ADRs proposed pending PO approval. |
 

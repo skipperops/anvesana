@@ -53,12 +53,14 @@ jobs:
         working-directory: poc/engine
         run: |
           set -euo pipefail
+          export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo"
           cargo test --locked --workspace 2>&1 | tee ../../ci-artifacts/cargo-test.log
 
       - name: Build TA, TB, and CLI artifacts
         working-directory: poc/engine
         run: |
           set -euo pipefail
+          export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo"
           # TB artifact path: poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm
           cargo build --release --locked --target wasm32-wasip1 -p anvesana-wasm 2>&1 | tee ../../ci-artifacts/build-tb.log
           # CLI used by the Docker-backed pipeline suite.
@@ -68,6 +70,7 @@ jobs:
         working-directory: poc/engine
         run: |
           set -euo pipefail
+          export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo"
           # Harness expects the TA artifact at poc/harness/engine.wasm.
           committed=$(sha256sum ../harness/engine.wasm | awk '{print $1}')
           cargo build --release --locked --target wasm32-unknown-unknown -p anvesana-wasm 2>&1 | tee ../../ci-artifacts/build-ta.log
@@ -178,6 +181,7 @@ jobs:
         working-directory: poc/engine
         run: |
           set -euo pipefail
+          export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo"
           cargo build --release --locked --target wasm32-unknown-unknown -p anvesana-wasm
           cp target/wasm32-unknown-unknown/release/anvesana_wasm.wasm ../harness/engine.wasm
 
@@ -259,6 +263,7 @@ jobs:
         working-directory: poc/engine
         run: |
           set -euo pipefail
+          export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo"
           cargo build --release --locked -p anvesana-cli
 
       - name: Run pipeline suite against oracle

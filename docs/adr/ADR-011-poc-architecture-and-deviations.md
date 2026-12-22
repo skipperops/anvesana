@@ -21,8 +21,8 @@ required evaluating TA (`wasm32-unknown-unknown`, zero host imports) and TB
   descriptors, and stdio. It is rejected and not shipped.
 - X-LINK cross-target rlib link fails (`E0461` target triple mismatch); same-target control
   succeeds (`docs/evidence/logs/xlink_*.log`). No multi-module bundle was adopted.
-- TA compiles to a single 1,692,150-byte WASM module with **zero imports**, deterministic
-  manifest `750bbaeb…`, and reproducible SHA `df66e77b…` across two clean builds.
+- TA compiles to a single 1,691,142-byte WASM module with **zero imports**, deterministic
+  manifest `d8a75507…`, and reproducible SHA `7dfab9d4…` across two clean builds.
 - Browser harness passes Chromium 27/27 and Firefox 27/27 with xterm, CSP, snapshot,
   reset, and 100 kill/respawn cycles (`browser-harness.json`).
 - TB builds and runs 19/19 under Node WASI as a reactor, importing six

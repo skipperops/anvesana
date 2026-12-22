@@ -85,7 +85,7 @@
       "area": "pipeline",
       "criterion": "S-B10 Worker interrupt responsiveness",
       "status": "FAIL",
-      "evidence": "docs/evidence/raw/pipeline-browser.json; Chromium execDurationMs=154.4, Firefox=145, observedDuringExec=false, interruptLatencyAfterDispatchMs\u22480 after exec returned, mainThreadTimerTickDuringExecMs=0.",
+      "evidence": "docs/evidence/raw/pipeline-browser.json; Chromium execDurationMs=267.5, Firefox=239, observedDuringExec=false, interruptLatencyAfterDispatchMs\u22480 after exec returned, mainThreadTimerTickDuringExecMs=0.",
       "detail": "Worker exec is synchronous; interrupt message queues behind it. Worker terminate remains hard backstop and session resets cleanly.",
       "required_action": "Yield to Worker event loop at checkpoints or route interrupt through terminate/respawn; timing threshold calibration deferred."
     },
@@ -158,7 +158,7 @@
       "criterion": "Threshold calibration",
       "status": "OPEN",
       "evidence": "docs/evidence/raw/measurements.json; docs/evidence/raw/respawn-measurements.json",
-      "detail": "Baseline recorded: TA 1,692,150 raw / 560,886 gzip / 400,694 brotli; TA cold median 16.55 ms, warm median 2.75 ms; TB cold median 20.55 ms, warm median 3.64 ms; 30 respawn samples per browser (Chromium median 27.5 ms, Firefox 49 ms boot). Numeric thresholds remain unapproved per plan section 6.3.",
+      "detail": "Baseline recorded: TA 1,691,142 raw / 561,002 gzip / 400,350 brotli; TA cold median 25.37 ms, warm median 4.54 ms; TB cold median 27.78 ms, warm median 5.42 ms; 30 respawn samples per browser (Chromium median 29.8 ms, Firefox 51 ms boot). Numeric thresholds remain unapproved per plan section 6.3.",
       "required_action": "PO calibrates thresholds after PoC-1; no functional criterion weakened."
     },
     {

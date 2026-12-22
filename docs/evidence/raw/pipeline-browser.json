@@ -37,8 +37,8 @@
       "total": 7,
       "measurements": {
         "interrupt": {
-          "execDurationMs": 154.40000000037253,
-          "interruptResponseAtMs": 154.5,
+          "execDurationMs": 267.5,
+          "interruptResponseAtMs": 267.59999999962747,
           "interruptLatencyAfterDispatchMs": 0.09999999962747097,
           "observedDuringExec": false,
           "execLimitHit": true,
@@ -48,7 +48,7 @@
         },
         "kill": {
           "killedResponseSeen": false,
-          "respawnMs": 36.59999999962747,
+          "respawnMs": 50.80000000074506,
           "restoredOk": true,
           "restoredHashMatches": true,
           "workspaceNames": [
@@ -96,8 +96,8 @@
       "total": 7,
       "measurements": {
         "interrupt": {
-          "execDurationMs": 145,
-          "interruptResponseAtMs": 145,
+          "execDurationMs": 239,
+          "interruptResponseAtMs": 239,
           "interruptLatencyAfterDispatchMs": 0,
           "observedDuringExec": false,
           "execLimitHit": true,
@@ -107,7 +107,7 @@
         },
         "kill": {
           "killedResponseSeen": false,
-          "respawnMs": 45,
+          "respawnMs": 137,
           "restoredOk": true,
           "restoredHashMatches": true,
           "workspaceNames": [
