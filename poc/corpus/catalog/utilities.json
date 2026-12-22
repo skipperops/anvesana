@@ -1,0 +1,8410 @@
+{
+  "cases": [
+    {
+      "args": [
+        "-E",
+        "alpha|gamma"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\ngamma\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-001",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "^(alpha|beta)"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-002",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "[a-z]+ [0-9]+"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-003",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "foo|bar"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "foo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-004",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "^$"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-005",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "a.{2}e"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-006",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "(alpha|beta) (one|two)"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-007",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "z+"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-008",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-F",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-009",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-F",
+        "a.b"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a.b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-010",
+      "note": "",
+      "stdin": "a.b\naxb\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-F",
+        "foo bar"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "foo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-011",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-F",
+        "[a-z]"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-012",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-F",
+        "^alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-013",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-F",
+        "alpha one"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-014",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-G",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-015",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-G",
+        "^beta"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta two\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-016",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-G",
+        "a.*e"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-017",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-G",
+        "[0-9]$"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-018",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-G",
+        "foo\\|bar"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "foo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-019",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-G",
+        "a\\{2\\}"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-020",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-e",
+        "alpha",
+        "-e",
+        "beta"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-021",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-e",
+        "alpha",
+        "-e",
+        "gamma"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\ngamma\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-022",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "-e",
+        "alpha",
+        "-e",
+        "foo"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-023",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-e",
+        "one",
+        "-e",
+        "three",
+        "-n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha one\n3:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-024",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-e",
+        "z",
+        "-e",
+        "q"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-025",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-e",
+        "^alpha",
+        "-e",
+        "bar$",
+        "-c"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-026",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-f",
+        "/fixtures/grep/patterns.txt",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-027",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-f",
+        "/fixtures/grep/patterns.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta four\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-028",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-f",
+        "/fixtures/grep/patterns.txt",
+        "-n",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha one\n2:beta two\n3:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-029",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-f",
+        "/fixtures/grep/patterns.txt",
+        "-c",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-030",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-f",
+        "/fixtures/grep/patterns.txt",
+        "-v",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "foo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-031",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-f",
+        "/fixtures/grep/patterns.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-032",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-i",
+        "alpha",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ALPHA five\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-033",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-i",
+        "ALPHA",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-034",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-i",
+        "-c",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:2\n/fixtures/grep/b.txt:1\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-035",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-i",
+        "-n",
+        "alpha",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3:ALPHA five\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-036",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-i",
+        "-v",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta two\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-037",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-i",
+        "-E",
+        "alpha|gamma",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:alpha one\n/fixtures/grep/a.txt:alpha three\n/fixtures/grep/b.txt:gamma\n/fixtures/grep/b.txt:ALPHA five\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-038",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-v",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta two\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-039",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-v",
+        "a"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-040",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-v",
+        "^$",
+        "/fixtures/grep/empty.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-041",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-v",
+        "-n",
+        "beta",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha one\n3:alpha three\n4:foo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-042",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-v",
+        "-c",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-043",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-v",
+        "-E",
+        "alpha|gamma",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta two\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-044",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-c",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-045",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-c",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:2\n/fixtures/grep/b.txt:0\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-046",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-c",
+        "zzz",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "0\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-047",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-c",
+        "^$",
+        "/fixtures/grep/empty.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "0\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-048",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-c",
+        "-E",
+        "alpha|beta",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-049",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-c",
+        "-i",
+        "alpha",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-050",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-n",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha one\n3:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-051",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-n",
+        "beta",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2:beta four\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-052",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-n",
+        "-E",
+        "alpha|foo",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha one\n3:alpha three\n4:foo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-053",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-n",
+        "zzz",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-054",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-n",
+        "-c",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-055",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-n",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha one\n3:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-056",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-o",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha\nalpha\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-057",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-o",
+        "-E",
+        "[a-z]+"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha\none\nbeta\ntwo\nalpha\nthree\nfoo\nbar\ngamma\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-058",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-o",
+        "-E",
+        "a|ab"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ab\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-059",
+      "note": "leftmost-longest alternation probe",
+      "stdin": "ab\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-o",
+        "-E",
+        "alpha|beta",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:alpha\n/fixtures/grep/a.txt:beta\n/fixtures/grep/a.txt:alpha\n/fixtures/grep/b.txt:beta\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-060",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-o",
+        "-i",
+        "alpha",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ALPHA\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-061",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-o",
+        "-n",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha\n3:alpha\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-062",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-o",
+        "-w",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha\nalpha\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-063",
+      "note": "",
+      "stdin": "alpha alphabet alpha\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-o",
+        "-E",
+        "[0-9]+"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n22\n333\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-064",
+      "note": "",
+      "stdin": "a1 b22 c333\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-w",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha alphabet alpha\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-065",
+      "note": "",
+      "stdin": "alpha alphabet alpha\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-w",
+        "beta",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta two\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-066",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-w",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:alpha one\n/fixtures/grep/a.txt:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-067",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-w",
+        "-c",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-068",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-w",
+        "-v",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta two\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-069",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-w",
+        "-n",
+        "foo",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "4:foo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-070",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-x",
+        "beta two",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta two\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-071",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-x",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-072",
+      "note": "",
+      "stdin": "alpha\nalpha one\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-x",
+        "-c",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-073",
+      "note": "",
+      "stdin": "alpha\nalpha one\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-x",
+        "-v",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-074",
+      "note": "",
+      "stdin": "alpha\nalpha one\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-x",
+        "-i",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ALPHA\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-075",
+      "note": "",
+      "stdin": "ALPHA\nalpha one\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-x",
+        "-n",
+        "foo bar",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "4:foo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-076",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-l",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-077",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-l",
+        "gamma",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/b.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-078",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-l",
+        "zzz",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-079",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-l",
+        "-i",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt\n/fixtures/grep/b.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-080",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-l",
+        "alpha",
+        "/fixtures/grep/single_tree/only.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/single_tree/only.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-081",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-L",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/b.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-082",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-L",
+        "gamma",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-083",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-L",
+        "zzz",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt\n/fixtures/grep/b.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-084",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-L",
+        "-i",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-085",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-L",
+        "alpha",
+        "/fixtures/grep/single_tree/only.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-086",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-q",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-087",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-q",
+        "zzz",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-088",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-q",
+        "-i",
+        "alpha",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-089",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-q",
+        "-E",
+        "alpha|gamma",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-090",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-q",
+        "alpha",
+        "/fixtures/grep/empty.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-091",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-q",
+        "zzz",
+        "/fixtures/grep/empty.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-092",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-s",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/missing.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 2,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:alpha one\n/fixtures/grep/a.txt:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-093",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-s",
+        "alpha",
+        "/fixtures/grep/missing.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 2,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-094",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-s",
+        "-c",
+        "alpha",
+        "/fixtures/grep/missing.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 2,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-095",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-s",
+        "zzz",
+        "/fixtures/grep/missing.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 2,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-096",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-s",
+        "-r",
+        "alpha",
+        "/fixtures/grep/single_tree",
+        "/fixtures/grep/missing"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 2,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/single_tree/only.txt:alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-097",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-H",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:alpha one\n/fixtures/grep/a.txt:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-098",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-H",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:alpha one\n/fixtures/grep/a.txt:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-099",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-H",
+        "-n",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:1:alpha one\n/fixtures/grep/a.txt:3:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-100",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-H",
+        "-c",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:2\n/fixtures/grep/b.txt:0\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-101",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-H",
+        "zzz",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-102",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-h",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-103",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-h",
+        "-n",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha one\n3:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-104",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-h",
+        "-c",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n0\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-105",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-h",
+        "gamma",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "gamma\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-106",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-h",
+        "-i",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\nALPHA five\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-107",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-r",
+        "alpha",
+        "/fixtures/grep/single_tree"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/single_tree/only.txt:alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-108",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-r",
+        "-n",
+        "alpha",
+        "/fixtures/grep/single_tree"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/single_tree/only.txt:1:alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-109",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-r",
+        "-l",
+        "alpha",
+        "/fixtures/grep/single_tree"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/single_tree/only.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-110",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-r",
+        "-i",
+        "alpha",
+        "/fixtures/grep/single_tree"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/single_tree/only.txt:alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-111",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-r",
+        "-c",
+        "alpha",
+        "/fixtures/grep/single_tree"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/single_tree/only.txt:1\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-112",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-m",
+        "1",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-113",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-m",
+        "2",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-114",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-m",
+        "0",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-115",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-m",
+        "1",
+        "-n",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-116",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-m",
+        "1",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-117",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-A",
+        "1",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-118",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-A",
+        "2",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-119",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-A",
+        "0",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\n--\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-120",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-A",
+        "1",
+        "-n",
+        "beta",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2:beta four\n3-ALPHA five\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-121",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-A",
+        "1",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-122",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-B",
+        "1",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-123",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-B",
+        "2",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-124",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-B",
+        "0",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\n--\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-125",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-B",
+        "1",
+        "-n",
+        "beta",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1-gamma\n2:beta four\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-126",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-B",
+        "1",
+        "beta"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-127",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-C",
+        "1",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-128",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-C",
+        "2",
+        "beta",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-129",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-C",
+        "0",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\n--\nalpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-130",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-C",
+        "1",
+        "-n",
+        "beta",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1-gamma\n2:beta four\n3-ALPHA five\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-131",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-C",
+        "1",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\nalpha three\nfoo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-132",
+      "note": "",
+      "stdin": "alpha one\nbeta two\nalpha three\nfoo bar\ngamma\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "-n",
+        "-i",
+        "alpha|beta",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:1:alpha one\n/fixtures/grep/a.txt:2:beta two\n/fixtures/grep/a.txt:3:alpha three\n/fixtures/grep/b.txt:2:beta four\n/fixtures/grep/b.txt:3:ALPHA five\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-133",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-F",
+        "-n",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha one\n3:alpha three\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-134",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "-o",
+        "-n",
+        "alpha|beta",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:alpha\n2:beta\n3:alpha\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-135",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-E",
+        "-c",
+        "-v",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-136",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-i",
+        "-H",
+        "-n",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/a.txt:1:alpha one\n/fixtures/grep/a.txt:3:alpha three\n/fixtures/grep/b.txt:3:ALPHA five\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-137",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-r",
+        "-E",
+        "-n",
+        "alpha|gamma",
+        "/fixtures/grep/single_tree"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/grep/single_tree/only.txt:1:alpha one\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-138",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-m",
+        "1",
+        "-A",
+        "1",
+        "alpha",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha one\nbeta two\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-139",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-w",
+        "-o",
+        "alpha"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha\nalpha\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-140",
+      "note": "",
+      "stdin": "alpha alphabet alpha\n",
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-x",
+        "-n",
+        "foo bar",
+        "/fixtures/grep/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "4:foo bar\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": false,
+      "id": "util-141",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "-s",
+        "-q",
+        "alpha",
+        "/fixtures/grep/a.txt",
+        "/fixtures/grep/missing.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "grep",
+      "fixture_dir": null,
+      "group": "grep",
+      "hard": true,
+      "id": "util-142",
+      "note": "",
+      "stdin": null,
+      "tool": "grep"
+    },
+    {
+      "args": [
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nbeta 2\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-143",
+      "note": "",
+      "stdin": null,
+      "tool": "cat"
+    },
+    {
+      "args": [
+        "-n",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "     1\talpha 1\n     2\tbeta 2\n     3\tgamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-144",
+      "note": "",
+      "stdin": null,
+      "tool": "cat"
+    },
+    {
+      "args": [
+        "-b",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "     1\talpha 1\n     2\tbeta 2\n     3\tgamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-145",
+      "note": "",
+      "stdin": null,
+      "tool": "cat"
+    },
+    {
+      "args": [
+        "-s",
+        "/fixtures/text/empty.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-146",
+      "note": "",
+      "stdin": null,
+      "tool": "cat"
+    },
+    {
+      "args": [
+        "-E",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1$\nbeta 2$\ngamma 3$\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-147",
+      "note": "",
+      "stdin": null,
+      "tool": "cat"
+    },
+    {
+      "args": [
+        "-T",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nbeta 2\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-148",
+      "note": "",
+      "stdin": null,
+      "tool": "cat"
+    },
+    {
+      "args": [],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "from stdin\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-149",
+      "note": "",
+      "stdin": "from stdin\n",
+      "tool": "cat"
+    },
+    {
+      "args": [
+        "-n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "     1\ta\n     2\tb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-150",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "cat"
+    },
+    {
+      "args": [
+        "/fixtures/text/alpha.txt",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nbeta 2\ngamma 3\na,1,x\nb,2,y\nc,3,z\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-151",
+      "note": "",
+      "stdin": null,
+      "tool": "cat"
+    },
+    {
+      "args": [
+        "-n",
+        "/fixtures/text/alpha.txt",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "     1\talpha 1\n     2\tbeta 2\n     3\tgamma 3\n     4\ta,1,x\n     5\tb,2,y\n     6\tc,3,z\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-152",
+      "note": "",
+      "stdin": null,
+      "tool": "cat"
+    },
+    {
+      "args": [
+        "-l",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3 /fixtures/text/alpha.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-153",
+      "note": "",
+      "stdin": null,
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-w",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "6 /fixtures/text/alpha.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-154",
+      "note": "",
+      "stdin": null,
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-c",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "23 /fixtures/text/alpha.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-155",
+      "note": "",
+      "stdin": null,
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-m",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "23 /fixtures/text/alpha.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-156",
+      "note": "",
+      "stdin": null,
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-l",
+        "-w",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": " 3  6 /fixtures/text/alpha.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-157",
+      "note": "",
+      "stdin": null,
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-l",
+        "-c",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": " 3 23 /fixtures/text/alpha.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-158",
+      "note": "",
+      "stdin": null,
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-l"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-159",
+      "note": "",
+      "stdin": "a\nb\nc\n",
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-w"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-160",
+      "note": "",
+      "stdin": "one two three\n",
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-c"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-161",
+      "note": "",
+      "stdin": "abc\n",
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-l",
+        "/fixtures/text/alpha.txt",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": " 3 /fixtures/text/alpha.txt\n 3 /fixtures/text/csv.txt\n 6 total\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-162",
+      "note": "",
+      "stdin": null,
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-l",
+        "/fixtures/text/empty.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "0 /fixtures/text/empty.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-163",
+      "note": "",
+      "stdin": null,
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-l",
+        "-w",
+        "-c"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "      2       4       8\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-164",
+      "note": "",
+      "stdin": "a b\nc d\n",
+      "tool": "wc"
+    },
+    {
+      "args": [
+        "-c",
+        "1-3",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alp\nbet\ngam\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-165",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-c",
+        "2",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "l\ne\na\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-166",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-c",
+        "2-",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "lpha 1\neta 2\namma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-167",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-c",
+        "-3",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alp\nbet\ngam\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-168",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-d",
+        ",",
+        "-f",
+        "1",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\nc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-169",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-d",
+        ",",
+        "-f",
+        "2",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n2\n3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-170",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-d",
+        ",",
+        "-f",
+        "1,3",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a,x\nb,y\nc,z\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-171",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-d",
+        ",",
+        "-f",
+        "2-",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1,x\n2,y\n3,z\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-172",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-d",
+        ",",
+        "-f",
+        "2",
+        "-s",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n2\n3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-173",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-d",
+        ",",
+        "-f",
+        "1",
+        "--complement",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1,x\n2,y\n3,z\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-174",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-c",
+        "2-3"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "bc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-175",
+      "note": "",
+      "stdin": "abcd\n",
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "-d",
+        ":",
+        "-f",
+        "1,3",
+        "/fixtures/text/colons.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alice:/home/alice\nbob:/home/bob\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-176",
+      "note": "",
+      "stdin": null,
+      "tool": "cut"
+    },
+    {
+      "args": [
+        "/fixtures/text/words.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Apple\nBanana\napple\nbanana\ncherry\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-177",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-r",
+        "/fixtures/text/words.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "cherry\nbanana\napple\nBanana\nApple\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-178",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-n",
+        "/fixtures/text/numbers.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n4\n10\n21\n33\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-179",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-nr",
+        "/fixtures/text/numbers.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "33\n21\n10\n4\n2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-180",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-u",
+        "/fixtures/text/dupes.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\nc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-181",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-c",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-182",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-k",
+        "2,2n",
+        "/fixtures/text/multi.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "four five six\none two three\nseven eight nine\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-183",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-t",
+        ",",
+        "-k",
+        "2,2n",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a,1,x\nb,2,y\nc,3,z\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-184",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-f",
+        "/fixtures/text/words.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Apple\napple\nBanana\nbanana\ncherry\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-185",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-b",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nbeta 2\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-186",
+      "note": "",
+      "stdin": null,
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n10\n33\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-187",
+      "note": "",
+      "stdin": "10\n2\n33\n",
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "-r",
+        "-u"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "b\na\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-188",
+      "note": "",
+      "stdin": "b\na\nb\n",
+      "tool": "sort"
+    },
+    {
+      "args": [
+        "/fixtures/text/dupes.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\nc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-189",
+      "note": "",
+      "stdin": null,
+      "tool": "uniq"
+    },
+    {
+      "args": [
+        "-c",
+        "/fixtures/text/dupes.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "      2 a\n      3 b\n      1 c\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-190",
+      "note": "",
+      "stdin": null,
+      "tool": "uniq"
+    },
+    {
+      "args": [
+        "-d",
+        "/fixtures/text/dupes.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-191",
+      "note": "",
+      "stdin": null,
+      "tool": "uniq"
+    },
+    {
+      "args": [
+        "-u",
+        "/fixtures/text/dupes.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "c\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-192",
+      "note": "",
+      "stdin": null,
+      "tool": "uniq"
+    },
+    {
+      "args": [
+        "-i",
+        "/fixtures/text/words.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "banana\nApple\nBanana\ncherry\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-193",
+      "note": "",
+      "stdin": null,
+      "tool": "uniq"
+    },
+    {
+      "args": [
+        "-c",
+        "-i",
+        "/fixtures/text/words.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "      1 banana\n      2 Apple\n      1 Banana\n      1 cherry\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-194",
+      "note": "",
+      "stdin": null,
+      "tool": "uniq"
+    },
+    {
+      "args": [
+        "-f",
+        "1",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nbeta 2\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-195",
+      "note": "",
+      "stdin": null,
+      "tool": "uniq"
+    },
+    {
+      "args": [
+        "-s",
+        "1",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nbeta 2\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-196",
+      "note": "",
+      "stdin": null,
+      "tool": "uniq"
+    },
+    {
+      "args": [],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-197",
+      "note": "",
+      "stdin": "a\na\nb\n",
+      "tool": "uniq"
+    },
+    {
+      "args": [
+        "-c"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "      2 a\n      3 b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-198",
+      "note": "",
+      "stdin": "a\na\nb\nb\nb\n",
+      "tool": "uniq"
+    },
+    {
+      "args": [
+        "a-z",
+        "A-Z"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "HELLO WORLD\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-199",
+      "note": "",
+      "stdin": "hello world\n",
+      "tool": "tr"
+    },
+    {
+      "args": [
+        "-d",
+        "aeiou"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "hll wrld\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-200",
+      "note": "",
+      "stdin": "hello world\n",
+      "tool": "tr"
+    },
+    {
+      "args": [
+        "-s",
+        " "
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a b c\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-201",
+      "note": "",
+      "stdin": "a  b   c\n",
+      "tool": "tr"
+    },
+    {
+      "args": [
+        "-c",
+        "a-z",
+        "?"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "abc????",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-202",
+      "note": "",
+      "stdin": "abc123\n",
+      "tool": "tr"
+    },
+    {
+      "args": [
+        "-d",
+        "0-9"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "abc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-203",
+      "note": "",
+      "stdin": "a1b2c3\n",
+      "tool": "tr"
+    },
+    {
+      "args": [
+        "-s",
+        "0-9"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a1b2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-204",
+      "note": "",
+      "stdin": "a111b22\n",
+      "tool": "tr"
+    },
+    {
+      "args": [
+        "abc",
+        "xyz"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "xyzxyz\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-205",
+      "note": "",
+      "stdin": "abcabc\n",
+      "tool": "tr"
+    },
+    {
+      "args": [
+        "-t",
+        "abc",
+        "xy"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "xycxyc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-206",
+      "note": "",
+      "stdin": "abcabc\n",
+      "tool": "tr"
+    },
+    {
+      "args": [
+        "-n",
+        "2",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nbeta 2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-207",
+      "note": "",
+      "stdin": null,
+      "tool": "head"
+    },
+    {
+      "args": [
+        "-n",
+        "1",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-208",
+      "note": "",
+      "stdin": null,
+      "tool": "head"
+    },
+    {
+      "args": [
+        "-c",
+        "5",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-209",
+      "note": "",
+      "stdin": null,
+      "tool": "head"
+    },
+    {
+      "args": [
+        "-n",
+        "0",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-210",
+      "note": "",
+      "stdin": null,
+      "tool": "head"
+    },
+    {
+      "args": [
+        "-n",
+        "2",
+        "/fixtures/text/alpha.txt",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "==> /fixtures/text/alpha.txt <==\nalpha 1\nbeta 2\n\n==> /fixtures/text/csv.txt <==\na,1,x\nb,2,y\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-211",
+      "note": "",
+      "stdin": null,
+      "tool": "head"
+    },
+    {
+      "args": [
+        "-q",
+        "-n",
+        "1",
+        "/fixtures/text/alpha.txt",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\na,1,x\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-212",
+      "note": "",
+      "stdin": null,
+      "tool": "head"
+    },
+    {
+      "args": [
+        "-v",
+        "-n",
+        "1",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "==> /fixtures/text/alpha.txt <==\nalpha 1\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-213",
+      "note": "",
+      "stdin": null,
+      "tool": "head"
+    },
+    {
+      "args": [
+        "-n",
+        "2"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-214",
+      "note": "",
+      "stdin": "a\nb\nc\n",
+      "tool": "head"
+    },
+    {
+      "args": [
+        "-n",
+        "2",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta 2\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-215",
+      "note": "",
+      "stdin": null,
+      "tool": "tail"
+    },
+    {
+      "args": [
+        "-n",
+        "1",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "gamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-216",
+      "note": "",
+      "stdin": null,
+      "tool": "tail"
+    },
+    {
+      "args": [
+        "-c",
+        "5",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-217",
+      "note": "",
+      "stdin": null,
+      "tool": "tail"
+    },
+    {
+      "args": [
+        "-n",
+        "+2",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta 2\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-218",
+      "note": "",
+      "stdin": null,
+      "tool": "tail"
+    },
+    {
+      "args": [
+        "-n",
+        "0",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-219",
+      "note": "",
+      "stdin": null,
+      "tool": "tail"
+    },
+    {
+      "args": [
+        "-n",
+        "1",
+        "/fixtures/text/alpha.txt",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "==> /fixtures/text/alpha.txt <==\ngamma 3\n\n==> /fixtures/text/csv.txt <==\nc,3,z\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-220",
+      "note": "",
+      "stdin": null,
+      "tool": "tail"
+    },
+    {
+      "args": [
+        "-q",
+        "-n",
+        "1",
+        "/fixtures/text/alpha.txt",
+        "/fixtures/text/csv.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "gamma 3\nc,3,z\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-221",
+      "note": "",
+      "stdin": null,
+      "tool": "tail"
+    },
+    {
+      "args": [
+        "-v",
+        "-n",
+        "1",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "==> /fixtures/text/alpha.txt <==\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-222",
+      "note": "",
+      "stdin": null,
+      "tool": "tail"
+    },
+    {
+      "args": [
+        "hello"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "hello\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-223",
+      "note": "",
+      "stdin": null,
+      "tool": "echo"
+    },
+    {
+      "args": [
+        "-n",
+        "hello"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "hello",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-224",
+      "note": "",
+      "stdin": null,
+      "tool": "echo"
+    },
+    {
+      "args": [
+        "-e",
+        "a\\tb"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\tb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-225",
+      "note": "",
+      "stdin": null,
+      "tool": "echo"
+    },
+    {
+      "args": [
+        "a",
+        "b",
+        "c"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a b c\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-226",
+      "note": "",
+      "stdin": null,
+      "tool": "echo"
+    },
+    {
+      "args": [
+        ""
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-227",
+      "note": "",
+      "stdin": null,
+      "tool": "echo"
+    },
+    {
+      "args": [
+        "--",
+        "-n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "-- -n\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-228",
+      "note": "",
+      "stdin": null,
+      "tool": "echo"
+    },
+    {
+      "args": [
+        "%s\\n",
+        "hello"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "hello\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-229",
+      "note": "",
+      "stdin": null,
+      "tool": "printf"
+    },
+    {
+      "args": [
+        "%s %s\\n",
+        "a",
+        "b"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-230",
+      "note": "",
+      "stdin": null,
+      "tool": "printf"
+    },
+    {
+      "args": [
+        "%d\\n",
+        "42"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "42\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-231",
+      "note": "",
+      "stdin": null,
+      "tool": "printf"
+    },
+    {
+      "args": [
+        "%05d\\n",
+        "42"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "00042\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-232",
+      "note": "",
+      "stdin": null,
+      "tool": "printf"
+    },
+    {
+      "args": [
+        "%.2f\\n",
+        "3.14159"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3.14\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-233",
+      "note": "",
+      "stdin": null,
+      "tool": "printf"
+    },
+    {
+      "args": [
+        "%x %o\\n",
+        "255",
+        "8"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ff 10\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-234",
+      "note": "",
+      "stdin": null,
+      "tool": "printf"
+    },
+    {
+      "args": [
+        "1",
+        "5"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n2\n3\n4\n5\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-235",
+      "note": "",
+      "stdin": null,
+      "tool": "seq"
+    },
+    {
+      "args": [
+        "2",
+        "2",
+        "8"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n4\n6\n8\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-236",
+      "note": "",
+      "stdin": null,
+      "tool": "seq"
+    },
+    {
+      "args": [
+        "5",
+        "1"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-237",
+      "note": "",
+      "stdin": null,
+      "tool": "seq"
+    },
+    {
+      "args": [
+        "-w",
+        "8",
+        "11"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "08\n09\n10\n11\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-238",
+      "note": "",
+      "stdin": null,
+      "tool": "seq"
+    },
+    {
+      "args": [
+        "-s",
+        ",",
+        "1",
+        "4"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1,2,3,4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-239",
+      "note": "",
+      "stdin": null,
+      "tool": "seq"
+    },
+    {
+      "args": [
+        "-s",
+        ":",
+        "1",
+        "3"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1:2:3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-240",
+      "note": "",
+      "stdin": null,
+      "tool": "seq"
+    },
+    {
+      "args": [
+        "3"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n2\n3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-241",
+      "note": "",
+      "stdin": null,
+      "tool": "seq"
+    },
+    {
+      "args": [
+        "-w",
+        "98",
+        "102"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "098\n099\n100\n101\n102\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-242",
+      "note": "",
+      "stdin": null,
+      "tool": "seq"
+    },
+    {
+      "args": [
+        "/a/b/c.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "c.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-243",
+      "note": "",
+      "stdin": null,
+      "tool": "basename"
+    },
+    {
+      "args": [
+        "/a/b/c.txt",
+        ".txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "c\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-244",
+      "note": "",
+      "stdin": null,
+      "tool": "basename"
+    },
+    {
+      "args": [
+        "/a/b/"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-245",
+      "note": "",
+      "stdin": null,
+      "tool": "basename"
+    },
+    {
+      "args": [
+        "/a/b/c.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/a/b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-246",
+      "note": "",
+      "stdin": null,
+      "tool": "dirname"
+    },
+    {
+      "args": [
+        "/a/b/"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/a\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-247",
+      "note": "",
+      "stdin": null,
+      "tool": "dirname"
+    },
+    {
+      "args": [
+        "plain"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": ".\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-248",
+      "note": "",
+      "stdin": null,
+      "tool": "dirname"
+    },
+    {
+      "args": [
+        "a.b.c",
+        ".c"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a.b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-249",
+      "note": "",
+      "stdin": null,
+      "tool": "basename"
+    },
+    {
+      "args": [
+        "/"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-250",
+      "note": "",
+      "stdin": null,
+      "tool": "dirname"
+    },
+    {
+      "args": [
+        "echo"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a b c d\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-251",
+      "note": "",
+      "stdin": "a b\nc d\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-n1",
+        "echo"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\nc\nd\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-252",
+      "note": "",
+      "stdin": "a b\nc d\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-n2",
+        "echo"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a b\nc d\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-253",
+      "note": "",
+      "stdin": "a b c d\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-I",
+        "{}",
+        "echo",
+        "item:{}"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "item:a\nitem:b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-254",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-0",
+        "echo"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a b c d\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-255",
+      "note": "",
+      "stdin": "a b\u0000c d\u0000",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-r",
+        "echo"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-256",
+      "note": "",
+      "stdin": "",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-n1",
+        "printf",
+        "%s\\n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "x\ny\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-257",
+      "note": "",
+      "stdin": "x y\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-t",
+        "echo"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "echo a\n",
+        "stdout": "a\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-258",
+      "note": "",
+      "stdin": "a\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "/work/out.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-259",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "tee"
+    },
+    {
+      "args": [
+        "-a",
+        "/work/out.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-260",
+      "note": "",
+      "stdin": "a\n",
+      "tool": "tee"
+    },
+    {
+      "args": [
+        "/work/a.txt",
+        "/work/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "x\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-261",
+      "note": "",
+      "stdin": "x\n",
+      "tool": "tee"
+    },
+    {
+      "args": [
+        "-p",
+        "/work/out.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-262",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "tee"
+    },
+    {
+      "args": [
+        "/work/out.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-263",
+      "note": "",
+      "stdin": "",
+      "tool": "tee"
+    },
+    {
+      "args": [
+        "--output-error=warn",
+        "/work/out.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-264",
+      "note": "",
+      "stdin": "a\n",
+      "tool": "tee"
+    },
+    {
+      "args": [],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/work\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-265",
+      "note": "",
+      "stdin": null,
+      "tool": "pwd"
+    },
+    {
+      "args": [],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-266",
+      "note": "",
+      "stdin": null,
+      "tool": "true"
+    },
+    {
+      "args": [],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-267",
+      "note": "",
+      "stdin": null,
+      "tool": "false"
+    },
+    {
+      "args": [],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nLC_ALL=C\nTZ=UTC\nHOME=/work\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": true,
+      "id": "util-268",
+      "note": "",
+      "stdin": null,
+      "tool": "env"
+    },
+    {
+      "args": [
+        "-1",
+        "/fixtures/tree"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a.txt\nb.log\nsub\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-269",
+      "note": "",
+      "stdin": null,
+      "tool": "ls"
+    },
+    {
+      "args": [
+        "-1",
+        "/fixtures/tree/sub"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "c.txt\nd.log\nempty.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-270",
+      "note": "",
+      "stdin": null,
+      "tool": "ls"
+    },
+    {
+      "args": [
+        "-1",
+        "/fixtures/text"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha.txt\ncolons.txt\ncsv.txt\ndupes.txt\nempty.txt\nmulti.txt\nnumbers.txt\nwords.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-271",
+      "note": "",
+      "stdin": null,
+      "tool": "ls"
+    },
+    {
+      "args": [
+        "/work/touched.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-272",
+      "note": "",
+      "stdin": null,
+      "tool": "touch"
+    },
+    {
+      "args": [
+        "-p",
+        "/work/a/b"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-273",
+      "note": "",
+      "stdin": null,
+      "tool": "mkdir"
+    },
+    {
+      "args": [
+        "-f",
+        "/work/does-not-exist"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-274",
+      "note": "",
+      "stdin": null,
+      "tool": "rm"
+    },
+    {
+      "args": [
+        "/fixtures/tree/a.txt",
+        "/work/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-275",
+      "note": "",
+      "stdin": null,
+      "tool": "cp"
+    },
+    {
+      "args": [
+        "/work/a.txt",
+        "/work/b.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 1,
+        "signal": null,
+        "stderr": "mv: cannot stat '/work/a.txt': No such file or directory\n",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "coreutils",
+      "fixture_dir": null,
+      "group": "coreutils",
+      "hard": false,
+      "id": "util-276",
+      "note": "",
+      "stdin": null,
+      "tool": "mv"
+    },
+    {
+      "args": [
+        "-n",
+        "2p",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta 2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-277",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "1,2p",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nbeta 2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-278",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "$p",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-279",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "2d",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\ngamma 3\nalpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-280",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "1,2d",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "gamma 3\nalpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-281",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/a/A/",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Alpha 1\nbetA 2\ngAmma 3\nAlpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-282",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/a/A/g",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "AlphA 1\nbetA 2\ngAmmA 3\nAlphA 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-283",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/[0-9]/X/g",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha X\nbeta X\ngamma X\nalpha X\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-284",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-E",
+        "s/(alpha|beta)/X/",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "X 1\nX 2\ngamma 3\nX 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-285",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-E",
+        "s/[0-9]+/N/g",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha N\nbeta N\ngamma N\nalpha N\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-286",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "/alpha/p",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nalpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-287",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "/alpha/!p",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "beta 2\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-288",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/^/> /",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "> alpha 1\n> beta 2\n> gamma 3\n> alpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-289",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/$/ </",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1 <\nbeta 2 <\ngamma 3 <\nalpha 4 <\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-290",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "y/abc/xyz/",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "xlphx 1\nyetx 2\ngxmmx 3\nxlphx 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-291",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "1p;3p",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\ngamma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-292",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-e",
+        "s/a/A/",
+        "-e",
+        "s/b/B/",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Alpha 1\nBetA 2\ngAmma 3\nAlpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-293",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-f",
+        "/fixtures/sed/script.sed",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Alpha 1\ngAmma 3\nAlpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-294",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-s",
+        "s/a/A/",
+        "/fixtures/sed/input.txt",
+        "/fixtures/text/alpha.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Alpha 1\nbetA 2\ngAmma 3\nAlpha 4\nAlpha 1\nbetA 2\ngAmma 3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-295",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/a/A/2",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alphA 1\nbeta 2\ngammA 3\nalphA 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-296",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/a/A/gp"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "AlphA betA\nAlphA betA\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-297",
+      "note": "",
+      "stdin": "alpha beta\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "s/a/A/p"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Alpha beta\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-298",
+      "note": "",
+      "stdin": "alpha beta\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/a/A/"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Alpha beta\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-299",
+      "note": "",
+      "stdin": "alpha beta\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/^$/EMPTY/"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nEMPTY\nb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-300",
+      "note": "",
+      "stdin": "a\n\nb\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "/^$/d"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-301",
+      "note": "",
+      "stdin": "a\n\nb\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "2a\\added"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\nadded\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-302",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "2i\\inserted"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\ninserted\nb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-303",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "2c\\changed"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nchanged\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-304",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "1q"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-305",
+      "note": "",
+      "stdin": "a\nb\nc\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "1q; p"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-306",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "$a\\end"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\nend\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-307",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/\\(a\\)\\(l\\)/\\2\\1/g"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "lapha\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-308",
+      "note": "",
+      "stdin": "alpha\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/alpha/ALPHA/",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ALPHA 1\nbeta 2\ngamma 3\nALPHA 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-309",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/.*/[&]/",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "[alpha 1]\n[beta 2]\n[gamma 3]\n[alpha 4]\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-310",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "/alpha/{p;}",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nalpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-311",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "1!s/a/A/",
+        "/fixtures/sed/input.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "alpha 1\nbetA 2\ngAmma 3\nAlpha 4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-312",
+      "note": "",
+      "stdin": null,
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/a/A/w /work/sed-out.txt"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "A\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-313",
+      "note": "",
+      "stdin": "a\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/a/A/",
+        "-"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "A\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-314",
+      "note": "",
+      "stdin": "a\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "2,3p",
+        "-"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-315",
+      "note": "",
+      "stdin": "1\n2\n3\n4\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-E",
+        "s/[[:digit:]]+/D/g"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "aD bD\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-316",
+      "note": "",
+      "stdin": "a1 b22\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/[[:space:]]\\+/ /g"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-317",
+      "note": "",
+      "stdin": "a   b\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-n",
+        "$="
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-318",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/./X/"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Xbc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-319",
+      "note": "",
+      "stdin": "abc\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "s/./X/2"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "aXc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": true,
+      "id": "util-320",
+      "note": "",
+      "stdin": "abc\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "-e",
+        "1d",
+        "-e",
+        "s/a/A/"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "A\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "sed",
+      "fixture_dir": null,
+      "group": "sed",
+      "hard": false,
+      "id": "util-321",
+      "note": "",
+      "stdin": "a\na\n",
+      "tool": "sed"
+    },
+    {
+      "args": [
+        "/fixtures/tree/a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-322",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "-name",
+        "a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-323",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "-type",
+        "f",
+        "-name",
+        "a.txt",
+        "-print"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-324",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "2",
+        "-name",
+        "c.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/sub/c.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-325",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-path",
+        "*/sub/c.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/sub/c.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-326",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-name",
+        "b.log"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/b.log\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-327",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-name",
+        "*.log",
+        "-maxdepth",
+        "1"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/b.log\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-328",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-iname",
+        "A.TXT"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-329",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-type",
+        "d",
+        "-name",
+        "sub"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/sub\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-330",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-type",
+        "f",
+        "-name",
+        "empty.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/sub/empty.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-331",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-empty",
+        "-name",
+        "empty.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/sub/empty.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-332",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "-name",
+        "a.txt",
+        "-printf",
+        "%f\\n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-333",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "-name",
+        "a.txt",
+        "-printf",
+        "%p|%f|%y\\n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/a.txt|a.txt|f\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-334",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "-name",
+        "a.txt",
+        "-exec",
+        "echo",
+        "found",
+        "{}",
+        ";"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "found /fixtures/tree/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-335",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "-name",
+        "a.txt",
+        "-exec",
+        "printf",
+        "%s\\n",
+        "{}",
+        ";"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": true,
+      "id": "util-336",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "!",
+        "-name",
+        "a.txt",
+        "-name",
+        "b.log"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/b.log\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-337",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "-name",
+        "a.txt",
+        "-o",
+        "-name",
+        "missing.log"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": true,
+      "id": "util-338",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "-mindepth",
+        "1",
+        "-name",
+        "a.txt"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree/a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": true,
+      "id": "util-339",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "0"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "/fixtures/tree\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-340",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "/fixtures/tree",
+        "-maxdepth",
+        "1",
+        "-type",
+        "f",
+        "-name",
+        "*.txt",
+        "-printf",
+        "%f\\n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a.txt\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": true,
+      "id": "util-341",
+      "note": "",
+      "stdin": null,
+      "tool": "find"
+    },
+    {
+      "args": [
+        "echo"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a b c d\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-342",
+      "note": "",
+      "stdin": "a b\nc d\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-n1",
+        "echo"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\nc\nd\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-343",
+      "note": "",
+      "stdin": "a b\nc d\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-I",
+        "{}",
+        "echo",
+        "found:{}"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "found:a\nfound:b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-344",
+      "note": "",
+      "stdin": "a\nb\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-0",
+        "printf",
+        "<%s>\\n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "<a b>\n<c>\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": true,
+      "id": "util-345",
+      "note": "",
+      "stdin": "a b\u0000c\u0000",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-n2",
+        "printf",
+        "%s-%s\\n"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a-b\nc-d\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-346",
+      "note": "",
+      "stdin": "a b c d\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-r",
+        "echo"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-347",
+      "note": "",
+      "stdin": "",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-t",
+        "echo"
+      ],
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "echo a\n",
+        "stdout": "a\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": false,
+      "id": "util-348",
+      "note": "",
+      "stdin": "a\n",
+      "tool": "xargs"
+    },
+    {
+      "args": [
+        "-L1",
+        "echo"
+      ],
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a b\nc d\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "findutils",
+      "fixture_dir": null,
+      "group": "findutils",
+      "hard": true,
+      "id": "util-349",
+      "note": "",
+      "stdin": "a b\nc d\n",
+      "tool": "xargs"
+    }
+  ],
+  "corpus": "utilities",
+  "oracles": [
+    "GNU coreutils",
+    "GNU grep",
+    "GNU sed",
+    "GNU findutils"
+  ],
+  "required_grep_option_set": [
+    "-E",
+    "-F",
+    "-G",
+    "-e",
+    "-f",
+    "-i",
+    "-v",
+    "-c",
+    "-n",
+    "-o",
+    "-w",
+    "-x",
+    "-l",
+    "-L",
+    "-q",
+    "-s",
+    "-H",
+    "-h",
+    "-r",
+    "-m",
+    "-A",
+    "-B",
+    "-C"
+  ],
+  "schema": 1
+}

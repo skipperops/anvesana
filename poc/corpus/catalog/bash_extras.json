@@ -1,0 +1,1521 @@
+{
+  "cases": [
+    {
+      "code": "[[ -n hello ]] && printf 'yes\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "yes\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-001",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ -z '' ]] && printf 'yes\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "yes\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-002",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ abc == a* ]] && printf 'glob\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "glob\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-003",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ abc == 'a*' ]] && printf 'literal\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "no\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-004",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ abc != def ]] && printf 'diff\\n' || printf 'same\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "diff\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-005",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ abc =~ ^a.c$ ]] && printf 'regex\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "regex\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-006",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ 10 -gt 2 ]] && printf 'num\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "num\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-007",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ 10 > 2 ]] && printf 'lex\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "no\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-008",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ 1 -eq 1 && 2 -eq 2 ]] && printf 'and\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "and\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-009",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ 1 -eq 2 || 2 -eq 2 ]] && printf 'or\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "or\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-010",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ ! -e /work/does-not-exist ]] && printf 'missing\\n' || printf 'present\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "missing\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-011",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ -n '' || -n x ]] && printf 'ok\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ok\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-012",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x='a b'; [[ $x == 'a b' ]] && printf 'unquoted-split\\n' || printf 'no\\n'",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "unquoted-split\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-013",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x='a b'; [[ \"$x\" == 'a b' ]] && printf 'quoted\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "quoted\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-014",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ abc =~ ^[a-z]+$ ]] && printf 'letters\\n' || printf 'no\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "letters\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-015",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "[[ foo < bar ]] && printf 'lt\\n' || printf 'ge\\n'",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ge\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "conditional-double-bracket",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-016",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(one two three); printf '%s\\n' \"${a[0]}\" \"${a[1]}\" \"${a[2]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "one\ntwo\nthree\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-017",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(one two three); printf '%s\\n' \"${#a[@]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-018",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(one two three); printf '%s\\n' \"${a[@]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "one\ntwo\nthree\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-019",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(one two three); for x in \"${a[@]}\"; do printf '[%s]' \"$x\"; done; printf '\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "[one][two][three]\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-020",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(); a+=(x); a+=(y z); printf '%s\\n' \"${#a[@]}\" \"${a[0]}\" \"${a[1]}\" \"${a[2]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "3\nx\ny\nz\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-021",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(one two three); a[1]=TWO; printf '%s\\n' \"${a[@]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "one\nTWO\nthree\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-022",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(one two three); unset 'a[1]'; printf '%s\\n' \"${#a[@]}\" \"${a[0]}\" \"${a[2]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\none\nthree\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-023",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "declare -a a=(a b c); printf '%s\\n' \"${a[1]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-024",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(x y); printf '%s\\n' \"${!a[@]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "0\n1\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-025",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(x y z); printf '%s\\n' \"${a[@]:1:1}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "y\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-026",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(x y z); a[5]=z; printf '%s\\n' \"${#a[@]}\" \"${!a[@]}\"",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "4\n0\n1\n2\n5\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-027",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=('a b' c); for x in \"${a[@]}\"; do printf '<%s>\\n' \"$x\"; done",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "<a b>\n<c>\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-028",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "declare -A a=([x]=1 [y]=2); printf '%s %s\\n' \"${a[x]}\" \"${a[y]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1 2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-029",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(one two); printf '%s\\n' \"${a[*]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "one two\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-030",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(one two); IFS=:; printf '%s\\n' \"${a[*]}\"",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "one:two\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-031",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(3 1 2); printf '%s\\n' \"${a[@]}\" | tr ' ' '\\n' | sort -n",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n2\n3\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arrays",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-032",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "(( x = 2 + 3 )); printf '%s\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "5\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-033",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "(( x = 2 + 3 )); printf '%s\\n' \"$?\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "0\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-034",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "(( 1 < 2 )) && printf 'true\\n' || printf 'false\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "true\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-035",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "(( 2 < 1 )) && printf 'true\\n' || printf 'false\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "false\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-036",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=1; (( x++ )); printf '%s\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-037",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=1; (( ++x )); printf '%s\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "2\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-038",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=5; (( x += 2 )); printf '%s\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "7\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-039",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=2; (( x = x * x * x )); printf '%s\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "8\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-040",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "for ((i=0; i<3; i++)); do printf '%s' \"$i\"; done; printf '\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "012\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-041",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "(( x = 1 ? 10 : 20 )); printf '%s\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "10\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "arithmetic-command",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-042",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "read x <<< 'hello'; printf '[%s]\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "[hello]\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-043",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "read a b <<< 'one two'; printf '%s|%s\\n' \"$a\" \"$b\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "one|two\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-044",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "cat <<< 'line'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "line\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-045",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "wc -c <<< 'abc'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-046",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "tr a-z A-Z <<< 'hello'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "HELLO\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-047",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "grep b <<< $'a\\nb\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "b\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-048",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "read -a a <<< 'x y z'; printf '%s\\n' \"${a[@]}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "x\ny\nz\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-049",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "read x <<< ''; printf '<%s>\\n' \"$x\"",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "<>\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-050",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "cat <<'EOF'\n$x\nEOF",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "$x\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-051",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=value; cat <<EOF\n$x\nEOF",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "value\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "here-strings",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-052",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=abcabc; printf '%s\\n' \"${x/a/X}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Xbcabc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-053",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=abcabc; printf '%s\\n' \"${x//a/X}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "XbcXbc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-054",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=abc; printf '%s\\n' \"${x^^}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ABC\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-055",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=ABC; printf '%s\\n' \"${x,,}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "abc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-056",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=abc; printf '%s\\n' \"${x^}\" \"${x,}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "Abc\nabc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-057",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=abc; printf '%s\\n' \"${x:0:2}\" \"${x: -1}\"",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ab\nc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-058",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=abc; printf '%s\\n' \"${x@Q}\"",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "'abc'\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-059",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "a=(one two); printf '%s\\n' \"${a[@]/o/O}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "One\ntwO\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-060",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' {a,b,c}",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\nc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-061",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' {1..4}",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n2\n3\n4\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-062",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' {1..5..2}",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "1\n3\n5\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-063",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' pre{a,b}post",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "preapost\nprebpost\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-064",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' {a..c}",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\nb\nc\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-065",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=hello; printf '%s\\n' \"${x:1}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ello\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-066",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=hello; printf '%s\\n' \"${x:1:3}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "ell\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-expansion",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-067",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "f() { local x=inner; printf '%s\\n' \"$x\"; }; x=outer; f; printf '%s\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "inner\nouter\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-068",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "function f { printf 'function-keyword\\n'; }; f",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "function-keyword\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-069",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "f() { local a=1 b=2; printf '%s%s\\n' \"$a\" \"$b\"; }; f",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "12\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-070",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "f() { printf '%s\\n' \"${FUNCNAME[0]}\"; }; f",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "f\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-071",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "f() { return 7; }; f; printf '%s\\n' \"$?\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "7\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-072",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "x=global; f() { x=changed; }; f; printf '%s\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "changed\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-073",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "f() { local x; x=local; printf '%s\\n' \"$x\"; }; f",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "local\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-074",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "f() { printf '%s\\n' \"$BASH_VERSION\" | cut -d. -f1; }; f",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "5\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-075",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' \"$BASH_VERSINFO\" | cut -d' ' -f1",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "5\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-076",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "shopt -s extglob; eval 'case abc in @(a|b)bc) printf \"extglob\\n\";; *) printf \"no\\n\";; esac'",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "extglob\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-077",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' \"$(( 2#101 + 8#10 ))\"",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "13\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-078",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' \"$(( 16#ff ))\"",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "255\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": true,
+      "id": "bash-079",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' \"${BASH_SOURCE[0]:-main}\"",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "main\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-080",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "echo -e 'a\\tb'",
+      "edge": true,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\tb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-081",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "echo -n 'no-newline'; printf '\\n'",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "no-newline\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-082",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "printf '%s\\n' \"${PWD##*/}\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "work\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-083",
+      "note": "",
+      "stdin": null
+    },
+    {
+      "code": "read -r x <<< 'a\\nb'; printf '%s\\n' \"$x\"",
+      "edge": false,
+      "expected": {
+        "exit_status": 0,
+        "signal": null,
+        "stderr": "",
+        "stdout": "a\\nb\n",
+        "timed_out": false,
+        "truncated": false
+      },
+      "feature": "bash-functions",
+      "group": "bash-extras",
+      "hard": false,
+      "id": "bash-084",
+      "note": "",
+      "stdin": null
+    }
+  ],
+  "corpus": "bash-extras",
+  "oracles": [
+    "bash"
+  ],
+  "schema": 1
+}

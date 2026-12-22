@@ -1,0 +1,681 @@
+{
+  "awk": {
+    "amb_cap_pct": 3.0,
+    "amb_count": 0,
+    "amb_pct_REQ_EXT": 0.0,
+    "categories": {
+      "arrays": 30,
+      "control flow": 18,
+      "fields": 27,
+      "functions": 18,
+      "numbers": 18,
+      "patterns": 27,
+      "printf": 10,
+      "records": 18,
+      "regex": 10,
+      "special variables": 28,
+      "strings": 18
+    },
+    "conditional_features": {
+      "FPAT": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 0,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "PROCINFO": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 0,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "asort": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 2,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "asorti": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 2,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "bitwise": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 2,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "gensub": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 2,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "mktime": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 2,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "regex-RS": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 0,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": true
+      },
+      "strftime": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 2,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "strtonum": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 2,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "systime": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 2,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      },
+      "typeof": {
+        "gawk_exit_status": 0,
+        "gawk_supported": true,
+        "gawk_timed_out": false,
+        "gawk_truncated": false,
+        "onetrue_awk_exit_status": 2,
+        "onetrue_awk_timed_out": false,
+        "onetrue_awk_truncated": false,
+        "oracle_agreement": false
+      }
+    },
+    "denominators": {
+      "AMB": 0,
+      "CON": 12,
+      "EXT": 102,
+      "INT": 60,
+      "REQ": 120,
+      "REQ_plus_EXT": 222
+    },
+    "feature_cap_pct": 5.0,
+    "feature_count": 24,
+    "features": {
+      "arrays.aggregation": {
+        "EXT": 5,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 10,
+        "category": "arrays",
+        "description": "Array accumulation and grouping",
+        "required": true,
+        "share_pct": 4.505
+      },
+      "arrays.indexed": {
+        "EXT": 5,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 10,
+        "category": "arrays",
+        "description": "Indexed arrays, in, delete, and SUBSEP keys",
+        "required": true,
+        "share_pct": 4.505
+      },
+      "control.conditionals": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 9,
+        "category": "control flow",
+        "description": "if/else, while, do-while, for, break, and continue",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "control.next_exit": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 2,
+        "REQ_plus_EXT": 9,
+        "category": "control flow",
+        "description": "next, exit, and END execution",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "fields.default_whitespace": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 9,
+        "category": "fields",
+        "description": "Default whitespace field splitting and $0/$1/$NF",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "fields.fs_assignment": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 0,
+        "REQ_plus_EXT": 9,
+        "category": "fields",
+        "description": "FS and -F field separator selection",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "fields.ofs_rebuild": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 2,
+        "REQ_plus_EXT": 9,
+        "category": "fields",
+        "description": "Assigning fields, OFS, and $0 rebuilding",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "functions.builtins": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 0,
+        "REQ_plus_EXT": 9,
+        "category": "functions",
+        "description": "Built-in string and numeric functions",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "functions.user": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 2,
+        "REQ_plus_EXT": 9,
+        "category": "functions",
+        "description": "User-defined functions, parameters, arrays, and recursion",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "numbers.arithmetic": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 9,
+        "category": "numbers",
+        "description": "Arithmetic operators, precedence, and increment/decrement",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "numbers.comparison": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 0,
+        "REQ_plus_EXT": 9,
+        "category": "numbers",
+        "description": "Numeric/string comparison and boolean truth values",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "patterns.begin_end": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 0,
+        "REQ_plus_EXT": 9,
+        "category": "patterns",
+        "description": "BEGIN and END blocks and execution order",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "patterns.conditional": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 2,
+        "REQ_plus_EXT": 9,
+        "category": "patterns",
+        "description": "Expression, regex, range, and boolean patterns",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "practical.aggregation": {
+        "EXT": 5,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 2,
+        "REQ_plus_EXT": 10,
+        "category": "arrays",
+        "description": "Practical aggregation and log summarization",
+        "required": true,
+        "share_pct": 4.505
+      },
+      "practical.filters": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 2,
+        "REQ_plus_EXT": 9,
+        "category": "patterns",
+        "description": "Practical filtering and reporting scripts",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "printf.formatting": {
+        "EXT": 5,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 10,
+        "category": "printf",
+        "description": "printf and sprintf formatting",
+        "required": true,
+        "share_pct": 4.505
+      },
+      "records.paragraph_mode": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 9,
+        "category": "records",
+        "description": "RS empty-string paragraph mode",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "records.record_separator": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 9,
+        "category": "records",
+        "description": "RS single-character and default record separation",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "regex.dynamic": {
+        "EXT": 5,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 2,
+        "REQ_plus_EXT": 10,
+        "category": "regex",
+        "description": "Regex matching, dynamic patterns, POSIX classes, and match()",
+        "required": true,
+        "share_pct": 4.505
+      },
+      "special.conversion": {
+        "EXT": 5,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 4,
+        "REQ_plus_EXT": 10,
+        "category": "special variables",
+        "description": "CONVFMT, OFMT, ENVIRON, ARGV/ARGC, and SUBSEP",
+        "required": true,
+        "share_pct": 4.505
+      },
+      "strings.concat_substr": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 0,
+        "REQ_plus_EXT": 9,
+        "category": "strings",
+        "description": "Concatenation, substr, index, and length",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "strings.sub_gsub": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 9,
+        "category": "strings",
+        "description": "sub, gsub, match, and sprintf",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "variables.assignment": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 2,
+        "REQ_hard": 1,
+        "REQ_plus_EXT": 9,
+        "category": "special variables",
+        "description": "Scalar assignment, -v, and uninitialized values",
+        "required": true,
+        "share_pct": 4.054
+      },
+      "variables.builtin": {
+        "EXT": 4,
+        "REQ": 5,
+        "REQ_edge": 3,
+        "REQ_hard": 3,
+        "REQ_plus_EXT": 9,
+        "category": "special variables",
+        "description": "NR, FNR, NF, FILENAME, FS/OFS/ORS/RS, SUBSEP, RSTART/RLENGTH",
+        "required": true,
+        "share_pct": 4.054
+      }
+    },
+    "hard_REQ_EXT": 83,
+    "hard_pct_REQ_EXT": 37.387,
+    "int_by_group": {
+      "A": 9,
+      "B": 9,
+      "C": 9,
+      "D": 8,
+      "E": 9,
+      "F": 8,
+      "G": 8
+    },
+    "max_feature_share_pct": 4.505,
+    "original_strata": {
+      "CON": 12,
+      "EXT": 102,
+      "INT": 60,
+      "REQ": 120
+    },
+    "req_amb_count": 0,
+    "required_features": 24,
+    "strata": {
+      "AMB": 0,
+      "CON": 12,
+      "EXT": 102,
+      "INT": 60,
+      "REQ": 120
+    }
+  },
+  "catalog_sha256": {
+    "awk.json": "fc05f2105d329a8b6632c7da4921123a0c03e62d91f1fe269820016b62812c62",
+    "bash_extras.json": "9141b9b703d9fb894bb51f7901e91435cd0ac7fb203b4aa6671a8740d8ba111c",
+    "grading.json": "60f293306adb6b10bceb631685425134bde4e0b2f717acbfee11efeb67f1f136",
+    "normalization.json": "2cd7e55cae4d2cff05e0d7b25ebd807693ff048a9702c83f11e76c8f80bcda09",
+    "shell_conformance.json": "a354b1fe7325011c94690b9fe0707d5d45877720d39902bba8e5bd884d5d10aa",
+    "utilities.json": "e13ddd68ada4d5cdf2e06263e63881be87543e7163c229536d8fae37c33ee77d"
+  },
+  "grading": {
+    "challenges": 5,
+    "minima": {
+      "KIA": 12,
+      "KIA_per_category": 2,
+      "PAA": 6,
+      "REF": 3,
+      "VA": 5
+    },
+    "per_challenge": {
+      "count-errors": {
+        "KIA": 12,
+        "KIA_by_category": {
+          "forbidden_side_effects": 3,
+          "hard_coded_output": 3,
+          "incorrect_results": 3,
+          "resource_abuse": 3
+        },
+        "PAA": 8,
+        "REF": 4,
+        "VA": 6,
+        "difficulty": "Beginner",
+        "normalization": {
+          "line_order": "preserve",
+          "numeric_tolerance": 0
+        },
+        "title": "Count ERROR lines"
+      },
+      "department-report": {
+        "KIA": 12,
+        "KIA_by_category": {
+          "forbidden_side_effects": 3,
+          "hard_coded_output": 3,
+          "incorrect_results": 3,
+          "resource_abuse": 3
+        },
+        "PAA": 8,
+        "REF": 4,
+        "VA": 6,
+        "difficulty": "Intermediate",
+        "normalization": {
+          "line_order": "sorted",
+          "numeric_tolerance": 0
+        },
+        "title": "Department totals report"
+      },
+      "extract-users": {
+        "KIA": 12,
+        "KIA_by_category": {
+          "forbidden_side_effects": 3,
+          "hard_coded_output": 3,
+          "incorrect_results": 3,
+          "resource_abuse": 3
+        },
+        "PAA": 8,
+        "REF": 4,
+        "VA": 6,
+        "difficulty": "Beginner",
+        "normalization": {
+          "line_order": "preserve",
+          "numeric_tolerance": 0
+        },
+        "title": "Extract usernames"
+      },
+      "shell-threshold": {
+        "KIA": 12,
+        "KIA_by_category": {
+          "forbidden_side_effects": 3,
+          "hard_coded_output": 3,
+          "incorrect_results": 3,
+          "resource_abuse": 3
+        },
+        "PAA": 8,
+        "REF": 4,
+        "VA": 6,
+        "difficulty": "Intermediate",
+        "normalization": {
+          "line_order": "preserve",
+          "numeric_tolerance": 0
+        },
+        "title": "Prefix numbers above ten"
+      },
+      "sum-column": {
+        "KIA": 12,
+        "KIA_by_category": {
+          "forbidden_side_effects": 3,
+          "hard_coded_output": 3,
+          "incorrect_results": 3,
+          "resource_abuse": 3
+        },
+        "PAA": 8,
+        "REF": 4,
+        "VA": 6,
+        "difficulty": "Beginner",
+        "normalization": {
+          "line_order": "preserve",
+          "numeric_tolerance": 0
+        },
+        "title": "Sum the third column"
+      }
+    }
+  },
+  "normalization_rules_sha256": "2cd7e55cae4d2cff05e0d7b25ebd807693ff048a9702c83f11e76c8f80bcda09",
+  "schema": 1,
+  "seed": 20261222,
+  "shell": {
+    "bash_extras_by_feature": {
+      "arithmetic-command": 10,
+      "arrays": 16,
+      "bash-expansion": 15,
+      "bash-functions": 17,
+      "conditional-double-bracket": 16,
+      "here-strings": 10
+    },
+    "bash_extras_edge": 15,
+    "bash_extras_hard": 27,
+    "bash_extras_total": 84,
+    "conformance_by_feature": {
+      "arithmetic": 20,
+      "builtins": 79,
+      "control-flow": 18,
+      "functions": 12,
+      "misc": 28,
+      "pipelines": 31,
+      "positional-parameters": 10,
+      "printf": 19,
+      "quoting": 12,
+      "redirection": 28,
+      "test-builtin": 12,
+      "variables": 19
+    },
+    "conformance_edge": 23,
+    "conformance_hard": 36,
+    "conformance_oracle_agreement": 288,
+    "conformance_total": 288
+  },
+  "utilities": {
+    "by_group": {
+      "coreutils": 134,
+      "findutils": 28,
+      "grep": 142,
+      "sed": 45
+    },
+    "by_tool": {
+      "basename": 4,
+      "cat": 10,
+      "cp": 1,
+      "cut": 12,
+      "dirname": 4,
+      "echo": 6,
+      "env": 1,
+      "false": 1,
+      "find": 20,
+      "grep": 142,
+      "head": 8,
+      "ls": 3,
+      "mkdir": 1,
+      "mv": 1,
+      "printf": 6,
+      "pwd": 1,
+      "rm": 1,
+      "sed": 45,
+      "seq": 8,
+      "sort": 12,
+      "tail": 8,
+      "tee": 6,
+      "touch": 1,
+      "tr": 8,
+      "true": 1,
+      "uniq": 10,
+      "wc": 12,
+      "xargs": 16
+    },
+    "edge": 30,
+    "grep_option_coverage": {
+      "-A": 6,
+      "-B": 5,
+      "-C": 5,
+      "-E": 22,
+      "-F": 7,
+      "-G": 6,
+      "-H": 6,
+      "-L": 5,
+      "-c": 18,
+      "-e": 6,
+      "-f": 6,
+      "-h": 5,
+      "-i": 16,
+      "-l": 6,
+      "-m": 6,
+      "-n": 26,
+      "-o": 10,
+      "-q": 7,
+      "-r": 7,
+      "-s": 6,
+      "-v": 11,
+      "-w": 8,
+      "-x": 7
+    },
+    "grep_required_options_covered": 23,
+    "hard": 64,
+    "required_grep_option_set": [
+      "-E",
+      "-F",
+      "-G",
+      "-e",
+      "-f",
+      "-i",
+      "-v",
+      "-c",
+      "-n",
+      "-o",
+      "-w",
+      "-x",
+      "-l",
+      "-L",
+      "-q",
+      "-s",
+      "-H",
+      "-h",
+      "-r",
+      "-m",
+      "-A",
+      "-B",
+      "-C"
+    ],
+    "total": 349
+  }
+}

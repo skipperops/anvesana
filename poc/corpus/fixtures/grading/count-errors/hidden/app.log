@@ -1,0 +1,7 @@
+INFO start
+ERROR net down
+INFO retry
+ERROR disk full
+ERROR timeout
+WARN slow
+ERROR auth failed

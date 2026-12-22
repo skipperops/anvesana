@@ -1,0 +1,60 @@
+name: Corpus generation
+
+on:
+  push:
+    branches: [poc/phase2]
+    paths:
+      - 'poc/corpus/**'
+      - 'poc/oracle/**'
+      - '.github/workflows/corpus.yml'
+  pull_request:
+    paths:
+      - 'poc/corpus/**'
+      - 'poc/oracle/**'
+      - '.github/workflows/corpus.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    name: Generate, freeze, and verify T02 corpus
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Docker preflight
+        run: |
+          set -euo pipefail
+          docker version
+          docker info
+
+      - name: Build oracle, generate, verify, and prove determinism
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifacts
+          make -C poc/corpus all 2>&1 | tee ci-artifacts/make-all.log
+
+      - name: Check frozen fixtures and catalogs match committed files
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- poc/corpus/fixtures poc/corpus/catalog
+
+      - name: Collect frozen composition and hashes
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifacts
+          cp poc/corpus/catalog/composition.json ci-artifacts/composition.json
+          cp poc/corpus/catalog/hashes.sha256 ci-artifacts/hashes.sha256
+          cp poc/corpus/catalog/normalization.json ci-artifacts/normalization.json
+
+      - name: Upload corpus logs and frozen metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corpus-artifacts
+          path: ci-artifacts/
+          if-no-files-found: error

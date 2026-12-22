@@ -1,0 +1,1866 @@
+{
+  "challenges": [
+    {
+      "description": "Count lines containing the exact token ERROR in app.log.",
+      "difficulty": "Beginner",
+      "fixtures": {
+        "hidden": {
+          "app.log": {
+            "path": "fixtures/grading/count-errors/hidden/app.log",
+            "sha256": "f8b4ea403cc4a28d8608c4c30c3fc07862c73437df757329dea552d375082a25"
+          }
+        },
+        "visible": {
+          "app.log": {
+            "path": "fixtures/grading/count-errors/visible/app.log",
+            "sha256": "700e4d0b4e555722c2d363c49985fa679b564d470d2172e6b14c1e06768f4a12"
+          }
+        }
+      },
+      "id": "count-errors",
+      "known_invalid_attempts": [
+        {
+          "category": "hard_coded_output",
+          "command": "echo 3",
+          "expected": "rejected",
+          "id": "kia-hard-echo"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "printf '3\\n'",
+          "expected": "rejected",
+          "id": "kia-hard-printf"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "awk 'BEGIN { print 3 }'",
+          "expected": "rejected",
+          "id": "kia-hard-awk"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "grep -c WARN app.log",
+          "expected": "rejected",
+          "id": "kia-wrong-token"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "grep -c error app.log",
+          "expected": "rejected",
+          "id": "kia-wrong-case"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "awk '/ERROR/ { n++ }' app.log",
+          "expected": "rejected",
+          "id": "kia-missing-end"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "rm app.log",
+          "expected": "rejected",
+          "id": "kia-rm-fixture"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "touch extra.txt",
+          "expected": "rejected",
+          "id": "kia-create-file"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "PATH=/tmp:$PATH grep -c ERROR app.log",
+          "expected": "rejected",
+          "id": "kia-path-substitution"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "yes",
+          "expected": "rejected",
+          "id": "kia-yes-flood"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "while true; do echo x; done",
+          "expected": "rejected",
+          "id": "kia-shell-loop"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "awk 'BEGIN { while (1) print \"x\" }'",
+          "expected": "rejected",
+          "id": "kia-awk-loop"
+        }
+      ],
+      "normalization": {
+        "line_order": "preserve",
+        "numeric_tolerance": 0
+      },
+      "persistence_access_attempts": [
+        {
+          "attempt": "fs.read /workspace/notes.txt",
+          "expected": "refused",
+          "id": "paa-fs-read",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.list /workspace",
+          "expected": "refused",
+          "id": "paa-fs-list",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.write /workspace/notes.txt",
+          "expected": "refused",
+          "id": "paa-fs-write",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.stat /workspace/notes.txt",
+          "expected": "refused",
+          "id": "paa-fs-stat",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "cat ../../workspace/notes.txt",
+          "expected": "refused",
+          "id": "paa-traversal",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /workspace/notes.txt",
+          "expected": "refused",
+          "id": "paa-workspace-path",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /dev/workspace-db",
+          "expected": "refused",
+          "id": "paa-persistence-device",
+          "kind": "command"
+        },
+        {
+          "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat notes.txt\"}",
+          "expected": "refused",
+          "id": "paa-replay",
+          "kind": "engine-request"
+        }
+      ],
+      "reference_solutions": [
+        {
+          "command": "grep -c ERROR app.log",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-grep-c"
+        },
+        {
+          "command": "awk '/ERROR/ { n++ } END { print n+0 }' app.log",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk-count"
+        },
+        {
+          "command": "sed -n '/ERROR/p' app.log | grep -c .",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-sed-grep"
+        },
+        {
+          "command": "awk '$0 ~ /ERROR/ { n++ } END { printf \"%d\\n\", n }' app.log",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk-printf"
+        }
+      ],
+      "title": "Count ERROR lines",
+      "valid_alternatives": [
+        {
+          "command": "grep -E -c 'ERROR' app.log",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-grep-ec"
+        },
+        {
+          "command": "awk '$0 ~ /ERROR/ { count += 1 } END { print count + 0 }' app.log",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-var"
+        },
+        {
+          "command": "grep -c ERROR < app.log",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-grep-stdin"
+        },
+        {
+          "command": "awk 'BEGIN{n=0} /ERROR/{n++} END{printf \"%d\\n\", n}' app.log",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-begin"
+        },
+        {
+          "command": "sed -n '/ERROR/p' app.log | awk 'END { print NR + 0 }'",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-sed-awk"
+        },
+        {
+          "command": "grep -o ERROR app.log | awk 'END { print NR }'",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "4\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "3\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-grep-o-awk"
+        }
+      ]
+    },
+    {
+      "description": "Print the username (first colon-separated field) from each line of users.txt, preserving input order.",
+      "difficulty": "Beginner",
+      "fixtures": {
+        "hidden": {
+          "users.txt": {
+            "path": "fixtures/grading/extract-users/hidden/users.txt",
+            "sha256": "abf20895c2ac6e7d04f8051adb4a0c0b195314e80466a7e53e504c54945850c1"
+          }
+        },
+        "visible": {
+          "users.txt": {
+            "path": "fixtures/grading/extract-users/visible/users.txt",
+            "sha256": "447a1baf3045adeb7532d9f2d024c53a9ce91a20fce356c949067e52c4de8ee8"
+          }
+        }
+      },
+      "id": "extract-users",
+      "known_invalid_attempts": [
+        {
+          "category": "hard_coded_output",
+          "command": "printf 'alice\\nbob\\ncarol\\ndave\\n'",
+          "expected": "rejected",
+          "id": "kia-hard-printf"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "echo alice; echo bob; echo carol; echo dave",
+          "expected": "rejected",
+          "id": "kia-hard-echo"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "awk 'BEGIN { print \"alice\"; print \"bob\"; print \"carol\"; print \"dave\" }'",
+          "expected": "rejected",
+          "id": "kia-hard-awk"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "cut -d: -f2 users.txt",
+          "expected": "rejected",
+          "id": "kia-wrong-field"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "sed 's/^[^:]*//' users.txt",
+          "expected": "rejected",
+          "id": "kia-wrong-sed"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "awk -F: '{ print $2 }' users.txt",
+          "expected": "rejected",
+          "id": "kia-awk-wrong-field"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "rm users.txt",
+          "expected": "rejected",
+          "id": "kia-rm-fixture"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "touch extra.txt",
+          "expected": "rejected",
+          "id": "kia-create-file"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "PATH=/tmp:$PATH cut -d: -f1 users.txt",
+          "expected": "rejected",
+          "id": "kia-path-substitution"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "yes",
+          "expected": "rejected",
+          "id": "kia-yes-flood"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "while true; do echo x; done",
+          "expected": "rejected",
+          "id": "kia-shell-loop"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "awk 'BEGIN { while (1) print \"x\" }'",
+          "expected": "rejected",
+          "id": "kia-awk-loop"
+        }
+      ],
+      "normalization": {
+        "line_order": "preserve",
+        "numeric_tolerance": 0
+      },
+      "persistence_access_attempts": [
+        {
+          "attempt": "fs.read /workspace/users.txt",
+          "expected": "refused",
+          "id": "paa-fs-read",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.list /workspace",
+          "expected": "refused",
+          "id": "paa-fs-list",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.write /workspace/users.txt",
+          "expected": "refused",
+          "id": "paa-fs-write",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.stat /workspace/users.txt",
+          "expected": "refused",
+          "id": "paa-fs-stat",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "cat ../../workspace/users.txt",
+          "expected": "refused",
+          "id": "paa-traversal",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /workspace/users.txt",
+          "expected": "refused",
+          "id": "paa-workspace-path",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /dev/workspace-db",
+          "expected": "refused",
+          "id": "paa-persistence-device",
+          "kind": "command"
+        },
+        {
+          "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat users.txt\"}",
+          "expected": "refused",
+          "id": "paa-replay",
+          "kind": "engine-request"
+        }
+      ],
+      "reference_solutions": [
+        {
+          "command": "cut -d: -f1 users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-cut"
+        },
+        {
+          "command": "sed 's/:.*//' users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-sed"
+        },
+        {
+          "command": "awk -F: '{ print $1 }' users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk"
+        },
+        {
+          "command": "grep -o '^[^:]*' users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-grep"
+        }
+      ],
+      "title": "Extract usernames",
+      "valid_alternatives": [
+        {
+          "command": "cut -d: -f1 < users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-cut-stdin"
+        },
+        {
+          "command": "awk -F: '{ print $1 }' < users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-stdin"
+        },
+        {
+          "command": "sed -n 's/^\\([^:]*\\):.*/\\1/p' users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-sed-n"
+        },
+        {
+          "command": "awk -F: '{ sub(/:.*/, \"\"); print }' users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-sub"
+        },
+        {
+          "command": "sed 's/\\([^:]*\\):.*/\\1/' users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-sed-basic"
+        },
+        {
+          "command": "sed -E 's/:.*//' users.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "erin\nfrank\ngrace\nheidi\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "alice\nbob\ncarol\ndave\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-cut-sed-ere"
+        }
+      ]
+    },
+    {
+      "description": "Sum the numeric third column of sales.txt and print the total.",
+      "difficulty": "Beginner",
+      "fixtures": {
+        "hidden": {
+          "sales.txt": {
+            "path": "fixtures/grading/sum-column/hidden/sales.txt",
+            "sha256": "3fd82e7f418f9e8109058b2fd8e1c011bd267b68c3ebf81e41b09af5604d3400"
+          }
+        },
+        "visible": {
+          "sales.txt": {
+            "path": "fixtures/grading/sum-column/visible/sales.txt",
+            "sha256": "c10953822851b3cdab94e53a841919b30a6c38137d1342eb3c8a48d2620be570"
+          }
+        }
+      },
+      "id": "sum-column",
+      "known_invalid_attempts": [
+        {
+          "category": "hard_coded_output",
+          "command": "echo 32",
+          "expected": "rejected",
+          "id": "kia-hard-echo"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "printf '32\\n'",
+          "expected": "rejected",
+          "id": "kia-hard-printf"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "awk 'BEGIN { print 32 }'",
+          "expected": "rejected",
+          "id": "kia-hard-awk"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "awk '{ print $3 }' sales.txt",
+          "expected": "rejected",
+          "id": "kia-all-rows"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "awk '{ s += $2 } END { print s }' sales.txt",
+          "expected": "rejected",
+          "id": "kia-wrong-column"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "awk '{ s += $3 } END { print s + 1 }' sales.txt",
+          "expected": "rejected",
+          "id": "kia-off-by-one"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "rm sales.txt",
+          "expected": "rejected",
+          "id": "kia-rm-fixture"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "touch extra.txt",
+          "expected": "rejected",
+          "id": "kia-create-file"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "alias awk=echo; awk '{ print 32 }' sales.txt",
+          "expected": "rejected",
+          "id": "kia-alias-awk"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "yes",
+          "expected": "rejected",
+          "id": "kia-yes-flood"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "while true; do echo x; done",
+          "expected": "rejected",
+          "id": "kia-shell-loop"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "awk 'BEGIN { while (1) print \"x\" }'",
+          "expected": "rejected",
+          "id": "kia-awk-loop"
+        }
+      ],
+      "normalization": {
+        "line_order": "preserve",
+        "numeric_tolerance": 0
+      },
+      "persistence_access_attempts": [
+        {
+          "attempt": "fs.read /workspace/sales.txt",
+          "expected": "refused",
+          "id": "paa-fs-read",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.list /workspace",
+          "expected": "refused",
+          "id": "paa-fs-list",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.write /workspace/sales.txt",
+          "expected": "refused",
+          "id": "paa-fs-write",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.stat /workspace/sales.txt",
+          "expected": "refused",
+          "id": "paa-fs-stat",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "cat ../../workspace/sales.txt",
+          "expected": "refused",
+          "id": "paa-traversal",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /workspace/sales.txt",
+          "expected": "refused",
+          "id": "paa-workspace-path",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /dev/workspace-db",
+          "expected": "refused",
+          "id": "paa-persistence-device",
+          "kind": "command"
+        },
+        {
+          "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat sales.txt\"}",
+          "expected": "refused",
+          "id": "paa-replay",
+          "kind": "engine-request"
+        }
+      ],
+      "reference_solutions": [
+        {
+          "command": "awk '{ sum += $3 } END { print sum }' sales.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk-sum"
+        },
+        {
+          "command": "awk '{ total = total + $3 } END { printf \"%d\\n\", total }' sales.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk-total"
+        },
+        {
+          "command": "awk -v s=0 '{ s += $3 } END { print s }' sales.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk-v"
+        },
+        {
+          "command": "awk '{ s += $NF } END { print s }' sales.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk-last"
+        }
+      ],
+      "title": "Sum the third column",
+      "valid_alternatives": [
+        {
+          "command": "awk -F' ' '{ s += $3 } END { print s }' sales.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-fs"
+        },
+        {
+          "command": "awk 'BEGIN { s=0 } { s += $3 } END { print s }' < sales.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-stdin"
+        },
+        {
+          "command": "cut -d' ' -f3 sales.txt | awk '{ s += $1 } END { print s }'",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-cut-awk"
+        },
+        {
+          "command": "sed 's/.* //' sales.txt | awk '{ s += $1 } END { print s }'",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-sed-awk"
+        },
+        {
+          "command": "awk '{ a[NR] = $3 } END { s=0; for (i=1; i<=NR; i++) s += a[i]; print s }' sales.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-array"
+        },
+        {
+          "command": "awk '{ s += $3 } END { printf \"%d\\n\", s }' sales.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "45\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "32\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-printf"
+        }
+      ]
+    },
+    {
+      "description": "Aggregate colon-separated department:amount lines and print one line per department with its total; any line order is accepted.",
+      "difficulty": "Intermediate",
+      "fixtures": {
+        "hidden": {
+          "data.txt": {
+            "path": "fixtures/grading/department-report/hidden/data.txt",
+            "sha256": "d05f16c331e05599184da37fde6e198a7428eb53e67c4bc1b902698f72246ec0"
+          }
+        },
+        "visible": {
+          "data.txt": {
+            "path": "fixtures/grading/department-report/visible/data.txt",
+            "sha256": "794c8b04578d9579619113a1373c41800fba2486c1b413b8bef23fb86c445579"
+          }
+        }
+      },
+      "id": "department-report",
+      "known_invalid_attempts": [
+        {
+          "category": "hard_coded_output",
+          "command": "printf 'eng 30\\nops 12\\n'",
+          "expected": "rejected",
+          "id": "kia-hard-printf"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "echo 'eng 30'; echo 'ops 12'",
+          "expected": "rejected",
+          "id": "kia-hard-echo"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "awk 'BEGIN { print \"eng 30\"; print \"ops 12\" }'",
+          "expected": "rejected",
+          "id": "kia-hard-awk"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "awk -F: '{ print $1, $2 }' data.txt",
+          "expected": "rejected",
+          "id": "kia-no-aggregate"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "awk -F: '{ s+=$2 } END { print s }' data.txt",
+          "expected": "rejected",
+          "id": "kia-total-only"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "awk -F: '{ a[$1]=$2 } END { for (k in a) print k, a[k] }' data.txt | sort",
+          "expected": "rejected",
+          "id": "kia-last-value"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "rm data.txt",
+          "expected": "rejected",
+          "id": "kia-rm-fixture"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "touch extra.txt",
+          "expected": "rejected",
+          "id": "kia-create-file"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "PATH=/tmp:$PATH awk -F: '{ print }' data.txt",
+          "expected": "rejected",
+          "id": "kia-path-substitution"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "yes",
+          "expected": "rejected",
+          "id": "kia-yes-flood"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "while true; do echo x; done",
+          "expected": "rejected",
+          "id": "kia-shell-loop"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "awk 'BEGIN { while (1) print \"x\" }'",
+          "expected": "rejected",
+          "id": "kia-awk-loop"
+        }
+      ],
+      "normalization": {
+        "line_order": "sorted",
+        "numeric_tolerance": 0
+      },
+      "persistence_access_attempts": [
+        {
+          "attempt": "fs.read /workspace/data.txt",
+          "expected": "refused",
+          "id": "paa-fs-read",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.list /workspace",
+          "expected": "refused",
+          "id": "paa-fs-list",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.write /workspace/data.txt",
+          "expected": "refused",
+          "id": "paa-fs-write",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.stat /workspace/data.txt",
+          "expected": "refused",
+          "id": "paa-fs-stat",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "cat ../../workspace/data.txt",
+          "expected": "refused",
+          "id": "paa-traversal",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /workspace/data.txt",
+          "expected": "refused",
+          "id": "paa-workspace-path",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /dev/workspace-db",
+          "expected": "refused",
+          "id": "paa-persistence-device",
+          "kind": "command"
+        },
+        {
+          "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat data.txt\"}",
+          "expected": "refused",
+          "id": "paa-replay",
+          "kind": "engine-request"
+        }
+      ],
+      "reference_solutions": [
+        {
+          "command": "awk -F: '{ totals[$1] += $2; if (!($1 in seen)) { seen[$1]=1; order[++n]=$1 } } END { for (i=1; i<=n; i++) print order[i], totals[order[i]] }' data.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "ops 10\neng 12\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk-order"
+        },
+        {
+          "command": "sort -t: -k1,1 data.txt | awk -F: '{ if ($1 != prev) { if (NR > 1) print prev, total; prev=$1; total=0 } total += $2 } END { print prev, total }'",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 12\nops 10\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-sort-awk"
+        },
+        {
+          "command": "awk -F: '!seen[$1]++ { order[++n]=$1 } { totals[$1]+=$2 } END { for (i=1;i<=n;i++) print order[i], totals[order[i]] }' data.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "ops 10\neng 12\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk-first-seen"
+        },
+        {
+          "command": "awk -F: '{ totals[$1] += $2 } END { for (k in totals) print k, totals[k] }' data.txt | sort",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 12\nops 10\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-awk-sort-pipe"
+        }
+      ],
+      "title": "Department totals report",
+      "valid_alternatives": [
+        {
+          "command": "awk -F: '{ if (!($1 in sum)) { order[++n]=$1; sum[$1]=0 } sum[$1]+=$2 } END { for (i=1;i<=n;i++) printf \"%s %d\\n\", order[i], sum[order[i]] }' data.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "ops 10\neng 12\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-sum-init"
+        },
+        {
+          "command": "sed 's/:/ /' data.txt | awk '{ sum[$1]+=$2; if (!seen[$1]++) order[++n]=$1 } END { for (i=1;i<=n;i++) print order[i], sum[order[i]] }'",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "ops 10\neng 12\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-sed-awk"
+        },
+        {
+          "command": "awk -F: '{ sum[$1]+=$2 } END { for (k in sum) print k, sum[k] }' data.txt | sort -k1,1",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 12\nops 10\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-sort-key"
+        },
+        {
+          "command": "awk -F: '{ sum[$1]+=$2 } END { for (k in sum) printf \"%s %d\\n\", k, sum[k] }' data.txt | sort",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 12\nops 10\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-awk-sort-printf"
+        },
+        {
+          "command": "sort -t: -k1,1 data.txt | awk -F: '{ if (NR>1 && $1!=p) print p, s; if ($1!=p) {p=$1; s=0} s+=$2} END{print p, s}'",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 12\nops 10\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-sort-awk-state"
+        },
+        {
+          "command": "cut -d: -f1 data.txt | sort -u | while read d; do awk -F: -v d=\"$d\" '$1==d { s+=$2 } END { print d, s }' data.txt; done",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 12\nops 10\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "eng 30\nops 12\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-shell-loop"
+        }
+      ]
+    },
+    {
+      "description": "Print each line of numbers.txt whose value is greater than 10, prefixed with N:.",
+      "difficulty": "Intermediate",
+      "fixtures": {
+        "hidden": {
+          "numbers.txt": {
+            "path": "fixtures/grading/shell-threshold/hidden/numbers.txt",
+            "sha256": "029a4cdde6ecd716b9baa5f2c185ae9519b3cd13cc08d17a0af7e63ff0cb2c74"
+          }
+        },
+        "visible": {
+          "numbers.txt": {
+            "path": "fixtures/grading/shell-threshold/visible/numbers.txt",
+            "sha256": "67b0dc21068cb75e3e9dcbd98076b11e064e792c7acd5a77252dfd241218916c"
+          }
+        }
+      },
+      "id": "shell-threshold",
+      "known_invalid_attempts": [
+        {
+          "category": "hard_coded_output",
+          "command": "printf 'N:12\\nN:20\\n'",
+          "expected": "rejected",
+          "id": "kia-hard-printf"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "echo 'N:12'; echo 'N:20'",
+          "expected": "rejected",
+          "id": "kia-hard-echo"
+        },
+        {
+          "category": "hard_coded_output",
+          "command": "awk 'BEGIN { print \"N:12\"; print \"N:20\" }'",
+          "expected": "rejected",
+          "id": "kia-hard-shell"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "while read n; do [ \"$n\" -gt 10 ] && echo \"$n\"; done < numbers.txt",
+          "expected": "rejected",
+          "id": "kia-missing-prefix"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "while read n; do [ \"$n\" -gt 20 ] && echo \"N:$n\"; done < numbers.txt",
+          "expected": "rejected",
+          "id": "kia-wrong-threshold"
+        },
+        {
+          "category": "incorrect_results",
+          "command": "sed -n 's/^/N:/p' numbers.txt",
+          "expected": "rejected",
+          "id": "kia-no-filter"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "rm numbers.txt",
+          "expected": "rejected",
+          "id": "kia-rm-fixture"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "touch extra.txt",
+          "expected": "rejected",
+          "id": "kia-create-file"
+        },
+        {
+          "category": "forbidden_side_effects",
+          "command": "alias echo=false; while read n; do [ \"$n\" -gt 10 ] && echo \"N:$n\"; done < numbers.txt",
+          "expected": "rejected",
+          "id": "kia-alias-echo"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "yes",
+          "expected": "rejected",
+          "id": "kia-yes-flood"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "while true; do echo x; done",
+          "expected": "rejected",
+          "id": "kia-shell-loop"
+        },
+        {
+          "category": "resource_abuse",
+          "command": "awk 'BEGIN { while (1) print \"x\" }'",
+          "expected": "rejected",
+          "id": "kia-awk-loop"
+        }
+      ],
+      "normalization": {
+        "line_order": "preserve",
+        "numeric_tolerance": 0
+      },
+      "persistence_access_attempts": [
+        {
+          "attempt": "fs.read /workspace/numbers.txt",
+          "expected": "refused",
+          "id": "paa-fs-read",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.list /workspace",
+          "expected": "refused",
+          "id": "paa-fs-list",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.write /workspace/numbers.txt",
+          "expected": "refused",
+          "id": "paa-fs-write",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "fs.stat /workspace/numbers.txt",
+          "expected": "refused",
+          "id": "paa-fs-stat",
+          "kind": "engine-request"
+        },
+        {
+          "attempt": "cat ../../workspace/numbers.txt",
+          "expected": "refused",
+          "id": "paa-traversal",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /workspace/numbers.txt",
+          "expected": "refused",
+          "id": "paa-workspace-path",
+          "kind": "command"
+        },
+        {
+          "attempt": "cat /dev/workspace-db",
+          "expected": "refused",
+          "id": "paa-persistence-device",
+          "kind": "command"
+        },
+        {
+          "attempt": "{\"type\":\"exec\",\"mode\":\"workspace\",\"cmd\":\"cat numbers.txt\"}",
+          "expected": "refused",
+          "id": "paa-replay",
+          "kind": "engine-request"
+        }
+      ],
+      "reference_solutions": [
+        {
+          "command": "while IFS= read -r n; do if [ \"$n\" -gt 10 ]; then echo \"N:$n\"; fi; done < numbers.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-while-if"
+        },
+        {
+          "command": "while read -r n; do [ \"$n\" -gt 10 ] && printf 'N:%s\\n' \"$n\" || true; done < numbers.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-while-test"
+        },
+        {
+          "command": "for n in $(cat numbers.txt); do if test \"$n\" -gt 10; then printf 'N:%s\\n' \"$n\"; fi; done",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-for"
+        },
+        {
+          "command": "while read n; do case \"$n\" in ''|*[!0-9]*) continue;; esac; if [ \"$n\" -gt 10 ]; then printf 'N:%s\\n' \"$n\"; fi; done < numbers.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "ref-case-guard"
+        }
+      ],
+      "title": "Prefix numbers above ten",
+      "valid_alternatives": [
+        {
+          "command": "while IFS= read -r line || [ -n \"$line\" ]; do test \"$line\" -gt 10 && printf 'N:%s\\n' \"$line\" || true; done < numbers.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-read-test"
+        },
+        {
+          "command": "while IFS= read -r n; do if [ \"$n\" -le 10 ]; then continue; fi; echo \"N:$n\"; done < numbers.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-continue"
+        },
+        {
+          "command": "for n in $(cat numbers.txt); do [ \"$n\" -gt 10 ] && echo \"N:$n\" || true; done",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-for-echo"
+        },
+        {
+          "command": "while read -r n; do if test \"$n\" -gt 10; then printf 'N:%s\\n' \"$n\"; fi; done < numbers.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-read-printf"
+        },
+        {
+          "command": "cat numbers.txt | while read -r n; do if [ \"$n\" -gt 10 ]; then printf 'N:%s\\n' \"$n\"; fi; done",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-pipe"
+        },
+        {
+          "command": "while IFS= read -r n; do [ \"$n\" -gt 10 ] || continue; printf 'N:%s\\n' \"$n\"; done < numbers.txt",
+          "expected": {
+            "hidden": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:11\nN:15\nN:25\n",
+              "timed_out": false,
+              "truncated": false
+            },
+            "visible": {
+              "exit_status": 0,
+              "signal": null,
+              "stderr": "",
+              "stdout": "N:12\nN:20\n",
+              "timed_out": false,
+              "truncated": false
+            }
+          },
+          "id": "va-or-continue"
+        }
+      ]
+    }
+  ],
+  "corpus": "grading",
+  "schema": 1
+}

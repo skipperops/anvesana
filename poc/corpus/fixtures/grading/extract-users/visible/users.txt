@@ -1,0 +1,4 @@
+alice:1001:/home/alice
+bob:1002:/home/bob
+carol:1003:/home/carol
+dave:1004:/home/dave

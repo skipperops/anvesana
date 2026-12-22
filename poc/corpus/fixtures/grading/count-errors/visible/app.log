@@ -1,0 +1,6 @@
+INFO boot
+ERROR disk full
+WARN retry
+ERROR timeout
+INFO ready
+ERROR auth failed

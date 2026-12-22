@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "locale": "C",
+  "timezone": "UTC",
+  "clock": "2026-01-01T00:00:00Z",
+  "seed": 20261222,
+  "line_endings": "LF",
+  "trailing_whitespace": "strip_spaces_and_tabs_per_line",
+  "trailing_blank_lines": "drop",
+  "tie_order": "preserve",
+  "numeric_tolerance": 0,
+  "compare_exit_status": true,
+  "compare_stderr": false,
+  "profiles": {
+    "exact": {
+      "description": "Byte-exact oracle conformance comparison. No output rewriting.",
+      "normalize": false
+    },
+    "grading": {
+      "description": "Challenge validation comparison. Applies the fixed trailing-whitespace and tie-order policy; per-challenge specs may opt into sorted lines or numeric tolerance.",
+      "normalize": true,
+      "line_order": "preserve",
+      "numeric_tolerance": 0
+    }
+  }
+}
