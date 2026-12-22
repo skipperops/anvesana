@@ -28,6 +28,9 @@ jobs:
           set -euo pipefail
           docker version
           docker info
+          docker run --rm --network none --read-only --user 65534:65534 \
+            debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 \
+            /bin/true
 
       - name: Build and run oracle checks
         run: |
