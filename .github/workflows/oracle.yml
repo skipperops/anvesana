@@ -1,0 +1,54 @@
+name: Oracle container
+
+on:
+  push:
+    branches: [poc/phase2]
+    paths:
+      - 'poc/oracle/**'
+      - '.github/workflows/oracle.yml'
+  pull_request:
+    paths:
+      - 'poc/oracle/**'
+      - '.github/workflows/oracle.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oracle:
+    name: Build and verify pinned oracle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Docker preflight
+        run: |
+          set -euo pipefail
+          docker version
+          docker info
+
+      - name: Build and run oracle checks
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifacts
+          make -C poc/oracle all 2>&1 | tee ci-artifacts/make-all.log
+
+      - name: Collect version check output
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifacts
+          if [ -f /tmp/anvesana-oracle-versions.json ]; then
+            cp /tmp/anvesana-oracle-versions.json ci-artifacts/version-check.json
+          fi
+          cp poc/oracle/versions.lock.json ci-artifacts/versions.lock.json
+
+      - name: Upload oracle logs and version check
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-logs
+          path: ci-artifacts/
+          if-no-files-found: error

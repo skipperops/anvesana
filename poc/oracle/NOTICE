@@ -1,0 +1,26 @@
+Anvesana Phase 2 P0 oracle container
+====================================
+
+This directory builds a throwaway container of unmodified Debian reference
+tools for the Anvesana Phase 2 P0 feasibility work.
+
+Oracle-only use
+---------------
+
+The tools in this image are used only as test oracles to generate and
+verify expected outputs for feasibility experiments. They are CI and PoC
+tooling only. They are not part of the Anvesana product, are not shipped
+to users, and the image is not published or distributed.
+
+No tool binaries or tool source code are committed to the repository. The
+Dockerfile downloads pinned packages from the dated Debian archive snapshot
+at build time. Upstream copyright and license files remain in the installed
+packages inside the image; refer to those files and the upstream projects
+for the applicable licenses. Several of these packages (including bash,
+coreutils, grep, sed, findutils, and gawk) are licensed under the GNU GPL.
+Nothing from this image is vendored into Anvesana or linked into the
+application.
+
+The base image and Debian package versions are pinned in
+`versions.lock.json` and the `Dockerfile`. This notice applies to the
+oracle tooling only and does not change the licensing of Anvesana itself.

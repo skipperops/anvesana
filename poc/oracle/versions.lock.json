@@ -1,0 +1,215 @@
+{
+  "base_image": "debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979",
+  "debian_snapshot": "20261220T000000Z",
+  "python3": {
+    "package": "python3",
+    "package_version": "3.13.5-1",
+    "path": "/usr/bin/python3",
+    "sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+    "version_output": "Python 3.13.5"
+  },
+  "schema": 1,
+  "tools": {
+    "bash": {
+      "package": "bash",
+      "package_version": "5.2.37-2+b10",
+      "path": "/usr/bin/bash",
+      "sha256": "223fe8564b60636bc738b6178d3ba9a50ef7d791266b0efae6363bb716e4c47f",
+      "version_output": "GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)"
+    },
+    "coreutils": {
+      "binaries": {
+        "basename": {
+          "path": "/usr/bin/basename",
+          "sha256": "b4f6fa4b123e1c2e77964d803e5d80837c41b03c6cc870d1619cd3560193f7e1",
+          "version_output": "basename (GNU coreutils) 9.7"
+        },
+        "cat": {
+          "path": "/usr/bin/cat",
+          "sha256": "8a5c20c3400a4058a487cd806111cc5138ef4d0fbc6714ff67c9432e38c2705a",
+          "version_output": "cat (GNU coreutils) 9.7"
+        },
+        "cp": {
+          "path": "/usr/bin/cp",
+          "sha256": "5a3a8808bab81a67c6ac578670f5608595f1569948d4dc7d7d604c1d08d596d9",
+          "version_output": "cp (GNU coreutils) 9.7"
+        },
+        "cut": {
+          "path": "/usr/bin/cut",
+          "sha256": "f7f5511ede2187fbb7646581470c84647d087fb87cb74836c0237b0943d3dbc2",
+          "version_output": "cut (GNU coreutils) 9.7"
+        },
+        "dirname": {
+          "path": "/usr/bin/dirname",
+          "sha256": "088e052097e35176c2714238a7cea6240c82ae3873f02ab77234b30263566768",
+          "version_output": "dirname (GNU coreutils) 9.7"
+        },
+        "echo": {
+          "path": "/usr/bin/echo",
+          "sha256": "416903b966ea8a2fc3b11e09b03a30e09aaf3b2e8f5a581b4c1b80899edf545f",
+          "version_output": "echo (GNU coreutils) 9.7"
+        },
+        "env": {
+          "path": "/usr/bin/env",
+          "sha256": "eb1c64bbc9908afcdf8cb48524f17112d8dd76a249f80dee2f01da14747b3b6e",
+          "version_output": "env (GNU coreutils) 9.7"
+        },
+        "false": {
+          "path": "/usr/bin/false",
+          "sha256": "d22a87e4d3bac34db5025ba813f9275244336880b297a5ae0bcbc19206454ddf",
+          "version_output": ""
+        },
+        "head": {
+          "path": "/usr/bin/head",
+          "sha256": "d75b123e441ed3bd503eb3dc45b716c861fcbf5c2228ac302a50bc45f6346f6b",
+          "version_output": "head (GNU coreutils) 9.7"
+        },
+        "id": {
+          "path": "/usr/bin/id",
+          "sha256": "50629fa0ab5c003b538d4ccf7de34e85d2df4e799a79eb2dd4c2f7b1e0d7ca59",
+          "version_output": "id (GNU coreutils) 9.7"
+        },
+        "ls": {
+          "path": "/usr/bin/ls",
+          "sha256": "833d6f9cf3ede2225d80eaa159ef78a141c92842a691179aec37d182cc808a5c",
+          "version_output": "ls (GNU coreutils) 9.7"
+        },
+        "mkdir": {
+          "path": "/usr/bin/mkdir",
+          "sha256": "bd3d9b36a1cc1c63b8dca7967003f4e5b0bb8556c87cbb7c1916aa358bf3f053",
+          "version_output": "mkdir (GNU coreutils) 9.7"
+        },
+        "mv": {
+          "path": "/usr/bin/mv",
+          "sha256": "7db4661c6397fe5fd5ba6837692aa5adb7dce1efc656369d7b08dfd6ece525a0",
+          "version_output": "mv (GNU coreutils) 9.7"
+        },
+        "printf": {
+          "path": "/usr/bin/printf",
+          "sha256": "e7c954d7c89a494227b35c537a0a42fe315b4ea687b90a90b3eeee06c52927dd",
+          "version_output": "printf (GNU coreutils) 9.7"
+        },
+        "pwd": {
+          "path": "/usr/bin/pwd",
+          "sha256": "ab8c0b70942a4310d6b03b434aacf911527640d842a97e477abfb4d624d6c990",
+          "version_output": "pwd (GNU coreutils) 9.7"
+        },
+        "rm": {
+          "path": "/usr/bin/rm",
+          "sha256": "c959a237e7b95d229eea44764b2246fcb61a95dc679a10ad0cc97ad84c2316c1",
+          "version_output": "rm (GNU coreutils) 9.7"
+        },
+        "seq": {
+          "path": "/usr/bin/seq",
+          "sha256": "da4db5218e28d835c510e97226665a423fafca829fa3cceabd2a600b4b433401",
+          "version_output": "seq (GNU coreutils) 9.7"
+        },
+        "sleep": {
+          "path": "/usr/bin/sleep",
+          "sha256": "0637e6d47579929cb72efa46f361861b319d62c62fe8a9d10731fd7655eb5936",
+          "version_output": "sleep (GNU coreutils) 9.7"
+        },
+        "sort": {
+          "path": "/usr/bin/sort",
+          "sha256": "4bf4f14424fa481b1f40d28534b0c5c7a7d07affcb82c805b07255cc4c2034be",
+          "version_output": "sort (GNU coreutils) 9.7"
+        },
+        "tail": {
+          "path": "/usr/bin/tail",
+          "sha256": "ca27a636110b4c30a7c5444d9334ee5d7cc434ef0cadd837404fbf01eb7a9191",
+          "version_output": "tail (GNU coreutils) 9.7"
+        },
+        "tee": {
+          "path": "/usr/bin/tee",
+          "sha256": "c56e1654da83434ff80c9700c179f8947dd88ce5137c866a6ea2511342925a3c",
+          "version_output": "tee (GNU coreutils) 9.7"
+        },
+        "touch": {
+          "path": "/usr/bin/touch",
+          "sha256": "b6936efadcd64198cb2f62578bdc4dad5699fd5af8129b7606367c98767a3c4d",
+          "version_output": "touch (GNU coreutils) 9.7"
+        },
+        "tr": {
+          "path": "/usr/bin/tr",
+          "sha256": "38ae5272952eae85558cb902d1b6b3eca5f8106aea901cd9aee3fe2dff1e2b43",
+          "version_output": "tr (GNU coreutils) 9.7"
+        },
+        "true": {
+          "path": "/usr/bin/true",
+          "sha256": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff",
+          "version_output": "true (GNU coreutils) 9.7"
+        },
+        "uniq": {
+          "path": "/usr/bin/uniq",
+          "sha256": "97ff5eaefce9fe14c9f6a9efff83d2d0f75484f8b04e00c687923ae045f2ba7f",
+          "version_output": "uniq (GNU coreutils) 9.7"
+        },
+        "wc": {
+          "path": "/usr/bin/wc",
+          "sha256": "e8fe45a85ebdb0dade6dabf96f21dfd686c6414ff2a4a8980727076a5981d2af",
+          "version_output": "wc (GNU coreutils) 9.7"
+        },
+        "yes": {
+          "path": "/usr/bin/yes",
+          "sha256": "a9e13c3959ab1d0958a96ad49515556cb04d14e83f3e34fdbb9e6d53de7e6a0a",
+          "version_output": "yes (GNU coreutils) 9.7"
+        }
+      },
+      "package": "coreutils",
+      "package_version": "9.7-3",
+      "version_output": "basename (GNU coreutils) 9.7"
+    },
+    "dash": {
+      "package": "dash",
+      "package_version": "0.5.12-12",
+      "path": "/usr/bin/dash",
+      "sha256": "a6f559e00b69a4aa4d8cb607be18d9386c5aee55c509e2c075549dcf00e00fc7",
+      "version_output": ""
+    },
+    "findutils": {
+      "binaries": {
+        "find": {
+          "path": "/usr/bin/find",
+          "sha256": "91b75e72c495e68dd6aab198c2fd6c458fd51a2dc361045ee31f8e657417de26",
+          "version_output": "find (GNU findutils) 4.10.0"
+        },
+        "xargs": {
+          "path": "/usr/bin/xargs",
+          "sha256": "5f8c5f3f051d73fbeeae248e1d3e819e5feeb1b0265b903385193a2b183ab370",
+          "version_output": "xargs (GNU findutils) 4.10.0"
+        }
+      },
+      "package": "findutils",
+      "package_version": "4.10.0-3",
+      "version_output": "find (GNU findutils) 4.10.0"
+    },
+    "gawk": {
+      "package": "gawk",
+      "package_version": "1:5.2.1-2+b1",
+      "path": "/usr/bin/gawk",
+      "sha256": "c90aba59e13752526d9cb767533f3802d3b7cd5dd6355615516d21abbc28b005",
+      "version_output": "GNU Awk 5.2.1, API 3.2, PMA Avon 8-g1, (GNU MPFR 4.2.2, GNU MP 6.3.0)"
+    },
+    "grep": {
+      "package": "grep",
+      "package_version": "3.11-4",
+      "path": "/usr/bin/grep",
+      "sha256": "bd6686bf7a650a9717fd7e73fdb07dc63b70547a1da41bce093c56df937a66eb",
+      "version_output": "grep (GNU grep) 3.11"
+    },
+    "onetrue-awk": {
+      "package": "original-awk",
+      "package_version": "2025-01-16-1",
+      "path": "/usr/bin/original-awk",
+      "sha256": "394e84023c3c441c496adaa82d1fb4d89a059126f39bc84efa96899e9a463841",
+      "version_output": "awk version 20250116"
+    },
+    "sed": {
+      "package": "sed",
+      "package_version": "4.9-2+deb13u1",
+      "path": "/usr/bin/sed",
+      "sha256": "69ff7292c0d081bdf5866bc84dde96d5a14f4a7deafeb9483739be68c48ac2b3",
+      "version_output": "/usr/bin/sed (GNU sed) 4.9"
+    }
+  }
+}
