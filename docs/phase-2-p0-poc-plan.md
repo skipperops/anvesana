@@ -1,8 +1,8 @@
 # Anvesana: Phase 2 P0 PoC Plan, v3.1 (Rust-only)
 
-Prepared by Claude (Architect and Technical Lead) for the Product Owner. Date: 2026-12-12. Status: **APPROVED WITH EXCEPTIONS (D-0); D-6 CONFIRMED; T01 AUTHORIZED; T02–T22 EXECUTED UNDER PRODUCT OWNER INSTRUCTION (2026-12-22)**. The v3.1 baseline criteria and decisions are preserved. Execution evidence is in `docs/evidence/final-evidence-report.md`; failed criteria and deviations are in `docs/failure-ledger.md` and section 15. **Open for Product Owner decision: ratify C1/TA topology, decide pipeline S-B1–S-B4/S-B10 remediation, ratify ADRs and performance thresholds.** This version addresses the eight review findings on v3.0.
+Prepared by Claude (Architect and Technical Lead) for the Product Owner. Date: 2026-12-12. Status: **APPROVED WITH EXCEPTIONS (D-0); D-6 CONFIRMED; T01 AUTHORIZED; T02–T22 EXECUTED UNDER PRODUCT OWNER INSTRUCTION (2026-12-22); D2 PIPELINE FOLLOW-UP 2026-12-23**. The v3.1 baseline criteria and decisions are preserved. Execution evidence is in `docs/evidence/final-evidence-report.md`; remaining deviations and open items are in `docs/failure-ledger.md` and section 15. **Open for Product Owner decision: ratify C1/TA topology, ratify ADRs and performance thresholds.** Pipeline criteria S-B1–S-B10 pass under D2 bounded streaming. This version addresses the eight review findings on v3.0.
 
-> **Implementation status note (2026-12-22):** T01–T22 Phase 2 P0 PoC tasks were executed on `poc/phase2` under the Product Owner's instruction to finish end to end and change the project name to Anvesana. Evidence is committed under `docs/evidence/`, `docs/failure-ledger.md`, `docs/dependency-license-audit.md`, and `docs/adr/`. Pipeline criteria S-B1–S-B4 and S-B10 fail, and the C1 custom interpreter/TA topology still require explicit Product Owner ratification (section 15). No application MVP implementation has started.
+> **Implementation status note (updated 2026-12-23):** T01–T22 Phase 2 P0 PoC tasks were executed on `poc/phase2` under the Product Owner's instruction to finish end to end and change the project name to Anvesana. Evidence is committed under `docs/evidence/`, `docs/failure-ledger.md`, `docs/dependency-license-audit.md`, and `docs/adr/`. The D2 bounded-streaming follow-up passes all pipeline criteria S-B1–S-B10 (10/10; historical D1 failures are preserved in the ledger). The C1 custom interpreter/TA topology still require explicit Product Owner ratification (section 15). Remaining recorded gaps are `uu_cat` TA compile failure, `awk-rs` gates (eawk selected), TB partial browser shim, Safari untested, and uncalibrated performance thresholds. No application MVP implementation has started.
 
 **Legend.** APPROVED = a Product Owner decision. RECOMMENDED = my technical proposal, not yet approved. OPEN = needs a PO decision. \[V\] = verified from a source listed in section 13. \[A\] = assumption or background knowledge that a test must confirm. A feature counts as supported only when an executable test passes. Documentation alone is never evidence.
 
@@ -16,7 +16,8 @@ Prepared by Claude (Architect and Technical Lead) for the Product Owner. Date: 2
 | 2.1 | 2026-12-11 | eawk identified and added as a Rust AWK candidate |
 | 3.0 | 2026-12-11 | Rust-only plan after the final language decision |
 | **3.1** | 2026-12-12 | Review findings addressed (topology sequence, artifact definitions, grep stack, pipeline experiment, AWK calculation, grading criteria, decision register). **Decisions recorded 2026-12-12: D-0 APPROVED WITH EXCEPTIONS (section 2.4); D-6 CONFIRMED (section 2.3).** Baseline budget 47 units approved. The 9-unit contingency is reserved and not pre-authorized. T01 authorized 2026-12-12 with conditions (section 14). No other task is authorized. |
-| **3.1 execution addendum** | 2026-12-22 | Owner instructed the coding agent to complete the PoC end-to-end and authorized required fixes/CI/push. T03–T22 executed on `poc/phase2`; evidence, failure ledger, and ADRs added. C1/TA and failed pipeline gates are recorded as open deviations, not silently accepted. See section 15. |
+| **3.1 execution addendum** | 2026-12-22 | Owner instructed the coding agent to complete the PoC end-to-end and authorized required fixes/CI/push. T03–T22 executed on `poc/phase2`; evidence, failure ledger, and ADRs added. C1/TA and the initial D1 pipeline failures were recorded as open, not silently accepted. See section 15. |
+| **3.1 execution addendum (D2 follow-up)** | 2026-12-23 | D2 pull-based bounded streaming implemented for pipeline stages; S-B1–S-B10 now pass 10/10, including cooperative cancel and interrupt observed during exec in Chromium/Firefox. C1/TA ratification, component gaps, Safari, and threshold calibration remain open. See section 15.1. |
 
 ## 1. Version change summary (v3.0 to v3.1)
 
@@ -711,14 +712,36 @@ After the report, stop and wait for the Product Owner's review and explicit auth
 | Topology G1 | TA: one `wasm32-unknown-unknown` module, zero imports; TB: `wasm32-wasip1` reactor under Node WASI only, no browser shim; no bundle. `brush-core` S1 failed on TA/TB. | TA adopted pending PO ratification; formal G1 rule not satisfied for brush-core. |
 | C1 custom interpreter | Implemented custom Rust shell interpreter (~7,959 LOC) + VFS/utilities/grading/contract (~3,000 LOC total engine/VFS). | **Implemented; explicit PO C1 approval still required (FL-06).** |
 | AWK G3 | eawk 294/294 all gates pass; awk-rs 244/294 fails REQ/INT/category/overall gates. | eawk selected pending PO approval; all 50 awk-rs failures ledgered. |
-| Pipeline | D1 sequential buffering implemented and measured; S-B1, S-B2, S-B3, S-B4, S-B10 fail; S-B5–S-B9 pass. | **Failed acceptance; D2 or PO-approved limitation needed.** |
+| Pipeline | D1 baseline measured (historical S-B1/B2/B3/B4/B10 failures preserved); D2 pull-based bounded streaming implemented; **S-B1–S-B10 all pass 10/10** with fresh Chromium/Firefox S-B10 evidence. | **Pass on current evidence; timing thresholds uncalibrated (PO).** |
 | Shell/utilities | Shell 288/288, extras 84/84, utilities 349/349 (28 tools); custom interpreter. | Pass on TA. |
 | VFS/grading/limits/identity | VFS 88/88 + 11/11 probes; grading 100% all sets; limits 10/10; manifest identical 3 modes; 100 challenge runs workspace byte-identical. | Pass. |
 | Persistence | Local Storage progress + IndexedDB workspace + exports/import validation + two-tab lock: Node 31/31, Chromium/Firefox 9/9 each. | Pass. |
-| Measurements T21 | TA 1,691,142 bytes raw / 561,002 gzip / 400,350 brotli; TB 1,729,816 / 581,939 / 417,948; 30 cold/warm/memory samples and 30 browser respawn samples per browser recorded. | Baseline recorded; thresholds uncalibrated (PO). |
+| Measurements T21 | TA 1,726,472 bytes raw / 588,882 gzip / 410,597 brotli; TB 1,765,162 / 610,481 / 428,286; 30 cold/warm/memory samples and 30 browser respawn samples per browser recorded. | Baseline recorded; thresholds uncalibrated (PO). |
 | License audit | 34 linked crates all permissive; eawk fork Apache-2.0; xterm MIT; GPL oracles CI only. | Pass. |
 | T22 close-out | Final evidence report, failure ledger, ADRs 011–014, README update, `.gitignore`, engine CI workflow. | Complete; ADRs proposed pending PO approval. |
 
-**Failed criteria (do not treat as accepted):** S-B1, S-B2, S-B3, S-B4, S-B10; C1 approval deviation; uutils `uu_cat` TA smoke; awk-rs gates; TB browser shim partial; Safari untested; thresholds open. See `docs/failure-ledger.md`.
+**Remaining open gaps (do not treat as accepted sign-off):** C1 approval deviation (FL-06); uutils `uu_cat` TA smoke (FL-08); awk-rs gates / eawk selection (FL-09); TB browser shim partial (FL-10); Safari untested (FL-12); thresholds open (FL-13). Pipeline criteria S-B1–S-B10 were historically failed under D1 but now pass under D2 (FL-01–FL-05 resolved). See `docs/failure-ledger.md`.
 
 **Evidence locations:** `docs/evidence/final-evidence-report.md`, `docs/evidence/raw/`, `docs/evidence/logs/`, `docs/dependency-license-audit.md`, `docs/adr/`, `docs/failure-ledger.md`, `.github/workflows/engine.yml`.
+
+### 15.1 D2 pipeline follow-up (2026-12-23)
+
+**Implementation.** D2 pull-based bounded streaming was added in
+`poc/engine/crates/anvesana-engine/src/stream.rs` and wired into pipeline execution for
+simple streamable stages (`yes`, `seq`, `cat`, `wc`, `grep`/`egrep`/`fgrep`, `cut`,
+`sort`, `uniq`, `head`, `tail`) with 8 KiB chunks, a 64 KiB queue budget, early-close
+drain with status 0/141 semantics, cooperative cancellation, and `max_pipe_bytes`-bounded
+line buffering. Unsupported or compound stages keep the sequential fallback. The browser
+harness Worker is now a supervisor around an inner engine Worker: an interrupt during
+active execution terminates the inner Worker, acknowledges immediately, respawns and
+re-initializes it, restores the pre-exec snapshot, and resolves the original exec as
+status 124 with `interrupted: true` and `restored: true`.
+
+**Current pipeline results (`docs/evidence/raw/pipeline-suite-summary.json`):** all ten
+criteria S-B1–S-B10 pass (10/10 functional), with S-B10 verified from fresh
+`docs/evidence/raw/pipeline-browser.json` Chromium 8/8 and Firefox 8/8 evidence
+(`observedDuringExec: true` in both). The D1 baseline failures and resolution evidence
+are retained in `docs/failure-ledger.md` / `failure-ledger.json` (FL-01–FL-05 resolved).
+The Docker-backed pipeline CI job now depends on the browser job, downloads fresh browser
+evidence, and fails unless all criteria pass. Local validation used the local bash oracle
+because Docker daemon was unavailable; CI runs the pinned Docker oracle.

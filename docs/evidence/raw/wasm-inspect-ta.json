@@ -1,7 +1,7 @@
 {
   "schema": "anvesana.wasm-inspect.v1",
   "path": "poc/harness/engine.wasm",
-  "bytes": 1691142,
+  "bytes": 1726472,
   "version": 1,
   "imports": [],
   "exports": [

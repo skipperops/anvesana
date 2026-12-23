@@ -131,6 +131,9 @@ impl Session {
                     "events": events,
                     "mode": self.mode.as_str(),
                 });
+                if let Some(stats) = &res.pipeline_stats {
+                    out["pipelineStats"] = json!(stats);
+                }
                 if let Some(snap) = pristine {
                     self.vfs.borrow_mut().restore(&snap);
                 }

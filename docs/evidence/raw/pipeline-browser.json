@@ -9,11 +9,15 @@
           "pass": true
         },
         {
-          "name": "S-B10 interrupt not observed until exec returns (documented failure)",
+          "name": "S-B10 interrupt observed during exec",
           "pass": true
         },
         {
-          "name": "session usable after interrupt/reset",
+          "name": "S-B10 interrupted exec ends with limit/status 124",
+          "pass": true
+        },
+        {
+          "name": "session usable and clean after interrupt/reset",
           "pass": true
         },
         {
@@ -33,22 +37,25 @@
           "pass": true
         }
       ],
-      "passed": 7,
-      "total": 7,
+      "passed": 8,
+      "total": 8,
       "measurements": {
         "interrupt": {
-          "execDurationMs": 267.5,
-          "interruptResponseAtMs": 267.59999999962747,
-          "interruptLatencyAfterDispatchMs": 0.09999999962747097,
-          "observedDuringExec": false,
+          "execDurationMs": 55.8000000002794,
+          "interruptResponseAtMs": 20.600000000093132,
+          "interruptDispatchAtMs": 20,
+          "interruptLatencyAfterDispatchMs": 0.6000000000931323,
+          "observedDuringExec": true,
           "execLimitHit": true,
           "execStatus": 124,
+          "execInterrupted": true,
+          "interruptKilled": true,
           "sessionUsableAfterInterrupt": true,
-          "mainThreadTimerTickDuringExecMs": 0
+          "mainThreadTimerTickDuringExecMs": 0.20000000018626451
         },
         "kill": {
           "killedResponseSeen": false,
-          "respawnMs": 50.80000000074506,
+          "respawnMs": 51.10000000009313,
           "restoredOk": true,
           "restoredHashMatches": true,
           "workspaceNames": [
@@ -68,11 +75,15 @@
           "pass": true
         },
         {
-          "name": "S-B10 interrupt not observed until exec returns (documented failure)",
+          "name": "S-B10 interrupt observed during exec",
           "pass": true
         },
         {
-          "name": "session usable after interrupt/reset",
+          "name": "S-B10 interrupted exec ends with limit/status 124",
+          "pass": true
+        },
+        {
+          "name": "session usable and clean after interrupt/reset",
           "pass": true
         },
         {
@@ -92,22 +103,25 @@
           "pass": true
         }
       ],
-      "passed": 7,
-      "total": 7,
+      "passed": 8,
+      "total": 8,
       "measurements": {
         "interrupt": {
-          "execDurationMs": 239,
-          "interruptResponseAtMs": 239,
-          "interruptLatencyAfterDispatchMs": 0,
-          "observedDuringExec": false,
+          "execDurationMs": 116,
+          "interruptResponseAtMs": 22,
+          "interruptDispatchAtMs": 21,
+          "interruptLatencyAfterDispatchMs": 1,
+          "observedDuringExec": true,
           "execLimitHit": true,
           "execStatus": 124,
+          "execInterrupted": true,
+          "interruptKilled": true,
           "sessionUsableAfterInterrupt": true,
           "mainThreadTimerTickDuringExecMs": 0
         },
         "kill": {
           "killedResponseSeen": false,
-          "respawnMs": 137,
+          "respawnMs": 102,
           "restoredOk": true,
           "restoredHashMatches": true,
           "workspaceNames": [

@@ -32,31 +32,45 @@ async function runBrowser(name, browserType) {
     measurements = await page.evaluate(async () => {
       const h = window.__ANVESANA_HARNESS__;
       await h.lockReady; await h.session.ready;
-      // S-B10: while exec runs synchronously in the Worker, the interrupt message queues.
-      const cmd = "awk 'BEGIN { while (1) {} }'";
+      await h.session.request({ type: 'init', mode: 'workspace', fixtures: { 'keep.txt': 'keep\n' } });
+      // S-B10: exec runs synchronously inside the nested engine Worker while the
+      // supervisor Worker stays responsive and handles interrupt during execution.
+      const cmd = "echo dirty > /tmp/leak.txt; awk 'BEGIN { while (1) {} }'";
       const t0 = performance.now();
-      const execP = h.session.request({ type: 'exec', cmdline: cmd }).then(r => ({ at: performance.now() - t0, r }));
+      const execP = h.session.request({ type: 'exec', cmdline: cmd })
+        .then(r => ({ at: performance.now() - t0, r }));
       await new Promise(r => setTimeout(r, 20));
       const interruptStart = performance.now();
-      const intP = h.session.request({ type: 'interrupt' }).then(r => ({ at: performance.now() - t0, r }));
+      const interruptDispatchAt = interruptStart - t0;
+      const intP = h.session.request({ type: 'interrupt' })
+        .then(r => ({ at: performance.now() - t0, r }));
       const mainThreadTick = performance.now() - interruptStart;
       const [execRes, intRes] = await Promise.all([execP, intP]);
-      await h.session.request({ type: 'reset' });
       const usable = await h.session.request({ type: 'exec', cmdline: 'echo alive' });
+      const leakCheck = await h.session.request({ type: 'exec', cmdline: 'test -e /tmp/leak.txt || echo clean' });
+      const keep = await h.session.request({ type: 'fs.read', path: '/work/keep.txt' });
+      await h.session.request({ type: 'reset' });
+      const resettable = await h.session.request({ type: 'exec', cmdline: 'echo reset-ok' });
       return {
         interrupt: {
           execDurationMs: execRes.at, interruptResponseAtMs: intRes.at,
-          interruptLatencyAfterDispatchMs: intRes.at - execRes.at,
-          observedDuringExec: intRes.at < execRes.at - 5,
+          interruptDispatchAtMs: interruptDispatchAt,
+          interruptLatencyAfterDispatchMs: intRes.at - interruptDispatchAt,
+          observedDuringExec: intRes.at < execRes.at && execRes.r.interrupted === true,
           execLimitHit: execRes.r.limitHit, execStatus: execRes.r.exitStatus,
-          sessionUsableAfterInterrupt: usable.stdout === 'alive\n' && usable.exitStatus === 0,
+          execInterrupted: execRes.r.interrupted === true,
+          interruptKilled: intRes.r.killed === true,
+          sessionUsableAfterInterrupt: usable.stdout === 'alive\n' && usable.exitStatus === 0
+            && leakCheck.stdout === 'clean\n' && keep.content === 'keep\n'
+            && resettable.stdout === 'reset-ok\n' && resettable.exitStatus === 0,
           mainThreadTimerTickDuringExecMs: mainThreadTick
         }
       };
     });
-    check('S-B10 interrupt latency raw recorded', typeof measurements.interrupt.execDurationMs === 'number', measurements);
-    check('S-B10 interrupt not observed until exec returns (documented failure)', measurements.interrupt.observedDuringExec === false, measurements.interrupt);
-    check('session usable after interrupt/reset', measurements.interrupt.sessionUsableAfterInterrupt === true, measurements.interrupt);
+    check('S-B10 interrupt latency raw recorded', typeof measurements.interrupt.execDurationMs === 'number' && typeof measurements.interrupt.interruptLatencyAfterDispatchMs === 'number', measurements);
+    check('S-B10 interrupt observed during exec', measurements.interrupt.observedDuringExec === true, measurements.interrupt);
+    check('S-B10 interrupted exec ends with limit/status 124', measurements.interrupt.execLimitHit === true && measurements.interrupt.execStatus === 124 && measurements.interrupt.execInterrupted === true, measurements.interrupt);
+    check('session usable and clean after interrupt/reset', measurements.interrupt.sessionUsableAfterInterrupt === true, measurements.interrupt);
     check('main thread stays responsive while Worker executes', measurements.interrupt.mainThreadTimerTickDuringExecMs < 100, measurements.interrupt);
 
     // S-B4 hard kill during an active long command, then respawn and restore snapshot.

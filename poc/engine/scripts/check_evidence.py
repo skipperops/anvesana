@@ -4,9 +4,10 @@
 Usage: python3 poc/engine/scripts/check_evidence.py <evidence-dir>
 
 The AWK awk-rs result is expected to remain at its recorded 244/294 baseline
-(failures are itemized, not hidden); eawk must pass every gate. Pipeline S-B1..S-B4
-and S-B10 failures are documented in docs/failure-ledger.md and are not executed
-by this fast CI check.
+(failures are itemized, not hidden); eawk must pass every gate. Pipeline S-B1..S-B10
+evidence is produced by pipeline_suite.py in the Docker-backed CI job (using fresh
+Chromium/Firefox browser evidence from the browser job) and committed under
+docs/evidence/raw/; this fast check covers the core engine suites.
 """
 from __future__ import annotations
 import json
@@ -49,6 +50,21 @@ def main() -> int:
 
     limits = load(d, "limits.json")
     check("limits 10/10 contained", limits["containedAndRestored"] == limits["total"] == 10, limits["containedAndRestored"])
+
+    cancel = load(d, "cancel.json")
+    cancel_results = cancel.get("results", [])
+    check(
+        "cooperative cancel 4/4 status 124 usable",
+        len(cancel_results) == 4
+        and all(
+            r.get("cooperativeCancelled") is True
+            and r.get("exitStatus") == 124
+            and r.get("limitHit") is True
+            and r.get("sessionUsableAfter") is True
+            for r in cancel_results
+        ),
+        cancel_results,
+    )
 
     identity = load(d, "identity.json")
     check("identity 100 runs unchanged", identity["challengeRuns"] == 100 and identity["validateRuns"] == 100 and identity["validatePassed"] == 100 and identity["workspaceByteIdentical"] is True and identity["sameCommandResultInAllModes"] is True, identity.get("workspaceHashBefore"))

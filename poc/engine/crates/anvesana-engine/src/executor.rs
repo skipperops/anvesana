@@ -34,6 +34,7 @@ pub struct ExecResult {
     pub stderr: Vec<u8>,
     pub status: i32,
     pub limit_hit: bool,
+    pub pipeline_stats: Option<crate::stream::PipelineStats>,
 }
 
 fn emit(sink: &OutSink, data: &[u8]) -> Result<(), String> {
@@ -42,9 +43,20 @@ fn emit(sink: &OutSink, data: &[u8]) -> Result<(), String> {
 }
 
 pub fn run_script(rt: &Runtime, script: &str, stdin: Vec<u8>) -> ExecResult {
+    run_script_inner(rt, script, StdinBuf::from_bytes(stdin))
+}
+
+/// Run a script with a lazy reader as stdin. Streaming pipelines pull fixed-size
+/// chunks from the reader without materialising the whole input in memory.
+pub fn run_script_stream(rt: &Runtime, script: &str, reader: Box<dyn std::io::Read>) -> ExecResult {
+    run_script_inner(rt, script, StdinBuf::from_reader(reader))
+}
+
+fn run_script_inner(rt: &Runtime, script: &str, input: StdinBuf) -> ExecResult {
     // A new command starts with a fresh cooperative-cancel flag; an interrupt
     // targets only the command that is currently executing.
     rt.cancel.store(false, std::sync::atomic::Ordering::Relaxed);
+    *rt.last_pipeline_stats.borrow_mut() = None;
     let stmts = match parse_script(script) {
         Ok(s) => s,
         Err(e) => {
@@ -53,17 +65,23 @@ pub fn run_script(rt: &Runtime, script: &str, stdin: Vec<u8>) -> ExecResult {
                 stderr: format!("syntax error: {e}\n").into_bytes(),
                 status: 2,
                 limit_hit: false,
+                pipeline_stats: None,
             }
         }
     };
-    let io = Io::new(rt.limits.max_output_bytes, stdin);
+    let io = Io {
+        out: OutSink::capture_simple(rt.limits.max_output_bytes),
+        err: OutSink::capture_simple(rt.limits.max_output_bytes),
+        input,
+    };
     let flow = exec_stmts(rt, &stmts, &io);
     let status = match flow {
         crate::syntax::Flow::Exit(n) => n,
         _ => rt.vars.borrow().last_status,
     };
     let limit_hit = rt.limit_exceeded() || io.out.overflowed() || io.err.overflowed();
-    ExecResult { stdout: io.out.bytes(), stderr: io.err.bytes(), status, limit_hit }
+    let pipeline_stats = rt.last_pipeline_stats.borrow().clone();
+    ExecResult { stdout: io.out.bytes(), stderr: io.err.bytes(), status, limit_hit, pipeline_stats }
 }
 
 /// Execute script in a subshell and return stdout as text with trailing
@@ -859,8 +877,53 @@ fn exec_stmt(rt: &Runtime, stmt: &Stmt, io: &Io) -> crate::syntax::Flow {
     }
 }
 
+fn streamable_pipeline_argvs(rt: &Runtime, stages: &[Stmt]) -> Option<Vec<Vec<String>>> {
+    const STREAMABLE: &[&str] = &[
+        "yes", "seq", "cat", "wc", "grep", "egrep", "fgrep", "cut", "sort", "uniq", "head", "tail",
+    ];
+    // First pass: syntactic eligibility only (before expansion side effects).
+    for stage in stages {
+        match stage {
+            Stmt::Simple(cmd) => {
+                if !cmd.redirs.is_empty() || cmd.words.is_empty() { return None; }
+                if cmd.words.iter().any(|w| w.array_target.is_some() || is_assignment_word(w)) { return None; }
+                let name = cmd.words[0].plain()?;
+                if !STREAMABLE.contains(&name) { return None; }
+            }
+            _ => return None,
+        }
+    }
+    let mut argvs = Vec::with_capacity(stages.len());
+    for stage in stages {
+        if let Stmt::Simple(cmd) = stage {
+            let argv = expand_command_words(rt, &cmd.words);
+            if argv.is_empty() { return None; }
+            argvs.push(argv);
+        }
+    }
+    Some(argvs)
+}
+
 fn exec_pipeline(rt: &Runtime, negate: bool, stages: &[Stmt], io: &Io) -> crate::syntax::Flow {
     use crate::syntax::Flow;
+    // D2: bounded pull-based streaming path for eligible simple-command pipelines.
+    if let Some(argvs) = streamable_pipeline_argvs(rt, stages) {
+        if let Some(outcome) = crate::stream::run_streaming_pipeline(rt, &argvs, &io.input, &io.out, &io.err) {
+            let mut status = *outcome.statuses.last().unwrap_or(&0);
+            if rt.options.borrow().pipefail {
+                if let Some(&nz) = outcome.statuses.iter().rev().find(|&&s| s != 0) {
+                    status = nz;
+                }
+            }
+            if negate { status = if status == 0 { 1 } else { 0 }; }
+            rt.set_array_all("PIPESTATUS", outcome.statuses.iter().map(|s| s.to_string()).collect());
+            if outcome.statuses.iter().any(|&s| s == 124) || outcome.limit_hit {
+                rt.limit_hit.set(true);
+            }
+            rt.vars.borrow_mut().last_status = status;
+            return Flow::Normal;
+        }
+    }
     let mut input = io.input.remaining();
     let mut last_out: Vec<u8> = Vec::new();
     let mut status = 0;

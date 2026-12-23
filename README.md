@@ -10,7 +10,7 @@ Anvesana provides a hands-on environment for exploring Linux command-line utilit
 
 The PoC validated a Rust-only browser WebAssembly engine with an in-memory Rust VFS, a shared engine across workspace/challenge/validator modes, a killable Web Worker + xterm.js harness, result-based grading, anonymous Local Storage progress and IndexedDB workspace persistence.
 
-Honest close-out status: shell (288/288), Bash extras (84/84), utilities (349/349, 28 tools), AWK `eawk` (294/294, all gates), VFS (88/88 + 11/11 isolation probes), grading (REF 20/20, VA 30/30, KIA 60/60, PAA 40/40), limits (10/10), identity, persistence, and Chromium/Firefox harness tests pass. **Pipeline acceptance criteria S-B1, S-B2, S-B3, S-B4 and S-B10 fail** under the D1 sequential-buffering baseline; the custom Rust shell interpreter (C1) and TA topology were implemented under the owner's instruction to complete the PoC but still require explicit Product Owner ratification. `brush-core` failed WASM compile feasibility and is not shipped; `awk-rs` failed AWK gates and `eawk` was selected.
+Honest close-out status: shell (288/288), Bash extras (84/84), utilities (349/349, 28 tools), AWK `eawk` (294/294, all gates), VFS (88/88 + 11/11 isolation probes), grading (REF 20/20, VA 30/30, KIA 60/60, PAA 40/40), limits (10/10), identity, persistence, Chromium/Firefox harness tests, and **all pipeline acceptance criteria S-B1–S-B10 (10/10) pass under D2 bounded streaming** (the D1 baseline failures remain recorded in the failure ledger). The pipeline suite's S-B10 check uses fresh Chromium/Firefox browser evidence. The custom Rust shell interpreter (C1) and TA topology were implemented under the owner's instruction to complete the PoC but still require explicit Product Owner ratification; `brush-core` failed WASM compile feasibility and is not shipped; `awk-rs` failed AWK gates and `eawk` was selected; `uu_cat` does not compile on TA; the TB browser WASI shim is partial; Safari is untested and performance thresholds remain uncalibrated.
 
 - Evidence report: [`docs/evidence/final-evidence-report.md`](docs/evidence/final-evidence-report.md)
 - Failure ledger: [`docs/failure-ledger.md`](docs/failure-ledger.md) and [`docs/evidence/raw/failure-ledger.json`](docs/evidence/raw/failure-ledger.json)
@@ -21,7 +21,7 @@ Honest close-out status: shell (288/288), Bash extras (84/84), utilities (349/34
 ## Technology Direction
 
 - Rust workspace (`anvesana-vfs`, `anvesana-engine`, `anvesana-wasm`, `anvesana-cli`) compiled to WebAssembly.
-- Selected browser artifact: one `wasm32-unknown-unknown` module with **zero host imports** (`poc/harness/engine.wasm`, 1,691,142 bytes raw / ~561 KB gzip / ~401 KB brotli).
+- Selected browser artifact: one `wasm32-unknown-unknown` module with **zero host imports** (`poc/harness/engine.wasm`, 1,726,472 bytes raw / ~589 KB gzip / ~411 KB brotli; manifest `cc46a95e…`).
 - Browser-side execution in a killable Web Worker with xterm.js.
 - Rust in-memory Virtual Filesystem with quotas, symlinks, snapshot/restore and no host filesystem access.
 - Shared execution engine and manifest for Guided Challenges, Full Terminal and validator modes; modes differ only in configuration.

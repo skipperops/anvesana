@@ -1,18 +1,23 @@
 # Anvesana Phase 2 P0 PoC — Final Evidence Report (T03–T22)
 
-Date: 2026-12-22. Branch: `poc/phase2`. Repository: `https://github.com/skipperops/anvesana`.
+Date: 2026-12-22; updated 2026-12-23 after the D2 pipeline follow-up. Branch: `poc/phase2`.
+Repository: `https://github.com/skipperops/anvesana`.
 Authoritative baseline: `docs/phase-2-p0-poc-plan.md` (v3.1; approved decisions preserved).
 Machine-readable failure record: `docs/failure-ledger.md` and `docs/evidence/raw/failure-ledger.json`.
 All raw evidence is committed under `docs/evidence/raw/` and `docs/evidence/logs/`.
 
 > **Honest acceptance status.** The PoC produced executable evidence for every task
-> T03–T22 and passes most functional gates, but **it is not a full pass of Phase 2 P0**.
-> Pipeline criteria **S-B1, S-B2, S-B3, S-B4, and S-B10 fail** with design D1 sequential
-> buffering. `brush-core` was rejected after failing S1 on both WASM targets, and the
-> custom Rust interpreter contingency **C1 was implemented under the owner's broad
-> "finish the PoC" instruction without a separately recorded C1 approval**; this
-> deviation requires Product Owner ratification. The topology TB browser shim was not
-> implemented (TB is proven only as a Node WASI reactor). No criterion was weakened.
+> T03–T22 and now passes every functional acceptance gate measured for Phase 2 P0,
+> including **all pipeline criteria S-B1–S-B10 (10/10) under D2 bounded streaming**
+> (the D1 baseline failures remain in the ledger as historical evidence). Full
+> sign-off still has an open governance item: `brush-core` was rejected after failing
+> S1 on both WASM targets, and the custom Rust interpreter contingency **C1 was
+> implemented under the owner's broad "finish the PoC" instruction without a separately
+> recorded C1 approval**; C1 and the TA topology require Product Owner ratification.
+> Remaining recorded gaps: `uu_cat` does not compile on TA, `awk-rs` fails AWK gates
+> (eawk is selected), the topology TB browser shim was not implemented (TB is proven
+> only as a Node WASI reactor), Safari is untested, and numeric performance thresholds
+> remain uncalibrated. No criterion was weakened.
 
 ## 1. Constraints and architecture preserved
 
@@ -37,7 +42,7 @@ All raw evidence is committed under `docs/evidence/raw/` and `docs/evidence/logs
 | T08 brush-core + VFS smoke (S3–S7) | Executed on TA via custom interpreter; **C1 deviation**; TB partial (Node reactor only) | `shell.json`, `bash-extras.json`, `parse-only.json`, `topology-evidence.json` |
 | T09 Smokes + artifact identity + patch inventory (S8–S10) | eawk passes TA/TB; grep stack passes; uu_cat fails TA; awk-rs panics TA; identity/patch recorded | `poc/smokes/`, `logs/smoke_*`, `mode-identity.json`, `patch-inventory.json` |
 | T10 Shell full integration | Custom interpreter passes shell corpus 288/288 and extras 84/84 | `docs/evidence/raw/shell.json`, `bash-extras.json` |
-| T11 Pipeline experiment S-B1–S-B10 | D1 baseline tested; **S-B1/B2/B3/B4/B10 fail**, S-B5–S-B9 pass | `docs/evidence/raw/pipeline-suite.json.gz`, `pipeline-suite-summary.json`, `pipeline-browser.json` |
+| T11 Pipeline experiment S-B1–S-B10 | D2 pull-based bounded streaming implemented; **S-B1–S-B10 all pass (10/10)**; D1 baseline failures retained as historical evidence | `docs/evidence/raw/pipeline-suite.json.gz`, `pipeline-suite-summary.json`, `pipeline-browser.json` |
 | T12 Coreutils integration | 28 utilities, 349/349 cases, every tool 100% | `docs/evidence/raw/utilities.json` |
 | T13 grep integration | Own regex/fancy-regex implementation; grep 142/142; ripgrep stack smoke only | `utilities.json`, `poc/smokes/grep_smoke` |
 | T14 sed and find sourcing/integration | Own implementations: sed 45/45, find 20/20, xargs 16/16 | `docs/evidence/raw/utilities.json` |
@@ -62,9 +67,9 @@ Docker image `anvesana-oracle:t01`.
 | Property | Value |
 | --- | --- |
 | Path | `poc/harness/engine.wasm` |
-| Size | **1,691,142 bytes** raw / **561,002** gzip / **400,350** brotli |
-| SHA-256 | `7dfab9d421a00758ec4de6688b7bfd0db0cb5372a974f474a96988e210fb453c` |
-| Deterministic manifest SHA-256 | `d8a75507260959330b98066276165d655e6c2a159284f716a5aa2c04752e7c76` |
+| Size | **1,726,472 bytes** raw / **588,882** gzip / **410,597** brotli |
+| SHA-256 | `22141537113eabc0e8f1a977008861539d4264ee177fba723e9de2e6a821d8a6` |
+| Deterministic manifest SHA-256 | `cc46a95ebda465a27e5e19091d5e69a6e365d1a1667a8f1a1464bafa599a2f44` |
 | Imports / exports | **0 imports**; 8 exports (`memory`, `anv_alloc`, `anv_dispatch`, `anv_free`, `anv_output_len`, `anv_output_ptr`, `anv_state`, `anv_version`) |
 | Isolation inspection | `isolationPass: true`, 0 forbidden imports (`wasm-inspect-ta.json`) |
 | Reproducibility | Two clean source-copy builds with separate target dirs matched committed SHA exactly (`logs/repro_build_*.log`, `reproducible-build-hashes.txt`) |
@@ -74,9 +79,9 @@ Docker image `anvesana-oracle:t01`.
 | Property | Value |
 | --- | --- |
 | Path | `poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm` (built in CI; not committed) |
-| Size | **1,729,816 bytes** raw / **581,939** gzip / **417,948** brotli |
-| SHA-256 | `dae5e8409de85eaa91fd480902a6cf6f007c36b26b09ecc7e4ec96aa63ede84d` |
-| Manifest SHA-256 | `34334f766392105454c5e6b7a12ac9d09826e622e0e219e0e9646b67806478eb` |
+| Size | **1,765,162 bytes** raw / **610,481** gzip / **428,286** brotli |
+| SHA-256 | `141fa05af8300305bba1cf01f290604a7752d1337306b3b5a3d39e242ce11840` |
+| Manifest SHA-256 | `912f2915bc6df14898ca53083d382229cd07c02ad39342b714ebe9b40fccef72` |
 | Imports | 6 `wasi_snapshot_preview1` functions: `random_get`, `environ_get`, `environ_sizes_get`, `clock_time_get`, `fd_write`, `proc_exit` |
 | Runtime evidence | 19/19 Node WASI reactor smoke; no browser WASI shim implemented |
 
@@ -172,34 +177,38 @@ Five challenges across shell, grep, sed, awk (`grading.json`):
 
 ### 4.6 Same engine, modes, identity, persistence (T20)
 
-- Mode identity: `mode-identity.json` shows identical manifest `d8a75507…` in workspace, challenge, validator; same command output/status and parse-only check.
+- Mode identity: `mode-identity.json` shows identical manifest `cc46a95e…` in workspace, challenge, validator; same command output/status and parse-only check.
 - 100 challenge runs: workspace byte-identical; snapshot restored; 100 validate calls; `identity.json`.
 - Persistence Node tests: 31/31 (`persistence-node.json`); browser Chromium 9/9 and Firefox 9/9 (`persistence-browser.json`): reload survival, IndexedDB, corrupt progress reset, malformed/traversal/oversize import rejection, two-tab writer lock read-only, promotion after writer closes.
 - Browser harness X9: 100 Worker kill/respawn cycles clean, Chromium 27/27 and Firefox 27/27, xterm rendered, zero console errors (`browser-harness.json`).
 - CSP in `poc/harness/index.html` allows `'wasm-unsafe-eval'`, `worker-src 'self'`, no cross-origin isolation/SharedArrayBuffer requirement.
 
-### 4.7 Pipeline experiment (T11) — failed acceptance
+### 4.7 Pipeline experiment (T11) — D2 bounded streaming acceptance
 
-D1 sequential buffering was the only implemented pipeline design; D2 was not
-implemented. Results in `docs/evidence/raw/pipeline-suite-summary.json` and full raw
-`pipeline-suite.json.gz`:
+D2 pull-based bounded streaming is implemented for simple streamable stages (`yes`,
+`seq`, `cat`, `wc`, `grep`/`egrep`/`fgrep`, `cut`, `sort`, `uniq`, `head`, `tail`) using
+8 KiB chunks and a 64 KiB bounded queue budget, with early-close drain, cooperative
+cancellation, and `max_pipe_bytes`-bounded line buffering. Unsupported or compound stages
+use the sequential fallback. It remains single-threaded and zero-import on TA. Results in
+`docs/evidence/raw/pipeline-suite-summary.json` and full raw `pipeline-suite.json.gz`:
 
 | Test | Result | Detail |
 | --- | --- | --- |
-| S-B1 bounded streams | **FAIL** | Output matched, but peak RSS ratio 200 MB/10 MB = **18.759** vs ≤1.1. |
-| S-B2 backpressure | **FAIL** | No queues/counters; stage 1 buffers 10 MB (peak RSS 104 MB). |
-| S-B3 early closure | **FAIL** | 5/8 matched; pipefail cases return 0 instead of 141; no early-close signal. |
-| S-B4 producer cancellation | **FAIL** | Shell while-true and awk BEGIN cancel cooperatively ~10 ms; `yes|sort` and `yes|cat|cat` finish before cancel (finite `yes`); Worker kill backstop verified in Chromium/Firefox. |
-| S-B10 Worker interrupt | **FAIL** | `observedDuringExec:false` in Chromium/Firefox; interrupt queued ~239–268 ms until sync exec returns; main thread responsive (0 ms tick); reset works. |
+| S-B1 bounded streams | **Pass 2/2** | Peak RSS 4,768 KB at 10 MB vs 4,956 KB at 200 MB, ratio **1.039** (limit ≤1.1); output matches oracle. D1 historical failure was ratio 18.759. |
+| S-B2 backpressure | **Pass** | Queue capacity 65,536, chunk 8,192, 18 samples, produced/consumed 147,456/147,456, `maxInFlightBytes` 8,192 vs limit 73,728, `bytesAfterClose` 65,536, peak RSS 4,536 KB. |
+| S-B3 early closure | **Pass 8/8** | `earlyCloseWithinBound: true`; producer drains at most capacity + chunk and receives status 141 when unfinished within budget, matching bash with and without pipefail. |
+| S-B4 producer cancellation | **Pass 4/4** | Cooperative cancel: shell while-true 10.21 ms, awk BEGIN 10.19 ms, `yes|sort` 26.66 ms, `yes|cat|cat` 23.23 ms; all status 124, `limitHit: true`, session usable. Worker kill backstop verified in Chromium/Firefox. |
+| S-B10 Worker interrupt | **Pass** | Supervisor Worker terminates/respawns inner Worker on interrupt during active exec, restores pre-exec snapshot, resolves status 124 `interrupted: true`; `observedDuringExec: true` in Chromium (0.6 ms after dispatch) and Firefox (1.0 ms); session usable. |
 | S-B5 stderr isolation | Pass | 30/30. |
-| S-B6 large input | Pass | 1/10/50 MB file+stream and 50 MB sort match oracle (7/8 cases); 8th is a clean documented limit-stop case. |
+| S-B6 large input | Pass | 8/8: 1/10/50 MB file+stream and 50 MB sort match oracle. |
 | S-B7 no deadlock fuzz | Pass | 1,000/1,000 random 2–6 stage pipelines; 0 deadlocks/panics. |
 | S-B8 shell constructs | Pass | 25/25. |
-| S-B9 pipeline status/pipefail/PIPESTATUS | Pass | 20/20 (non-infinite producers). |
+| S-B9 pipeline status/pipefail/PIPESTATUS | Pass | 20/20. |
 
-Browser pipeline tests (`pipeline-browser.json`): Chromium 7/7, Firefox 7/7 assertions
-that record the documented failures, kill/respawn ~50.8 ms / 137 ms, snapshot restore hash
-match, no dirty leak.
+Browser pipeline tests (`pipeline-browser.json`): Chromium 8/8, Firefox 8/8 assertions
+(including interrupt observed during exec, kill/respawn ~51 ms / 102 ms, snapshot restore
+hash match, no dirty leak). Historical D1 baseline failures are preserved in
+`docs/failure-ledger.md` (FL-01–FL-05 resolved).
 
 ## 5. Measurements (T21 / X10)
 
@@ -210,20 +219,20 @@ samples per browser in Chromium and Firefox. Raw data in
 
 | Metric | TA (`wasm32-unknown-unknown`) | TB (`wasm32-wasip1` Node reactor) |
 | --- | ---: | ---: |
-| Raw bytes | 1,691,142 | 1,729,816 |
-| Gzip (level 9) | 561,002 | 581,939 |
-| Brotli (q11) | 400,350 | 417,948 |
-| Cold start median / p95 | 25.37 ms / 56.70 ms | 27.78 ms / 47.01 ms |
-| Warm start median / p95 | 4.54 ms / 18.80 ms | 5.42 ms / 25.18 ms |
-| Process RSS median (fresh child, includes Node) | 65,800 KB | 67,080 KB |
+| Raw bytes | 1,726,472 | 1,765,162 |
+| Gzip (level 9) | 588,882 | 610,481 |
+| Brotli (q11) | 410,597 | 428,286 |
+| Cold start median / p95 | 12.69 ms / 16.07 ms | 15.10 ms / 18.79 ms |
+| Warm start median / p95 | 5.06 ms / 6.48 ms | 5.34 ms / 8.50 ms |
+| Process RSS median (fresh child, includes Node) | 60,112 KB | 65,152 KB |
 | WASM linear memory after init+exec | 1,572,864 bytes | 1,507,328 bytes |
 
 TA browser Worker boot/init/respawn, 30 samples each, all init ok:
 
 | Browser | Boot median / p95 | Ready-after-init median / p95 |
 | --- | ---: | ---: |
-| Chromium | 29.8 ms / 50.8 ms | 30.1 ms / 53.8 ms |
-| Firefox | 51.0 ms / 89.0 ms | 51.0 ms / 89.0 ms |
+| Chromium | 32.8 ms / 50.6 ms | 33.4 ms / 51.0 ms |
+| Firefox | 65.0 ms / 136.0 ms | 65.0 ms / 137.0 ms |
 
 Provisional performance targets (artifact <25 MiB compressed, respawn ≤1 s) are met;
 numeric performance thresholds remain uncalibrated pending Product Owner decision
@@ -244,9 +253,9 @@ Full details: `docs/dependency-license-audit.md` and
 
 - Existing workflows `.github/workflows/oracle.yml` and `corpus.yml` unchanged.
 - Added `.github/workflows/engine.yml` with three jobs:
-  - **Engine:** pinned Rust 1.100.1 + Node 20.19.2, `cargo test --locked --workspace`, TA/TB/CLI builds, TA rebuild hash check against committed `poc/harness/engine.wasm`, TB import inspection (recorded 6 forbidden WASI imports), manifests, Node TA 22/22 smoke, TB WASI reactor 19/19 smoke, parse-only, persistence Node, core CLI suites (shell 288/288, Bash extras 84/84, utilities 349/349, eawk 294/294, awk-rs baseline 244/294, grading, VFS, limits, cancel, identity), mode identity, and 18 assertions in `poc/engine/scripts/check_evidence.py`.
-  - **Browser:** rebuilds TA, runs Chromium + Firefox Playwright harness, persistence, and pipeline/cancellation tests, and uploads results/screenshots.
-  - **Docker-backed pipeline:** builds `anvesana-oracle:t01`, runs the full T11 pipeline suite, and uploads baseline-aware summaries (S-B1–S-B4/S-B10 failures remain recorded, not gated as passing).
+  - **Engine:** pinned Rust 1.100.1 + Node 20.19.2, `cargo test --locked --workspace`, TA/TB/CLI builds, TA rebuild hash check against committed `poc/harness/engine.wasm`, TB import inspection (recorded 6 forbidden WASI imports), manifests, Node TA 22/22 smoke, TB WASI reactor 19/19 smoke, parse-only, persistence Node, core CLI suites (shell 288/288, Bash extras 84/84, utilities 349/349, eawk 294/294, awk-rs baseline 244/294, grading, VFS, limits 10/10, cancel 4/4, identity), mode identity, and 19 assertions in `poc/engine/scripts/check_evidence.py`.
+  - **Browser:** rebuilds TA, runs Chromium + Firefox Playwright harness, persistence, and pipeline/cancellation tests, uploads fresh `pipeline-browser.json` evidence plus results/screenshots. Harness dependencies are installed with `npm ci` from committed `poc/harness/package-lock.json`.
+  - **Docker-backed pipeline:** `needs: browser`, builds `anvesana-oracle:t01`, downloads fresh Chromium/Firefox browser evidence, runs the full T11 pipeline suite with `--browser-evidence`, and fails the job unless all S-B1–S-B10 criteria and 10/10 functional count are true.
 - All WASM/CLI builds use `RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo"` so Cargo registry absolute paths do not alter output across hosts; CI rebuilds TA and asserts it matches the committed SHA-256.
 - Raw workflow artifacts (logs, CLI outputs, manifests) are uploaded by CI.
 

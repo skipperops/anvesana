@@ -2,6 +2,7 @@ pub mod syntax;
 pub mod runtime;
 pub mod expr;
 pub mod utils;
+pub mod stream;
 pub mod awk;
 pub mod executor;
 pub mod contract;

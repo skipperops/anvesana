@@ -1,27 +1,52 @@
 {
   "schema": "anvesana.failure-ledger.v1",
-  "generated": "2026-12-22",
-  "scope": "T03-T22 Phase 2 P0 PoC evidence on branch poc/phase2",
+  "generated": "2026-12-23",
+  "scope": "T03-T22 Phase 2 P0 PoC evidence on branch poc/phase2, including the 2026-12-23 D2 bounded-streaming follow-up",
   "summary": {
-    "blocking_acceptance_failures": [
+    "blocking_acceptance_failures": [],
+    "resolved_followups": [
       "S-B1",
       "S-B2",
       "S-B3",
       "S-B4",
-      "S-B10",
+      "S-B10"
+    ],
+    "governance_deviations": [
       "G1-G2-C1-deviation"
     ],
     "component_or_smoke_failures": [
       "S1-brush-core",
       "S8-uu_cat-TA",
-      "S8-awk-rs",
+      "S8-awk-rs-gates"
+    ],
+    "partial_items": [
       "TB-browser-shim"
     ],
     "risks_and_open_items": [
       "G1-formal-rule",
+      "eawk-maintenance",
       "Safari-untested",
-      "performance-thresholds-uncalibrated"
+      "performance-thresholds-uncalibrated",
+      "limits-create_10000_files-note"
     ],
+    "pipeline": {
+      "design": "D2 pull-based bounded streaming",
+      "functionalPassCount": 10,
+      "functionalTotal": 10,
+      "criteria": {
+        "S-B1": true,
+        "S-B2": true,
+        "S-B3": true,
+        "S-B4": true,
+        "S-B5": true,
+        "S-B6": true,
+        "S-B7": true,
+        "S-B8": true,
+        "S-B9": true,
+        "S-B10": true
+      },
+      "browserEvidence": "Chromium 8/8, Firefox 8/8; S-B10 observedDuringExec=true in both"
+    },
     "passed_measured_gates": {
       "shell_conformance": "288/288",
       "bash_extras": "84/84",
@@ -32,14 +57,19 @@
       "grading": "REF 20/20, VA 30/30, KIA 60/60, PAA 40/40",
       "limits": "10/10 contained and restored",
       "identity": "same manifest in 3 modes, 100 challenge runs byte-identical",
+      "S-B1": "pass; RSS ratio 1.039 (4768 KB at 10 MB vs 4956 KB at 200 MB)",
+      "S-B2": "pass; queue 65536, chunk 8192, 18 samples, maxInFlight 8192, bytesAfterClose 65536",
+      "S-B3": "8/8; earlyCloseWithinBound true",
+      "S-B4": "4/4 cooperative cancel (shell 10.21 ms, awk 10.19 ms, yes|sort 26.66 ms, yes|cat|cat 23.23 ms) plus Worker kill backstop",
       "S-B5": "30/30",
-      "S-B6": "pass (7/8 oracle match + 1 clean documented limit case)",
+      "S-B6": "8/8 oracle matched",
       "S-B7": "1000/1000",
       "S-B8": "25/25",
       "S-B9": "20/20",
+      "S-B10": "observedDuringExec true Chromium/Firefox; status 124 restored",
       "browser_harness": "Chromium 27/27, Firefox 27/27",
       "browser_persistence": "Chromium 9/9, Firefox 9/9",
-      "browser_pipeline": "Chromium 7/7, Firefox 7/7",
+      "browser_pipeline": "Chromium 8/8, Firefox 8/8",
       "node_smoke": "22/22 TA, 19/19 TB"
     }
   },
@@ -48,46 +78,46 @@
       "id": "FL-01",
       "area": "pipeline",
       "criterion": "S-B1 bounded streams",
-      "status": "FAIL",
-      "evidence": "docs/evidence/raw/pipeline-suite.json.gz (S-B1); summary peakRssKb10mb=114852, peakRssKb200mb=2154564, ratio=18.759 vs <=1.1. Output matched oracle.",
-      "detail": "D1 sequential buffering materializes whole stages; peak memory scales with input. D2 bounded queue scheduler was not implemented.",
-      "required_action": "Implement D2 or obtain explicit PO acceptance of a documented limitation; criterion was not relaxed."
+      "status": "RESOLVED",
+      "evidence": "Historical D1: docs/evidence/raw/pipeline-suite.json.gz peakRssKb10mb=114852, peakRssKb200mb=2154564, ratio=18.759 vs <=1.1. Current D2: docs/evidence/raw/pipeline-suite-summary.json peakRssKb10mb=4768, peakRssKb200mb=4956, ratio=1.039, matchedCount=2/2 with oracle-identical output.",
+      "detail": "D1 sequential buffering materialized whole stages so peak memory scaled with input. D2 pull-based bounded streaming transfers 8 KiB chunks through bounded stages, keeping memory flat at 10 MB and 200 MB.",
+      "required_action": "None; retained as historical failure trace. Criterion passes under D2."
     },
     {
       "id": "FL-02",
       "area": "pipeline",
       "criterion": "S-B2 backpressure",
-      "status": "FAIL",
-      "evidence": "docs/evidence/raw/pipeline-suite.json.gz (S-B2); queueCapacityDeclared=0, countersAvailable=false, peakRssKb=104236 on 10 MB input.",
-      "detail": "No bounded queues or producer/consumer byte counters exist in D1; producer completes before consumer starts.",
-      "required_action": "Implement bounded queues/counters and sample bytes produced minus consumed in D2."
+      "status": "RESOLVED",
+      "evidence": "Historical D1: queueCapacityDeclared=0, countersAvailable=false, peakRssKb=104236. Current D2: queueCapacityDeclared=65536, chunkBytes=8192, countersAvailable=true, 18 samples, bytesProduced=147456, bytesConsumed=147456, maxInFlightBytes=8192, inFlightLimitBytes=73728, inFlightWithinBound=true, bytesAfterClose=65536, peakRssKb=4536.",
+      "detail": "D2 bounds in-flight bytes to at most one chunk via pull-based handoff and exposes producer/consumer byte counters and sample counts in pipelineStats.",
+      "required_action": "None; retained as historical failure trace. Criterion passes under D2."
     },
     {
       "id": "FL-03",
       "area": "pipeline",
       "criterion": "S-B3 early closure",
-      "status": "FAIL",
-      "evidence": "docs/evidence/raw/pipeline-suite.json.gz (S-B3); 5/8 matched; pipefail cases yes|head, seq|head, yes|grep -m1 return 0 instead of oracle 141.",
-      "detail": "Producers run to completion before consumers; no early-close/broken-pipe signal. Engine yes is finite, masking infinite-producer behavior.",
-      "required_action": "D2 early-close signal and pipefail/SIGPIPE status semantics."
+      "status": "RESOLVED",
+      "evidence": "Historical D1: 5/8 matched; yes|head, seq|head, yes|grep -m1 returned 0 instead of oracle 141 under pipefail. Current D2: 8/8 matched, earlyCloseWithinBound=true.",
+      "detail": "Early-exit consumers stop pulling immediately. Upstream drains at most the 64 KiB pipe budget; if it finishes within budget status is 0, otherwise the producer is marked status 141 (SIGPIPE), matching bash with and without pipefail.",
+      "required_action": "None; retained as historical failure trace. Criterion passes under D2."
     },
     {
       "id": "FL-04",
       "area": "pipeline",
       "criterion": "S-B4 producer cancellation",
-      "status": "FAIL",
-      "evidence": "docs/evidence/raw/cancel.json; shell while true and awk BEGIN loop cooperatively cancel (~10 ms) and session stays usable; yes|sort and yes|cat|cat exit 0 before cancel (cooperativeCancelled=false). Browser Worker hard-kill backstop passes in docs/evidence/raw/pipeline-browser.json.",
-      "detail": "Utility loops do not poll cancellation; yes is finite; hard kill works and restores from snapshot. Cooperative cancellation criterion not met for all four producer cases.",
-      "required_action": "Either make utility loops and yes genuinely long/cancellable or obtain PO acceptance of Worker-kill-only backstop."
+      "status": "RESOLVED",
+      "evidence": "Historical D1 cancel.json: shell_while_true and awk_begin_loop cancelled ~10 ms; yes|sort and yes|cat|cat exited 0 before cancel (cooperativeCancelled=false). Current D2 cancel.json: all 4 cooperative cases true with exitStatus=124, limitHit=true and sessionUsableAfter=true (shell 10.21 ms, awk 10.19 ms, yes|sort 26.66 ms, yes|cat|cat 23.23 ms). Worker hard-kill + snapshot restore passes in docs/evidence/raw/pipeline-browser.json Chromium 8/8 and Firefox 8/8.",
+      "detail": "yes is now an unbounded streaming producer and streaming stages poll the cooperative cancel token at chunk/record boundaries. The Worker terminate/respawn path remains the hard backstop in browsers.",
+      "required_action": "None; retained as historical failure trace. Criterion passes under D2."
     },
     {
       "id": "FL-05",
       "area": "pipeline",
       "criterion": "S-B10 Worker interrupt responsiveness",
-      "status": "FAIL",
-      "evidence": "docs/evidence/raw/pipeline-browser.json; Chromium execDurationMs=267.5, Firefox=239, observedDuringExec=false, interruptLatencyAfterDispatchMs\u22480 after exec returned, mainThreadTimerTickDuringExecMs=0.",
-      "detail": "Worker exec is synchronous; interrupt message queues behind it. Worker terminate remains hard backstop and session resets cleanly.",
-      "required_action": "Yield to Worker event loop at checkpoints or route interrupt through terminate/respawn; timing threshold calibration deferred."
+      "status": "RESOLVED",
+      "evidence": "Historical D1 pipeline-browser.json: Chromium execDurationMs=267.5, Firefox=239, observedDuringExec=false, interruptLatencyAfterDispatchMs ~0 only after exec returned. Current D2: Chromium execDurationMs=55.8, interruptDispatchAtMs=20, response 20.6, latency 0.6 ms; Firefox execDurationMs=116, dispatch 21, response 22, latency 1.0 ms; both observedDuringExec=true, execStatus=124, execInterrupted=true, sessionUsableAfterInterrupt=true; browser checks 8/8 each.",
+      "detail": "The harness Worker is a supervisor that spawns the engine in an inner Worker. An interrupt during active execution terminates the inner Worker immediately, acknowledges the interrupt, respawns and re-initializes it, restores the pre-exec snapshot, and resolves the original exec as interrupted status 124.",
+      "required_action": "None; retained as historical failure trace. Criterion passes under D2. Numeric timing thresholds remain calibration work (FL-13)."
     },
     {
       "id": "FL-06",
@@ -158,7 +188,7 @@
       "criterion": "Threshold calibration",
       "status": "OPEN",
       "evidence": "docs/evidence/raw/measurements.json; docs/evidence/raw/respawn-measurements.json",
-      "detail": "Baseline recorded: TA 1,691,142 raw / 561,002 gzip / 400,350 brotli; TA cold median 25.37 ms, warm median 4.54 ms; TB cold median 27.78 ms, warm median 5.42 ms; 30 respawn samples per browser (Chromium median 29.8 ms, Firefox 51 ms boot). Numeric thresholds remain unapproved per plan section 6.3.",
+      "detail": "Baseline recorded: TA 1,726,472 raw / 588,882 gzip / 410,597 brotli; TA cold median 12.69 ms, warm median 5.06 ms; TB 1,765,162 / 610,481 / 428,286; TB cold median 15.10 ms, warm median 5.34 ms; 30 respawn samples per browser (Chromium median 32.8 ms, Firefox 65.0 ms boot). Numeric thresholds remain unapproved per plan section 6.3.",
       "required_action": "PO calibrates thresholds after PoC-1; no functional criterion weakened."
     },
     {

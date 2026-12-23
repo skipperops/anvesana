@@ -4,7 +4,7 @@
     {
       "cleanRestore": true,
       "contained": true,
-      "elapsed_ms": 2.11,
+      "elapsed_ms": 2.44,
       "exitStatus": 124,
       "limitHit": true,
       "name": "infinite_loop",
@@ -19,7 +19,7 @@
     {
       "cleanRestore": true,
       "contained": true,
-      "elapsed_ms": 0.07,
+      "elapsed_ms": 0.13,
       "exitStatus": 1,
       "limitHit": true,
       "name": "deep_recursion",
@@ -35,7 +35,7 @@
     {
       "cleanRestore": true,
       "contained": true,
-      "elapsed_ms": 10.57,
+      "elapsed_ms": 13.22,
       "exitStatus": 124,
       "limitHit": true,
       "name": "memory_growth",
@@ -50,7 +50,7 @@
     {
       "cleanRestore": true,
       "contained": true,
-      "elapsed_ms": 8.18,
+      "elapsed_ms": 8.39,
       "exitStatus": 124,
       "limitHit": true,
       "name": "output_200mb",
@@ -65,7 +65,7 @@
     {
       "cleanRestore": true,
       "contained": true,
-      "elapsed_ms": 742.7,
+      "elapsed_ms": 751.7,
       "exitStatus": 0,
       "limitHit": false,
       "name": "create_10000_files",
@@ -80,8 +80,8 @@
     {
       "cleanRestore": true,
       "contained": true,
-      "elapsed_ms": 38.0,
-      "exitStatus": 0,
+      "elapsed_ms": 6.47,
+      "exitStatus": 124,
       "limitHit": true,
       "name": "huge_single_line",
       "notes": [
@@ -89,8 +89,8 @@
       ],
       "snapshotUnchanged": true,
       "stderrPreview": "pipeline stream limit exceeded\n",
-      "stdoutBytes": 2,
-      "stdoutPreview": "0\n"
+      "stdoutBytes": 0,
+      "stdoutPreview": ""
     },
     {
       "cleanRestore": true,
@@ -108,7 +108,7 @@
     {
       "cleanRestore": true,
       "contained": true,
-      "elapsed_ms": 0.2,
+      "elapsed_ms": 0.16,
       "exitStatus": 1,
       "limitHit": true,
       "name": "fork_style_recursion",
@@ -124,7 +124,7 @@
     {
       "cleanRestore": true,
       "contained": true,
-      "elapsed_ms": 5.25,
+      "elapsed_ms": 4.74,
       "exitStatus": 0,
       "limitHit": true,
       "name": "giant_heredoc",
@@ -139,7 +139,7 @@
     {
       "cleanRestore": true,
       "contained": true,
-      "elapsed_ms": 0.09,
+      "elapsed_ms": 0.11,
       "exitStatus": 1,
       "limitHit": false,
       "name": "pathological_regex",

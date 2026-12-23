@@ -879,8 +879,9 @@ fn cmd_pipeline_batch(args: &[String]) {
     for c in &cases {
         let id = c["id"].as_str().unwrap_or("").to_string();
         let cmd = c["cmd"].as_str().unwrap_or("").to_string();
-        let stdin = if let Some(path) = c["stdin_file"].as_str() {
-            fs::read(path).unwrap_or_default()
+        let stdin_path = c["stdin_file"].as_str().map(|s| s.to_string());
+        let stdin = if stdin_path.is_some() {
+            Vec::new()
         } else {
             c["stdin"].as_str().unwrap_or("").as_bytes().to_vec()
         };
@@ -908,15 +909,39 @@ fn cmd_pipeline_batch(args: &[String]) {
         let case_max_steps = c["max_steps"].as_u64().unwrap_or(2_000_000);
         let rt = Runtime::new(vfs, Limits { max_output_bytes: case_max_output, max_steps: case_max_steps, max_pipe_bytes: 4 * 1024 * 1024, max_depth: 64 });
         let t0 = Instant::now();
-        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| executor::run_script(&rt, &cmd, stdin)));
-        let (stdout, stderr, status, limit_hit, panicked) = match res {
-            Ok(r) => (String::from_utf8_lossy(&r.stdout).into_owned(), String::from_utf8_lossy(&r.stderr).into_owned(), r.status, r.limit_hit, false),
-            Err(_) => (String::new(), "PANIC".into(), -1, false, true),
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if let Some(path) = &stdin_path {
+                match fs::File::open(path) {
+                    Ok(f) => executor::run_script_stream(
+                        &rt, &cmd, Box::new(std::io::BufReader::with_capacity(64 * 1024, f)),
+                    ),
+                    Err(e) => executor::ExecResult {
+                        stdout: Vec::new(),
+                        stderr: format!("failed to open stdin: {e}\n").into_bytes(),
+                        status: 1,
+                        limit_hit: false,
+                        pipeline_stats: None,
+                    },
+                }
+            } else {
+                executor::run_script(&rt, &cmd, stdin.clone())
+            }
+        }));
+        let (stdout, stderr, status, limit_hit, panicked, pipeline_stats) = match res {
+            Ok(r) => (
+                String::from_utf8_lossy(&r.stdout).into_owned(),
+                String::from_utf8_lossy(&r.stderr).into_owned(),
+                r.status, r.limit_hit, false, r.pipeline_stats,
+            ),
+            Err(_) => (String::new(), "PANIC".into(), -1, false, true, None),
         };
         results.push(serde_json::json!({
             "id": id, "cmd": cmd, "stdout": stdout, "stderr": stderr, "status": status,
             "limitHit": limit_hit, "panicked": panicked, "elapsed_ms": t0.elapsed().as_secs_f64() * 1000.0,
             "peakRssKb": peak_rss_kb(),
+            "pipelineStats": pipeline_stats,
+            "queueCapacityDeclared": pipeline_stats.as_ref().map(|s| s.queue_capacity_bytes).unwrap_or(0),
+            "countersAvailable": pipeline_stats.is_some(),
         }));
     }
     let report = serde_json::json!({
@@ -950,7 +975,7 @@ fn cmd_cancel(args: &[String]) {
         let mut vfs = Vfs::new(Quotas::default());
         let _ = vfs.mkdir("/work", true);
         let _ = vfs.set_cwd("/work");
-        let rt = Runtime::new(Rc::new(RefCell::new(vfs)), Limits { max_output_bytes: 64 * 1024, max_steps: 5_000_000, max_pipe_bytes: 256 * 1024, max_depth: 32 });
+        let rt = Runtime::new(Rc::new(RefCell::new(vfs)), Limits { max_output_bytes: 64 * 1024 * 1024, max_steps: 5_000_000, max_pipe_bytes: 256 * 1024, max_depth: 32 });
         let handle = rt.cancel_handle();
         let cancel_after_ms: u64 = if name.starts_with("yes") { 20 } else { 10 };
         let t0 = Instant::now();

@@ -1,7 +1,7 @@
 {
   "results": [
     {
-      "cancelLatencyMs": 10.19,
+      "cancelLatencyMs": 10.21,
       "cooperativeCancelled": true,
       "exitStatus": 124,
       "limitHit": true,
@@ -19,19 +19,19 @@
       "sessionUsableAfter": true
     },
     {
-      "cancelLatencyMs": 0.2,
-      "cooperativeCancelled": false,
-      "exitStatus": 0,
-      "limitHit": false,
+      "cancelLatencyMs": 26.66,
+      "cooperativeCancelled": true,
+      "exitStatus": 124,
+      "limitHit": true,
       "name": "yes_sort",
       "script": "yes | sort",
       "sessionUsableAfter": true
     },
     {
-      "cancelLatencyMs": 0.13,
-      "cooperativeCancelled": false,
-      "exitStatus": 0,
-      "limitHit": false,
+      "cancelLatencyMs": 23.23,
+      "cooperativeCancelled": true,
+      "exitStatus": 124,
+      "limitHit": true,
       "name": "yes_cat_cat",
       "script": "yes | cat | cat",
       "sessionUsableAfter": true

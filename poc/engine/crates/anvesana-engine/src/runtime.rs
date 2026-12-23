@@ -2,7 +2,7 @@ use crate::syntax::Stmt;
 use serde::{Deserialize, Serialize};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -64,6 +64,7 @@ pub struct Runtime {
     pub steps: Rc<Cell<u64>>,
     pub cancel: Arc<AtomicBool>,
     pub limit_hit: Rc<Cell<bool>>,
+    pub last_pipeline_stats: Rc<RefCell<Option<crate::stream::PipelineStats>>>,
 }
 
 impl Runtime {
@@ -92,6 +93,7 @@ impl Runtime {
             steps: Rc::new(Cell::new(0)),
             cancel: Arc::new(AtomicBool::new(false)),
             limit_hit: Rc::new(Cell::new(false)),
+            last_pipeline_stats: Rc::new(RefCell::new(None)),
         }
     }
 
@@ -107,6 +109,7 @@ impl Runtime {
             steps: self.steps.clone(),
             cancel: self.cancel.clone(),
             limit_hit: self.limit_hit.clone(),
+            last_pipeline_stats: self.last_pipeline_stats.clone(),
         }
     }
 
@@ -390,26 +393,83 @@ pub fn vfs_err(e: VfsError) -> String {
 
 #[derive(Clone)]
 pub struct StdinBuf {
-    pub data: Rc<Vec<u8>>,
+    pub data: Rc<RefCell<Vec<u8>>>,
     pub pos: Rc<Cell<usize>>,
+    pub reader: Rc<RefCell<Option<Box<dyn Read>>>>,
 }
 
 impl StdinBuf {
     pub fn empty() -> Self {
-        Self { data: Rc::new(Vec::new()), pos: Rc::new(Cell::new(0)) }
+        Self::from_bytes(Vec::new())
     }
     pub fn from_bytes(data: Vec<u8>) -> Self {
-        Self { data: Rc::new(data), pos: Rc::new(Cell::new(0)) }
+        Self {
+            data: Rc::new(RefCell::new(data)),
+            pos: Rc::new(Cell::new(0)),
+            reader: Rc::new(RefCell::new(None)),
+        }
+    }
+    /// Create a lazy byte stream backed by a host reader (native CLI) or any
+    /// `Read` implementation. Input is only materialised when a command asks
+    /// for the full remaining buffer; streaming pipelines pull fixed-size
+    /// chunks directly from the reader.
+    pub fn from_reader(reader: Box<dyn Read>) -> Self {
+        Self {
+            data: Rc::new(RefCell::new(Vec::new())),
+            pos: Rc::new(Cell::new(0)),
+            reader: Rc::new(RefCell::new(Some(reader))),
+        }
+    }
+    fn materialize(&self) {
+        let taken = self.reader.borrow_mut().take();
+        if let Some(mut r) = taken {
+            let mut buf = Vec::new();
+            let _ = r.read_to_end(&mut buf);
+            *self.data.borrow_mut() = buf;
+            self.pos.set(0);
+        }
     }
     pub fn remaining(&self) -> Vec<u8> {
+        self.materialize();
         let p = self.pos.get();
-        let d = self.data.clone();
+        let d = self.data.borrow();
         let out = if p >= d.len() { Vec::new() } else { d[p..].to_vec() };
         self.pos.set(d.len());
         out
     }
+    /// Pull at most `max` bytes from the input stream. Returns an empty Vec
+    /// at end of input.
+    pub fn read_chunk(&self, max: usize) -> Vec<u8> {
+        if max == 0 { return Vec::new(); }
+        let reader_present = self.reader.borrow().is_some();
+        if reader_present {
+            let mut buf = vec![0u8; max];
+            let n = {
+                let mut rb = self.reader.borrow_mut();
+                let r = rb.as_mut().unwrap();
+                match r.read(&mut buf) {
+                    Ok(n) => n,
+                    Err(_) => 0,
+                }
+            };
+            if n == 0 {
+                self.reader.borrow_mut().take();
+                return Vec::new();
+            }
+            buf.truncate(n);
+            return buf;
+        }
+        let p = self.pos.get();
+        let d = self.data.borrow();
+        if p >= d.len() { return Vec::new(); }
+        let end = (p + max).min(d.len());
+        let out = d[p..end].to_vec();
+        self.pos.set(end);
+        out
+    }
     pub fn read_line_raw(&self) -> Option<Vec<u8>> {
-        let d = self.data.clone();
+        self.materialize();
+        let d = self.data.borrow();
         let mut p = self.pos.get();
         if p >= d.len() { return None; }
         let start = p;

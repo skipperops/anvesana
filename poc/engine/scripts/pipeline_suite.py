@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T11 pipeline evidence suite for S-B1..S-B10 (D1 sequential-buffering baseline).
+"""T11 pipeline evidence suite for S-B1..S-B10 (D2 bounded streaming pipeline).
 
 Runs the same pipeline commands through the Anvesana engine and through the pinned
 T01 oracle image (GNU bash + coreutils/grep/sed/gawk) and records every result,
@@ -205,6 +205,7 @@ def compare(cases, engine, oracle, compare_stderr=False):
             "status": e["status"], "expected_status": o["status"],
             "stderr": e["stderr"], "expected_stderr": o["stderr"],
             "limitHit": e.get("limitHit", False), "elapsed_ms": round(e.get("elapsed_ms", 0), 3),
+            "pipelineStats": e.get("pipelineStats"),
             "matched": stdout_ok and status_ok and stderr_ok,
             "stdout_ok": stdout_ok, "status_ok": status_ok, "stderr_ok": stderr_ok,
         })
@@ -215,12 +216,13 @@ def main():
     ap.add_argument("--cli", default="poc/engine/target/release/anvesana-cli")
     ap.add_argument("--out", default="/tmp/opencode/evidence/pipeline_suite.json")
     ap.add_argument("--work", default="/tmp/opencode/pipe_work")
+    ap.add_argument("--browser-evidence", default="docs/evidence/raw/pipeline-browser.json")
     args = ap.parse_args()
     ensure_data()
     work = Path(args.work)
     if work.exists(): shutil.rmtree(work)
     work.mkdir(parents=True)
-    report = {"schema": "anvesana.pipeline-suite.v1", "design": "D1 sequential buffering (baseline)", "sections": {}}
+    report = {"schema": "anvesana.pipeline-suite.v1", "design": "D2 pull-based bounded streaming", "sections": {}}
     script = {}
 
     # ---- S-B1 bounded streams / memory ----
@@ -238,7 +240,7 @@ def main():
         "cases": r1,
         "peakRssKb10mb": size10, "peakRssKb200mb": size200, "memoryRatio": round(ratio, 3),
         "pass": all(x["matched"] for x in r1) and ratio <= 1.1,
-        "failureReason": None if (all(x["matched"] for x in r1) and ratio <= 1.1) else "D1 buffers whole pipeline stages; peak RSS scales with input (ratio > 1.1)",
+        "failureReason": None if (all(x["matched"] for x in r1) and ratio <= 1.1) else "peak RSS scales with input (ratio > 1.1) or output differs from oracle",
     }
 
     # ---- S-B2 backpressure ----
@@ -248,12 +250,33 @@ def main():
     e2 = run_engine(args.cli, s2_cases, work, "sb2", per_case=True)
     o2 = run_oracle_bind(s2_cases, work)
     r2 = compare(s2_cases, e2, o2)
+    res2 = e2["sb2-10mb-head"]
+    stats2 = res2.get("pipelineStats") or {}
+    queue_cap = int(stats2.get("queueCapacityBytes", res2.get("queueCapacityDeclared", 0)) or 0)
+    chunk_bytes = int(stats2.get("chunkBytes", 0) or 0)
+    max_in_flight = int(stats2.get("maxInFlightBytes", 0) or 0)
+    produced = int(stats2.get("bytesProduced", 0) or 0)
+    consumed = int(stats2.get("bytesConsumed", 0) or 0)
+    samples = int(stats2.get("samples", 0) or 0)
+    counters_available = bool(res2.get("countersAvailable", bool(stats2)))
+    bounded = (
+        queue_cap > 0 and chunk_bytes > 0 and counters_available and samples > 0 and produced > 0
+        and max_in_flight <= queue_cap + chunk_bytes
+        and abs(produced - consumed) <= queue_cap + chunk_bytes
+    )
     script["S-B2"] = {
         "criterion": "bounded queue; bytes produced minus consumed <= queue capacity + one chunk at every sample",
-        "cases": r2, "peakRssKb": e2["sb2-10mb-head"]["peakRssKb"],
-        "queueCapacityDeclared": 0, "countersAvailable": False,
-        "pass": False,
-        "failureReason": "D1 has no pipes/queues or producer-consumer sampling; stage 1 buffers all 10 MB before head runs (peak RSS proves unbounded buffering)",
+        "cases": r2, "peakRssKb": res2["peakRssKb"],
+        "queueCapacityDeclared": queue_cap, "chunkBytes": chunk_bytes,
+        "countersAvailable": counters_available,
+        "pipelineStats": stats2,
+        "samples": samples, "bytesProduced": produced, "bytesConsumed": consumed,
+        "maxInFlightBytes": max_in_flight,
+        "inFlightLimitBytes": queue_cap + chunk_bytes,
+        "inFlightWithinBound": bounded,
+        "pass": all(x["matched"] for x in r2) and bounded,
+        "failureReason": None if (all(x["matched"] for x in r2) and bounded)
+            else "pipeline output differs or bounded-queue counters/sampling exceed capacity + one chunk",
     }
 
     # ---- S-B3 early closure ----
@@ -275,10 +298,22 @@ def main():
     e3 = run_engine(args.cli, s3_cases, work, "sb3")
     o3 = run_oracle_bind(s3_cases, work)
     r3 = compare(s3_cases, e3, o3)
+    early_close_bound = True
+    for cid in e3:
+        stats3 = e3[cid].get("pipelineStats") or {}
+        if stats3:
+            cap3 = int(stats3.get("queueCapacityBytes", 0))
+            chunk3 = int(stats3.get("chunkBytes", 0))
+            after3 = int(stats3.get("bytesAfterClose", 0))
+            if cap3 <= 0 or chunk3 <= 0 or after3 > cap3 + chunk3:
+                early_close_bound = False
     script["S-B3"] = {
         "criterion": "terminates; producer writes <= capacity+chunk after consumer exits; statuses match bash with and without pipefail",
-        "cases": r3, "pass": all(x["matched"] for x in r3),
-        "failureReason": None if all(x["matched"] for x in r3) else "D1 runs producers to completion before consumers; no early-closure signal or SIGPIPE status; yes is finite in this engine",
+        "cases": r3,
+        "earlyCloseWithinBound": early_close_bound,
+        "pass": all(x["matched"] for x in r3) and early_close_bound,
+        "failureReason": None if (all(x["matched"] for x in r3) and early_close_bound)
+            else "early-closure termination/status differs from oracle or drain exceeded capacity + one chunk",
     }
 
     # ---- S-B5 stderr isolation (30 cases) ----
@@ -483,27 +518,72 @@ def main():
     cancel = json.loads(cancel_out.read_text())
     coop_cancelled = [r["name"] for r in cancel["results"] if r["cooperativeCancelled"]]
     expected_cancel = ["yes_sort", "yes_cat_cat", "awk_begin_loop", "shell_while_true"]
+    cancel_ok = (
+        all(name in coop_cancelled for name in expected_cancel)
+        and all(r.get("sessionUsableAfter") for r in cancel["results"])
+        and all(r.get("exitStatus") == 124 and r.get("limitHit") for r in cancel["results"])
+    )
     script["S-B4"] = {
         "criterion": "interrupt during yes|sort, yes|cat|cat, awk BEGIN loop, while true shell loop ends cooperatively or by Worker kill; clean session usable; latency recorded",
         "cooperativeCases": cancel["results"],
         "workerKillBackstop": {
             "evidence": "poc/harness/tests/pipeline-playwright.cjs (S-B4 kill during active command, snapshot restore) and browser-harness X9 100 kill/respawn cycles",
-            "ci_coverage_note": "Worker kill is tested in Chromium and Firefox browser evidence; the pipeline suite's native yes|sort and yes|cat|cat cases finish because this engine's yes is finite and utility loops do not poll cancellation."
+            "ci_coverage_note": "Worker kill is tested in Chromium and Firefox browser evidence; native cancellation cases cover all four producers cooperatively."
         },
-        "pass": all(name in coop_cancelled for name in expected_cancel) and all(r["sessionUsableAfter"] for r in cancel["results"]),
-        "failureReason": None if all(name in coop_cancelled for name in expected_cancel) else "not every producer case ended by cooperative cancel; yes is finite in this engine and utility loops need the Worker kill backstop",
-        "knownGaps": ["yes is finite in engine and yes|sort completes before cancellation", "utility loops (sort) do not poll the cancel token; hard Worker kill is required"],
+        "pass": cancel_ok,
+        "failureReason": None if cancel_ok else "not every producer case ended cooperatively with status 124 and a usable session",
     }
+
+    # S-B10 is measured by the Chromium/Firefox Worker test; read that evidence
+    # so the unified suite summary reports the same result.
+    browser_evidence_path = Path(args.browser_evidence)
+    browser_s10 = {"available": browser_evidence_path.exists(), "runs": []}
+    s10_ok = False
+    if browser_evidence_path.exists():
+        try:
+            bev = json.loads(browser_evidence_path.read_text())
+            for run in bev.get("runs", []):
+                intr = (run.get("measurements") or {}).get("interrupt") or {}
+                checks_ok = bool(run.get("checks")) and all(c.get("pass") for c in run.get("checks", []))
+                observed = bool(intr.get("observedDuringExec"))
+                terminated = bool(intr.get("execLimitHit")) and intr.get("execStatus") == 124 and bool(intr.get("execInterrupted"))
+                usable = bool(intr.get("sessionUsableAfterInterrupt"))
+                responsive = int(intr.get("mainThreadTimerTickDuringExecMs", 1000)) < 100
+                browser_s10["runs"].append({
+                    "browser": run.get("browser"), "observedDuringExec": observed,
+                    "execLimitHit": intr.get("execLimitHit"), "execStatus": intr.get("execStatus"),
+                    "execInterrupted": intr.get("execInterrupted"),
+                    "interruptLatencyAfterDispatchMs": intr.get("interruptLatencyAfterDispatchMs"),
+                    "execDurationMs": intr.get("execDurationMs"),
+                    "sessionUsableAfterInterrupt": usable,
+                    "mainThreadTimerTickDuringExecMs": intr.get("mainThreadTimerTickDuringExecMs"),
+                    "allChecksPassed": checks_ok,
+                })
+            browsers = {r["browser"] for r in browser_s10["runs"]}
+            s10_ok = (
+                {"chromium", "firefox"}.issubset(browsers)
+                and all(r["observedDuringExec"] and r["execLimitHit"] and r["execStatus"] == 124
+                        and r["execInterrupted"] and r["sessionUsableAfterInterrupt"]
+                        and r["mainThreadTimerTickDuringExecMs"] < 100 and r["allChecksPassed"]
+                        for r in browser_s10["runs"])
+            )
+        except Exception as exc:
+            browser_s10["error"] = str(exc)
     script["S-B10"] = {
         "criterion": "Worker processes interrupt message during long pipeline; interrupt observed at next yield; latency distribution recorded",
-        "status": "measured in browser-pipeline.cjs",
-        "pass": False,
-        "failureReason": "Web Worker exec is synchronous; the main-thread interrupt message is queued until the command returns. Cooperative cancel works only for shell loops and AWK; Worker terminate is the hard backstop.",
-        "note": "See browser-pipeline.cjs measurements: observedDuringExec=false, interruptLatencyAfterDispatchMs=0 after exec completion, main thread stays responsive, session usable after reset.",
+        "status": "measured in pipeline-playwright.cjs (Chromium + Firefox)",
+        "browserEvidence": str(browser_evidence_path),
+        "runs": browser_s10["runs"],
+        "pass": s10_ok,
+        "failureReason": None if s10_ok else (
+            "browser interrupt evidence missing or does not show interrupt observed during exec with status 124, usable restored session, and responsive main thread"
+            if not browser_s10["available"] or not browser_s10["runs"] else
+            "browser interrupt checks did not pass in both Chromium and Firefox"
+        ),
     }
 
     report["sections"] = script
-    summary_keys = ["S-B1", "S-B2", "S-B3", "S-B5", "S-B6", "S-B7", "S-B8", "S-B9"]
+    summary_keys = ["S-B1", "S-B2", "S-B3", "S-B4", "S-B5", "S-B6", "S-B7", "S-B8", "S-B9", "S-B10"]
     report["summary"] = {k: bool(script[k]["pass"]) for k in summary_keys}
     report["functionalPassCount"] = sum(1 for k in summary_keys if script[k]["pass"])
     report["functionalTotal"] = len(summary_keys)
@@ -519,6 +599,9 @@ def main():
     print("S-B8 matched", sum(1 for x in r8 if x["matched"]), "/", len(r8))
     print("S-B9 matched", sum(1 for x in r9 if x["matched"]), "/", len(r9))
     print("S-B3 matched", sum(1 for x in r3 if x["matched"]), "/", len(r3))
+    print("S-B2 queue", script["S-B2"]["queueCapacityDeclared"], "maxInFlight", script["S-B2"]["maxInFlightBytes"], "samples", script["S-B2"]["samples"])
+    print("S-B4 cooperative", len(coop_cancelled), "/", len(expected_cancel))
+    print("S-B10 browser pass", script["S-B10"]["pass"])
 
 if __name__ == "__main__":
     main()

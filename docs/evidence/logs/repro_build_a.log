@@ -1,6 +1,6 @@
    Compiling proc-macro2 v1.0.107
-   Compiling quote v1.0.47
    Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
    Compiling version_check v0.9.5
    Compiling memchr v2.8.4
    Compiling typenum v1.20.1
@@ -12,29 +12,22 @@
    Compiling block-buffer v0.10.4
    Compiling crypto-common v0.1.7
    Compiling regex-automata v0.4.19
-   Compiling thiserror v2.0.21
    Compiling serde v1.0.230
    Compiling zmij v1.0.23
-   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
    Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
    Compiling digest v0.10.7
-   Compiling bit-vec v0.8.0
    Compiling cfg-if v1.0.5
+   Compiling bit-vec v0.8.0
    Compiling serde_json v1.0.157
-   Compiling sha2 v0.10.9
    Compiling bit-set v0.8.0
+   Compiling sha2 v0.10.9
    Compiling itoa v1.0.19
-   Compiling eawk v0.1.1 (/tmp/opencode/reproA/poc/engine/vendor/eawk)
-warning: unused import: `std::collections::HashMap`
- --> vendor/eawk/src/io.rs:5:5
-  |
-5 | use std::collections::HashMap;
-  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
-  |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
-
    Compiling regex v1.13.2
-   Compiling anvesana-vfs v0.1.0 (/tmp/opencode/reproA/poc/engine/crates/anvesana-vfs)
+   Compiling awk-rs v0.2.0
+   Compiling anvesana-vfs v0.1.0 (/tmp/opencode/reproA/src/crates/anvesana-vfs)
+   Compiling fancy-regex v0.20.2
 warning: associated function `base_of` is never used
    --> crates/anvesana-vfs/src/lib.rs:239:8
     |
@@ -46,11 +39,17 @@ warning: associated function `base_of` is never used
     |
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
-   Compiling awk-rs v0.2.0
 warning: `anvesana-vfs` (lib) generated 1 warning
-   Compiling fancy-regex v0.20.2
-warning: `eawk` (lib) generated 1 warning (run `cargo fix --lib -p eawk` to apply 1 suggestion)
-   Compiling anvesana-engine v0.1.0 (/tmp/opencode/reproA/poc/engine/crates/anvesana-engine)
+   Compiling eawk v0.1.1 (/tmp/opencode/reproA/src/vendor/eawk)
+warning: unused import: `std::collections::HashMap`
+ --> vendor/eawk/src/io.rs:5:5
+  |
+5 | use std::collections::HashMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling anvesana-engine v0.1.0 (/tmp/opencode/reproA/src/crates/anvesana-engine)
 warning: unused import: `std::rc::Rc`
  --> crates/anvesana-engine/src/syntax.rs:3:5
   |
@@ -64,6 +63,12 @@ warning: unused import: `std::collections::BTreeSet`
   |
 6 | use std::collections::BTreeSet;
   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::expr::decode_escapes`
+  --> crates/anvesana-engine/src/stream.rs:11:5
+   |
+11 | use crate::expr::decode_escapes;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 warning: unused import: `std::cell::RefCell`
  --> crates/anvesana-engine/src/executor.rs:9:5
@@ -237,13 +242,33 @@ warning: variable does not need to be mutable
      |         |
      |         help: remove this `mut`
 
+warning: value assigned to `j` is never read
+    --> crates/anvesana-engine/src/stream.rs:1209:25
+     |
+1209 |                         j = cs.len();
+     |                         ^^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: unused variable: `rt`
+    --> crates/anvesana-engine/src/stream.rs:1266:21
+     |
+1266 | fn parse_plan_stage(rt: &Runtime, argv: &[String], is_first: bool) -> Option<PlanStage> {
+     |                     ^^ help: if this is intentional, prefix it with an underscore: `_rt`
+
+warning: unused variable: `idx`
+    --> crates/anvesana-engine/src/stream.rs:1406:37
+     |
+1406 | fn build_generator(plan: &PlanKind, idx: usize, rt: StageRt, _ctx_vfs: Rc<RefCell<Vfs>>) -> Option<Box<dyn InputStream>> {
+     |                                     ^^^ help: if this is intentional, prefix it with an underscore: `_idx`
+
 warning: value assigned to `was_set` is never read
-   --> crates/anvesana-engine/src/executor.rs:362:23
+   --> crates/anvesana-engine/src/executor.rs:380:23
     |
-362 |     let mut was_set = true;
+380 |     let mut was_set = true;
     |                       ^^^^ this value is reassigned later and never used
 ...
-387 |                     Some(v) => { values.push(v); was_set = true; }
+405 |                     Some(v) => { values.push(v); was_set = true; }
     |                                                  -------------- `was_set` is overwritten here before the previous value is read
 
 warning: field `src` is never read
@@ -280,33 +305,98 @@ warning: function `split_sed_parts` is never used
 587 | fn split_sed_parts(s: &str) -> Vec<String> {
     |    ^^^^^^^^^^^^^^^
 
+warning: fields `first` and `f_first` are never read
+   --> crates/anvesana-engine/src/stream.rs:296:5
+    |
+295 | struct SeqStage {
+    |        -------- fields in this struct
+296 |     first: i64,
+    |     ^^^^^
+...
+301 |     f_first: f64,
+    |     ^^^^^^^
+
+warning: field `idx` is never read
+   --> crates/anvesana-engine/src/stream.rs:356:5
+    |
+354 | struct CatStage {
+    |        -------- field in this struct
+355 |     upstream: Box<dyn InputStream>,
+356 |     idx: usize,
+    |     ^^^
+
+warning: field `idx` is never read
+   --> crates/anvesana-engine/src/stream.rs:397:5
+    |
+385 | struct WcStage {
+    |        ------- field in this struct
+...
+397 |     idx: usize,
+    |     ^^^
+
+warning: field `idx` is never read
+   --> crates/anvesana-engine/src/stream.rs:909:5
+    |
+900 | struct CutStage {
+    |        -------- field in this struct
+...
+909 |     idx: usize,
+    |     ^^^
+
+warning: field `idx` is never read
+   --> crates/anvesana-engine/src/stream.rs:988:5
+    |
+982 | struct SortStage {
+    |        --------- field in this struct
+...
+988 |     idx: usize,
+    |     ^^^
+
+warning: field `idx` is never read
+    --> crates/anvesana-engine/src/stream.rs:1064:5
+     |
+1059 | struct UniqStage {
+     |        --------- field in this struct
+...
+1064 |     idx: usize,
+     |     ^^^
+
+warning: field `equal_width` is never read
+    --> crates/anvesana-engine/src/stream.rs:1144:43
+     |
+1144 |     Seq { nums: Vec<String>, sep: String, equal_width: bool },
+     |     --- field in this variant             ^^^^^^^^^^^
+     |
+     = note: `PlanKind` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
 warning: function `cmd_sub_with_input` is never used
-  --> crates/anvesana-engine/src/executor.rs:82:4
-   |
-82 | fn cmd_sub_with_input(rt: &Runtime, script: &str, input: Vec<u8>) -> String {
-   |    ^^^^^^^^^^^^^^^^^^
+   --> crates/anvesana-engine/src/executor.rs:100:4
+    |
+100 | fn cmd_sub_with_input(rt: &Runtime, script: &str, input: Vec<u8>) -> String {
+    |    ^^^^^^^^^^^^^^^^^^
 
 warning: function `expand_word_unquoted_split` is never used
-   --> crates/anvesana-engine/src/executor.rs:667:4
+   --> crates/anvesana-engine/src/executor.rs:685:4
     |
-667 | fn expand_word_unquoted_split(rt: &Runtime, w: &Word) -> Vec<String> {
+685 | fn expand_word_unquoted_split(rt: &Runtime, w: &Word) -> Vec<String> {
     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 warning: unused `Result` that must be used
-   --> crates/anvesana-engine/src/executor.rs:835:13
+   --> crates/anvesana-engine/src/executor.rs:853:13
     |
-835 |             flush_files(&files);
+853 |             flush_files(&files);
     |             ^^^^^^^^^^^^^^^^^^^
     |
     = note: this `Result` may be an `Err` variant, which should be handled
     = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
 help: use `let _ = ...` to ignore the resulting value
     |
-835 |             let _ = flush_files(&files);
+853 |             let _ = flush_files(&files);
     |             +++++++
 
-warning: `anvesana-engine` (lib) generated 29 warnings (run `cargo fix --lib -p anvesana-engine` to apply 10 suggestions)
-   Compiling anvesana-wasm v0.1.0 (/tmp/opencode/reproA/poc/engine/crates/anvesana-wasm)
+warning: `eawk` (lib) generated 1 warning (run `cargo fix --lib -p eawk` to apply 1 suggestion)
+warning: `anvesana-engine` (lib) generated 40 warnings (run `cargo fix --lib -p anvesana-engine` to apply 13 suggestions)
+   Compiling anvesana-wasm v0.1.0 (/tmp/opencode/reproA/src/crates/anvesana-wasm)
 warning: creating a shared reference to mutable static
   --> crates/anvesana-wasm/src/lib.rs:21:12
    |
@@ -379,4 +469,4 @@ warning: creating a shared reference to mutable static
    = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html>
 
 warning: `anvesana-wasm` (lib) generated 7 warnings
-    Finished `release` profile [optimized] target(s) in 19.91s
+    Finished `release` profile [optimized] target(s) in 19.74s

@@ -1,11 +1,11 @@
 {
   "schema": "anvesana.mode-identity.v1",
-  "manifestSha256": "d8a75507260959330b98066276165d655e6c2a159284f716a5aa2c04752e7c76",
+  "manifestSha256": "cc46a95ebda465a27e5e19091d5e69a6e365d1a1667a8f1a1464bafa599a2f44",
   "sameManifestInAllModes": true,
   "runs": [
     {
       "mode": "workspace",
-      "manifestSha256": "d8a75507260959330b98066276165d655e6c2a159284f716a5aa2c04752e7c76",
+      "manifestSha256": "cc46a95ebda465a27e5e19091d5e69a6e365d1a1667a8f1a1464bafa599a2f44",
       "stdout": "2\n",
       "exitStatus": 0,
       "parseOk": true,
@@ -13,7 +13,7 @@
     },
     {
       "mode": "challenge",
-      "manifestSha256": "d8a75507260959330b98066276165d655e6c2a159284f716a5aa2c04752e7c76",
+      "manifestSha256": "cc46a95ebda465a27e5e19091d5e69a6e365d1a1667a8f1a1464bafa599a2f44",
       "stdout": "2\n",
       "exitStatus": 0,
       "parseOk": true,
@@ -21,7 +21,7 @@
     },
     {
       "mode": "validator",
-      "manifestSha256": "d8a75507260959330b98066276165d655e6c2a159284f716a5aa2c04752e7c76",
+      "manifestSha256": "cc46a95ebda465a27e5e19091d5e69a6e365d1a1667a8f1a1464bafa599a2f44",
       "stdout": "2\n",
       "exitStatus": 0,
       "parseOk": true,

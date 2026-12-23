@@ -185,13 +185,12 @@ jobs:
           cargo build --release --locked --target wasm32-unknown-unknown -p anvesana-wasm
           cp target/wasm32-unknown-unknown/release/anvesana_wasm.wasm ../harness/engine.wasm
 
-      # No package-lock.json is committed, so use npm install rather than npm ci.
-      # playwright is pinned to 1.66.1 in poc/harness/package.json.
+      # package-lock.json pins playwright 1.66.1 and its integrity hash.
       - name: Install harness dependencies and Playwright browsers
         working-directory: poc/harness
         run: |
           set -euo pipefail
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           # --with-deps installs Chromium/Firefox plus required OS libraries.
           npx playwright install --with-deps chromium firefox
 
@@ -220,6 +219,13 @@ jobs:
           node tests/pipeline-playwright.cjs "$GITHUB_WORKSPACE/ci-artifacts/pipeline-browser.json" \
             | tee "$GITHUB_WORKSPACE/ci-artifacts/pipeline-browser.log"
 
+      - name: Upload fresh browser pipeline evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-browser-evidence
+          path: ci-artifacts/pipeline-browser.json
+          if-no-files-found: error
+
       - name: Upload browser results and screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -233,6 +239,7 @@ jobs:
   pipeline:
     name: Docker-backed pipeline evidence suite
     runs-on: ubuntu-latest
+    needs: browser
     timeout-minutes: 30
     steps:
       - name: Check out repository
@@ -266,32 +273,47 @@ jobs:
           export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo"
           cargo build --release --locked -p anvesana-cli
 
+      - name: Download fresh browser pipeline evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: pipeline-browser-evidence
+          path: ci-artifacts
+
       - name: Run pipeline suite against oracle
         run: |
           set -euo pipefail
           mkdir -p ci-artifacts /tmp/opencode/evidence
           # pipeline_suite.py uses /tmp/opencode/pipe_data (creates ~300 MB of
           # inputs), deletes/recreates --work, and invokes `sudo -n docker`
-          # internally (available on GitHub-hosted runners). It exits 0 even
-          # when individual criteria fail; inspect the JSON summary.
+          # internally (available on GitHub-hosted runners). S-B10 reads the
+          # fresh Chromium/Firefox evidence produced by the browser job.
           python3 poc/engine/scripts/pipeline_suite.py \
             --cli poc/engine/target/release/anvesana-cli \
             --out ci-artifacts/pipeline-suite.json \
             --work /tmp/opencode/pipe_work \
+            --browser-evidence ci-artifacts/pipeline-browser.json \
             2>&1 | tee ci-artifacts/pipeline-suite.log
 
-      - name: Summarize pipeline suite results
+      - name: Assert pipeline suite acceptance results
         if: always()
         run: |
           set -euo pipefail
           if [ -f ci-artifacts/pipeline-suite.json ]; then
             python3 - <<'PY'
-          import json
+          import json, sys
           with open('ci-artifacts/pipeline-suite.json', encoding='utf-8') as f:
               report = json.load(f)
+          summary = report.get('summary', {})
           print('functionalPassCount', report.get('functionalPassCount'), '/', report.get('functionalTotal'))
-          print(json.dumps(report.get('summary', {}), indent=2, sort_keys=True))
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          expected = ['S-B1', 'S-B2', 'S-B3', 'S-B4', 'S-B5', 'S-B6', 'S-B7', 'S-B8', 'S-B9', 'S-B10']
+          if report.get('functionalPassCount') != 10 or report.get('functionalTotal') != 10 or not all(summary.get(k) is True for k in expected):
+              print('pipeline acceptance criteria failed', file=sys.stderr)
+              sys.exit(1)
           PY
+          else
+            echo "pipeline suite output missing" >&2
+            exit 1
           fi
 
       - name: Upload pipeline suite results

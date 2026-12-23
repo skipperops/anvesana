@@ -1,7 +1,7 @@
 {
   "schema": "anvesana.tb-node-smoke.v1",
-  "wasm": "/home/agent/workspace/anvesana/poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm",
-  "sha256": "dae5e8409de85eaa91fd480902a6cf6f007c36b26b09ecc7e4ec96aa63ede84d",
+  "wasm": "poc/engine/target/wasm32-wasip1/release/anvesana_wasm.wasm",
+  "sha256": "141fa05af8300305bba1cf01f290604a7752d1337306b3b5a3d39e242ce11840",
   "total": 19,
   "passed": 19,
   "results": [

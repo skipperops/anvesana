@@ -21,10 +21,14 @@ required evaluating TA (`wasm32-unknown-unknown`, zero host imports) and TB
   descriptors, and stdio. It is rejected and not shipped.
 - X-LINK cross-target rlib link fails (`E0461` target triple mismatch); same-target control
   succeeds (`docs/evidence/logs/xlink_*.log`). No multi-module bundle was adopted.
-- TA compiles to a single 1,691,142-byte WASM module with **zero imports**, deterministic
-  manifest `d8a75507…`, and reproducible SHA `7dfab9d4…` across two clean builds.
+- TA compiles to a single 1,726,472-byte WASM module with **zero imports**, deterministic
+  manifest `cc46a95e…`, and reproducible SHA `22141537…` across two clean builds.
+- Pipeline design D2 bounded streaming passes S-B1–S-B10 under the same zero-import TA
+  artifact (see ADR-013).
 - Browser harness passes Chromium 27/27 and Firefox 27/27 with xterm, CSP, snapshot,
-  reset, and 100 kill/respawn cycles (`browser-harness.json`).
+  reset, and 100 kill/respawn cycles (`browser-harness.json`); pipeline/cancellation
+  browser tests pass 8/8 in both browsers, including interrupt observed during exec
+  (`pipeline-browser.json`).
 - TB builds and runs 19/19 under Node WASI as a reactor, importing six
   `wasi_snapshot_preview1` functions; the browser WASI shim was not implemented.
 - A custom Rust shell interpreter (syntax, executor, expression evaluator, runtime,

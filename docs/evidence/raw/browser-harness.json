@@ -3,7 +3,7 @@
   "runs": [
     {
       "browser": "chromium",
-      "elapsed_ms": 2809,
+      "elapsed_ms": 3821,
       "result": {
         "schema": "anvesana.browser-harness.v1",
         "total": 27,
@@ -124,7 +124,7 @@
     },
     {
       "browser": "firefox",
-      "elapsed_ms": 7189,
+      "elapsed_ms": 7525,
       "result": {
         "schema": "anvesana.browser-harness.v1",
         "total": 27,

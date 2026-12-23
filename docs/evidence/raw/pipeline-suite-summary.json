@@ -1,97 +1,69 @@
 {
   "schema": "anvesana.pipeline-suite.v1",
-  "design": "D1 sequential buffering (baseline)",
+  "design": "D2 pull-based bounded streaming",
   "summary": {
-    "S-B1": false,
-    "S-B2": false,
-    "S-B3": false,
+    "S-B1": true,
+    "S-B2": true,
+    "S-B3": true,
+    "S-B4": true,
     "S-B5": true,
     "S-B6": true,
     "S-B7": true,
     "S-B8": true,
-    "S-B9": true
+    "S-B9": true,
+    "S-B10": true
   },
-  "functionalPassCount": 5,
-  "functionalTotal": 8,
+  "functionalPassCount": 10,
+  "functionalTotal": 10,
   "sections": {
     "S-B1": {
       "criterion": "output equals oracle; peak memory at 200 MB <= 1.1x peak at 10 MB",
-      "peakRssKb10mb": 114852,
-      "peakRssKb200mb": 2154564,
-      "memoryRatio": 18.759,
-      "pass": false,
-      "failureReason": "D1 buffers whole pipeline stages; peak RSS scales with input (ratio > 1.1)",
+      "peakRssKb10mb": 4768,
+      "peakRssKb200mb": 4956,
+      "memoryRatio": 1.039,
+      "pass": true,
+      "failureReason": null,
       "caseCount": 2,
       "matchedCount": 2,
       "failedCases": []
     },
     "S-B2": {
       "criterion": "bounded queue; bytes produced minus consumed <= queue capacity + one chunk at every sample",
-      "peakRssKb": 104236,
-      "queueCapacityDeclared": 0,
-      "countersAvailable": false,
-      "pass": false,
-      "failureReason": "D1 has no pipes/queues or producer-consumer sampling; stage 1 buffers all 10 MB before head runs (peak RSS proves unbounded buffering)",
+      "peakRssKb": 4536,
+      "queueCapacityDeclared": 65536,
+      "chunkBytes": 8192,
+      "countersAvailable": true,
+      "pipelineStats": {
+        "bytesAfterClose": 65536,
+        "bytesConsumed": 147456,
+        "bytesProduced": 147456,
+        "chunkBytes": 8192,
+        "design": "D2 pull-based bounded streaming",
+        "maxInFlightBytes": 8192,
+        "queueCapacityBytes": 65536,
+        "samples": 18,
+        "stages": 2
+      },
+      "samples": 18,
+      "bytesProduced": 147456,
+      "bytesConsumed": 147456,
+      "maxInFlightBytes": 8192,
+      "inFlightLimitBytes": 73728,
+      "inFlightWithinBound": true,
+      "pass": true,
+      "failureReason": null,
       "caseCount": 1,
       "matchedCount": 1,
       "failedCases": []
     },
     "S-B3": {
       "criterion": "terminates; producer writes <= capacity+chunk after consumer exits; statuses match bash with and without pipefail",
-      "pass": false,
-      "failureReason": "D1 runs producers to completion before consumers; no early-closure signal or SIGPIPE status; yes is finite in this engine",
+      "earlyCloseWithinBound": true,
+      "pass": true,
+      "failureReason": null,
       "caseCount": 8,
-      "matchedCount": 5,
-      "failedCases": [
-        {
-          "id": "sb3-yes-head-pipefail",
-          "cmd": "set -o pipefail; yes | head -n 1",
-          "stdout": "y\n",
-          "expected_stdout": "y\n",
-          "status": 0,
-          "expected_status": 141,
-          "stderr": "",
-          "expected_stderr": "",
-          "limitHit": false,
-          "elapsed_ms": 0.048,
-          "matched": false,
-          "stdout_ok": true,
-          "status_ok": false,
-          "stderr_ok": true
-        },
-        {
-          "id": "sb3-seq-head3-pipefail",
-          "cmd": "set -o pipefail; seq 1 100000000 | head -n 3",
-          "stdout": "1\n2\n3\n",
-          "expected_stdout": "1\n2\n3\n",
-          "status": 0,
-          "expected_status": 141,
-          "stderr": "",
-          "expected_stderr": "",
-          "limitHit": false,
-          "elapsed_ms": 304.896,
-          "matched": false,
-          "stdout_ok": true,
-          "status_ok": false,
-          "stderr_ok": true
-        },
-        {
-          "id": "sb3-yes-grep-m1-pipefail",
-          "cmd": "set -o pipefail; yes | grep -m1 y",
-          "stdout": "y\n",
-          "expected_stdout": "y\n",
-          "status": 0,
-          "expected_status": 141,
-          "stderr": "",
-          "expected_stderr": "",
-          "limitHit": false,
-          "elapsed_ms": 0.04,
-          "matched": false,
-          "stdout_ok": true,
-          "status_ok": false,
-          "stderr_ok": true
-        }
-      ]
+      "matchedCount": 8,
+      "failedCases": []
     },
     "S-B5": {
       "criterion": "descriptor semantics identical to bash on 30 cases; no stderr bytes in stdout unless redirected",
@@ -106,33 +78,15 @@
       "criterion": "output equals oracle for 1/10/50 MB files and streams; buffering commands finish or stop with a clean documented limit error, never crash",
       "largeInputsMatched": true,
       "cleanLimitCase": {
-        "limitHit": true,
+        "limitHit": false,
         "status": 0,
-        "matchedOracle": false
+        "matchedOracle": true
       },
       "pass": true,
       "failureReason": null,
       "caseCount": 8,
-      "matchedCount": 7,
-      "failedCases": [
-        {
-          "id": "sb6-default-limit-clean",
-          "cmd": "cat big.txt | wc -c",
-          "stdout": "0\n",
-          "expected_stdout": "10485733\n",
-          "status": 0,
-          "expected_status": 0,
-          "stderr": "pipeline stream limit exceeded\n",
-          "expected_stderr": "",
-          "limitHit": true,
-          "elapsed_ms": 38.168,
-          "matched": false,
-          "stdout_ok": false,
-          "status_ok": true,
-          "stderr_ok": true,
-          "peakRssKb": 47740
-        }
-      ]
+      "matchedCount": 8,
+      "failedCases": []
     },
     "S-B7": {
       "criterion": "1,000 random pipelines of 2-6 stages from Required utilities; zero deadlocks; output equals oracle where deterministic",
@@ -165,7 +119,7 @@
       "criterion": "interrupt during yes|sort, yes|cat|cat, awk BEGIN loop, while true shell loop ends cooperatively or by Worker kill; clean session usable; latency recorded",
       "cooperativeCases": [
         {
-          "cancelLatencyMs": 10.18,
+          "cancelLatencyMs": 10.16,
           "cooperativeCancelled": true,
           "exitStatus": 124,
           "limitHit": true,
@@ -174,7 +128,7 @@
           "sessionUsableAfter": true
         },
         {
-          "cancelLatencyMs": 10.18,
+          "cancelLatencyMs": 10.15,
           "cooperativeCancelled": true,
           "exitStatus": 124,
           "limitHit": true,
@@ -183,19 +137,19 @@
           "sessionUsableAfter": true
         },
         {
-          "cancelLatencyMs": 0.2,
-          "cooperativeCancelled": false,
-          "exitStatus": 0,
-          "limitHit": false,
+          "cancelLatencyMs": 26.46,
+          "cooperativeCancelled": true,
+          "exitStatus": 124,
+          "limitHit": true,
           "name": "yes_sort",
           "script": "yes | sort",
           "sessionUsableAfter": true
         },
         {
-          "cancelLatencyMs": 0.12,
-          "cooperativeCancelled": false,
-          "exitStatus": 0,
-          "limitHit": false,
+          "cancelLatencyMs": 23.31,
+          "cooperativeCancelled": true,
+          "exitStatus": 124,
+          "limitHit": true,
           "name": "yes_cat_cat",
           "script": "yes | cat | cat",
           "sessionUsableAfter": true
@@ -203,21 +157,43 @@
       ],
       "workerKillBackstop": {
         "evidence": "poc/harness/tests/pipeline-playwright.cjs (S-B4 kill during active command, snapshot restore) and browser-harness X9 100 kill/respawn cycles",
-        "ci_coverage_note": "Worker kill is tested in Chromium and Firefox browser evidence; the pipeline suite's native yes|sort and yes|cat|cat cases finish because this engine's yes is finite and utility loops do not poll cancellation."
+        "ci_coverage_note": "Worker kill is tested in Chromium and Firefox browser evidence; native cancellation cases cover all four producers cooperatively."
       },
-      "pass": false,
-      "failureReason": "not every producer case ended by cooperative cancel; yes is finite in this engine and utility loops need the Worker kill backstop",
-      "knownGaps": [
-        "yes is finite in engine and yes|sort completes before cancellation",
-        "utility loops (sort) do not poll the cancel token; hard Worker kill is required"
-      ]
+      "pass": true,
+      "failureReason": null
     },
     "S-B10": {
       "criterion": "Worker processes interrupt message during long pipeline; interrupt observed at next yield; latency distribution recorded",
-      "status": "measured in browser-pipeline.cjs",
-      "pass": false,
-      "failureReason": "Web Worker exec is synchronous; the main-thread interrupt message is queued until the command returns. Cooperative cancel works only for shell loops and AWK; Worker terminate is the hard backstop.",
-      "note": "See browser-pipeline.cjs measurements: observedDuringExec=false, interruptLatencyAfterDispatchMs=0 after exec completion, main thread stays responsive, session usable after reset."
+      "status": "measured in pipeline-playwright.cjs (Chromium + Firefox)",
+      "browserEvidence": "docs/evidence/raw/pipeline-browser.json",
+      "runs": [
+        {
+          "browser": "chromium",
+          "observedDuringExec": true,
+          "execLimitHit": true,
+          "execStatus": 124,
+          "execInterrupted": true,
+          "interruptLatencyAfterDispatchMs": 0.6000000000931323,
+          "execDurationMs": 55.8000000002794,
+          "sessionUsableAfterInterrupt": true,
+          "mainThreadTimerTickDuringExecMs": 0.20000000018626451,
+          "allChecksPassed": true
+        },
+        {
+          "browser": "firefox",
+          "observedDuringExec": true,
+          "execLimitHit": true,
+          "execStatus": 124,
+          "execInterrupted": true,
+          "interruptLatencyAfterDispatchMs": 1,
+          "execDurationMs": 116,
+          "sessionUsableAfterInterrupt": true,
+          "mainThreadTimerTickDuringExecMs": 0,
+          "allChecksPassed": true
+        }
+      ],
+      "pass": true,
+      "failureReason": null
     }
   }
 }

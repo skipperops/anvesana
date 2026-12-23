@@ -6,17 +6,17 @@
       "browser": "chromium",
       "boot": {
         "n": 30,
-        "median_ms": 29.800000000745058,
-        "p95_ms": 50.79999999888241,
-        "min_ms": 21.59999999962747,
-        "max_ms": 55.30000000074506
+        "median_ms": 32.8000000002794,
+        "p95_ms": 50.60000000009313,
+        "min_ms": 30.200000000186265,
+        "max_ms": 53.60000000009313
       },
       "readyAfterInit": {
         "n": 30,
-        "median_ms": 30.09999999962747,
-        "p95_ms": 53.79999999888241,
-        "min_ms": 21.90000000037253,
-        "max_ms": 57.19999999925494
+        "median_ms": 33.40000000037253,
+        "p95_ms": 51,
+        "min_ms": 30.700000000186265,
+        "max_ms": 57.5
       },
       "allInitOk": true
     },
@@ -24,17 +24,17 @@
       "browser": "firefox",
       "boot": {
         "n": 30,
-        "median_ms": 51,
-        "p95_ms": 89,
-        "min_ms": 44,
-        "max_ms": 202
+        "median_ms": 65,
+        "p95_ms": 136,
+        "min_ms": 62,
+        "max_ms": 217
       },
       "readyAfterInit": {
         "n": 30,
-        "median_ms": 51,
-        "p95_ms": 89,
-        "min_ms": 45,
-        "max_ms": 203
+        "median_ms": 65,
+        "p95_ms": 137,
+        "min_ms": 62,
+        "max_ms": 218
       },
       "allInitOk": true
     }
