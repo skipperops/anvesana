@@ -5,6 +5,13 @@
 **/node_modules/
 poc/harness/tests/*.png
 poc/harness/tests/*-result.json
+app/tests/*-result.json
+
+# App generated public assets (copied from the validated PoC harness)
+app/public/engine/
+app/public/vendor/xterm/
+app/dist/
+app/.astro/
 
 # Local temporary artifacts
 *.log.tmp

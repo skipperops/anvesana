@@ -1,0 +1,105 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { challenges, type Challenge } from '../../content/challenges';
+
+export function getStaticPaths() {
+  return challenges.map((challenge) => ({
+    params: { id: challenge.id },
+    props: { challenge },
+  }));
+}
+
+interface Props {
+  challenge: Challenge;
+}
+
+const { challenge } = Astro.props;
+const visibleFiles = Object.entries(challenge.fixtures.visible);
+---
+
+<BaseLayout title={challenge.title} description={challenge.summary}>
+  <Fragment slot="head">
+    <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
+    <script is:inline src="/vendor/xterm/xterm.js"></script>
+  </Fragment>
+
+  <div id="challenge-root" data-challenge-id={challenge.id} data-engine-state="booting">
+    <div class="breadcrumb">
+      <a href="/challenges/">Challenges</a> / {challenge.title}
+    </div>
+
+    <div class="toolbar">
+      <div>
+        <div class="meta-row" style="margin-bottom: 8px;">
+          <span class="badge accent">{challenge.track}</span>
+          <span class="badge">{challenge.difficulty}</span>
+          <span class="badge" id="challenge-progress">Not started</span>
+        </div>
+        <h1 style="font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: 4px;">{challenge.title}</h1>
+        <p class="muted" style="margin-bottom: 0;">{challenge.summary}</p>
+      </div>
+    </div>
+
+    <div class="two-column" style="margin-top: 20px;">
+      <section class="panel stack" aria-label="Challenge lab">
+        <div class="toolbar" style="margin-bottom: 0;">
+          <span class="status-line" id="engine-status" role="status">Booting engine…</span>
+          <div class="toolbar-group">
+            <button type="button" id="reset-session">Reset session</button>
+            <button type="button" id="stop-command" class="danger">Stop</button>
+          </div>
+        </div>
+        <div id="challenge-terminal" class="terminal-host" aria-label="Challenge terminal"></div>
+        <form id="challenge-form" class="command-form">
+          <input
+            id="challenge-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Enter your command…"
+            aria-label="Command"
+          />
+          <button type="submit" id="run-command" class="primary">Run</button>
+          <button type="button" id="check-command">Check answer</button>
+        </form>
+        <div id="validation-result" class="notice" hidden role="status" aria-live="polite"></div>
+      </section>
+
+      <aside class="stack">
+        <section class="panel">
+          <h2 style="font-size: 1.1rem;">Task</h2>
+          <p>{challenge.description}</p>
+          <h3>Objectives</h3>
+          <ul class="objectives">
+            {challenge.objectives.map((objective) => <li>{objective}</li>)}
+          </ul>
+        </section>
+
+        <section class="panel">
+          <h2 style="font-size: 1.1rem;">Files in <code>/work</code></h2>
+          <div class="stack">
+            {visibleFiles.map(([name, content]) => (
+              <details class="fixture-file" open={visibleFiles.length === 1}>
+                <summary>{name}</summary>
+                <pre>{content}</pre>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section class="panel">
+          <details class="hints">
+            <summary><strong>Hints</strong> (open one at a time)</summary>
+            <ul>
+              {challenge.hints.map((hint) => <li set:html={hint.replace(/`([^`]+)`/g, '<code>$1</code>')} />)}
+            </ul>
+          </details>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    import '../../scripts/challenge-lab';
+  </script>
+</BaseLayout>

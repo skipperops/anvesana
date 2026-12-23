@@ -1,0 +1,255 @@
+{
+  "description": "The file users.txt contains records in username:uid:home format. Print only the username from each record, preserving input order.",
+  "difficulty": "Beginner",
+  "fixtures": {
+    "hidden": {
+      "users.txt": "erin:2001:/home/erin\nfrank:2002:/home/frank\ngrace:2003:/home/grace\nheidi:2004:/home/heidi\n"
+    },
+    "visible": {
+      "users.txt": "alice:1001:/home/alice\nbob:1002:/home/bob\ncarol:1003:/home/carol\ndave:1004:/home/dave\n"
+    }
+  },
+  "hints": [
+    "Each record is split into fields by `:`.",
+    "`cut -d` sets the delimiter and `-f` selects a field.",
+    "The username is field 1."
+  ],
+  "id": "extract-users",
+  "normalization": {
+    "line_order": "preserve",
+    "numeric_tolerance": 0
+  },
+  "objectives": [
+    "Choose a delimiter for colon-separated text",
+    "Select a single field with cut or a pipeline",
+    "Preserve the original line order"
+  ],
+  "order": 2,
+  "reference_solutions": [
+    {
+      "command": "cut -d: -f1 users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-cut"
+    },
+    {
+      "command": "sed 's/:.*//' users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-sed"
+    },
+    {
+      "command": "awk -F: '{ print $1 }' users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk"
+    },
+    {
+      "command": "grep -o '^[^:]*' users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-grep"
+    }
+  ],
+  "summary": "Print the username field from each colon-separated line in users.txt.",
+  "title": "Extract usernames",
+  "track": "Text Processing",
+  "valid_alternatives": [
+    {
+      "command": "cut -d: -f1 < users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-cut-stdin"
+    },
+    {
+      "command": "awk -F: '{ print $1 }' < users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-stdin"
+    },
+    {
+      "command": "sed -n 's/^\\([^:]*\\):.*/\\1/p' users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-sed-n"
+    },
+    {
+      "command": "awk -F: '{ sub(/:.*/, \"\"); print }' users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-sub"
+    },
+    {
+      "command": "sed 's/\\([^:]*\\):.*/\\1/' users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-sed-basic"
+    },
+    {
+      "command": "sed -E 's/:.*//' users.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "erin\nfrank\ngrace\nheidi\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "alice\nbob\ncarol\ndave\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-cut-sed-ere"
+    }
+  ]
+}

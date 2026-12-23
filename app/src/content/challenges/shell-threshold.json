@@ -1,0 +1,255 @@
+{
+  "description": "The file numbers.txt contains one integer per line. Print every value strictly greater than 10 in the form N:<value>. Lines that are 10 or lower must be omitted.",
+  "difficulty": "Intermediate",
+  "fixtures": {
+    "hidden": {
+      "numbers.txt": "1\n11\n15\n9\n25\n"
+    },
+    "visible": {
+      "numbers.txt": "5\n12\n8\n20\n3\n"
+    }
+  },
+  "hints": [
+    "Use `while IFS= read -r n; do ... done < numbers.txt`.",
+    "`[ \"$n\" -gt 10 ]` performs a numeric greater-than test.",
+    "Use `echo \"N:$n\"` only inside the true branch."
+  ],
+  "id": "shell-threshold",
+  "normalization": {
+    "line_order": "preserve",
+    "numeric_tolerance": 0
+  },
+  "objectives": [
+    "Read a file line by line in the shell",
+    "Compare integers with a numeric test",
+    "Retain the original line order and value"
+  ],
+  "order": 5,
+  "reference_solutions": [
+    {
+      "command": "while IFS= read -r n; do if [ \"$n\" -gt 10 ]; then echo \"N:$n\"; fi; done < numbers.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-while-if"
+    },
+    {
+      "command": "while read -r n; do [ \"$n\" -gt 10 ] && printf 'N:%s\\n' \"$n\" || true; done < numbers.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-while-test"
+    },
+    {
+      "command": "for n in $(cat numbers.txt); do if test \"$n\" -gt 10; then printf 'N:%s\\n' \"$n\"; fi; done",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-for"
+    },
+    {
+      "command": "while read n; do case \"$n\" in ''|*[!0-9]*) continue;; esac; if [ \"$n\" -gt 10 ]; then printf 'N:%s\\n' \"$n\"; fi; done < numbers.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-case-guard"
+    }
+  ],
+  "summary": "Print numbers greater than 10, each prefixed with N:, using shell control flow.",
+  "title": "Prefix numbers above ten",
+  "track": "Shell Workflows",
+  "valid_alternatives": [
+    {
+      "command": "while IFS= read -r line || [ -n \"$line\" ]; do test \"$line\" -gt 10 && printf 'N:%s\\n' \"$line\" || true; done < numbers.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-read-test"
+    },
+    {
+      "command": "while IFS= read -r n; do if [ \"$n\" -le 10 ]; then continue; fi; echo \"N:$n\"; done < numbers.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-continue"
+    },
+    {
+      "command": "for n in $(cat numbers.txt); do [ \"$n\" -gt 10 ] && echo \"N:$n\" || true; done",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-for-echo"
+    },
+    {
+      "command": "while read -r n; do if test \"$n\" -gt 10; then printf 'N:%s\\n' \"$n\"; fi; done < numbers.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-read-printf"
+    },
+    {
+      "command": "cat numbers.txt | while read -r n; do if [ \"$n\" -gt 10 ]; then printf 'N:%s\\n' \"$n\"; fi; done",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-pipe"
+    },
+    {
+      "command": "while IFS= read -r n; do [ \"$n\" -gt 10 ] || continue; printf 'N:%s\\n' \"$n\"; done < numbers.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:11\nN:15\nN:25\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "N:12\nN:20\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-or-continue"
+    }
+  ]
+}

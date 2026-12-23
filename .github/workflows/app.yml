@@ -1,0 +1,65 @@
+name: App MVP foundation
+
+on:
+  push:
+    branches: [mvp/foundation, poc/phase2, main]
+    paths:
+      - 'app/**'
+      - 'poc/harness/engine.wasm'
+      - 'poc/harness/engine.js'
+      - 'poc/harness/worker.js'
+      - 'poc/harness/vendor/xterm/**'
+      - 'docs/evidence/raw/artifact-manifest-ta.json'
+      - '.github/workflows/app.yml'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'poc/harness/engine.wasm'
+      - 'poc/harness/engine.js'
+      - 'poc/harness/worker.js'
+      - 'poc/harness/vendor/xterm/**'
+      - 'docs/evidence/raw/artifact-manifest-ta.json'
+      - '.github/workflows/app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Build and test Astro MVP foundation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox
+
+      - name: Sync validated engine assets and run unit tests
+        run: npm run test:unit
+
+      - name: Build static application
+        run: npm run build
+
+      - name: Run Chromium and Firefox end-to-end tests
+        run: npm run test:browser
+
+      - name: Upload app test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-test-results
+          path: app/tests/mvp-result.json
+          if-no-files-found: warn

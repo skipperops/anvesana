@@ -1,0 +1,30 @@
+{
+  "name": "anvesana-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "sync:assets": "node scripts/sync-assets.mjs",
+    "predev": "npm run sync:assets",
+    "dev": "astro dev",
+    "prebuild": "npm run sync:assets",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test:assets": "node tests/assets.test.mjs",
+    "test:content": "node tests/content-engine.test.mjs",
+    "test:persistence": "node tests/persistence-node.test.mjs",
+    "pretest:unit": "npm run sync:assets",
+    "test:unit": "npm run test:assets && npm run test:content && npm run test:persistence",
+    "test:browser": "node tests/mvp-playwright.cjs",
+    "test": "npm run test:unit && npm run build && npm run test:browser"
+  },
+  "dependencies": {
+    "astro": "7.5.3"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

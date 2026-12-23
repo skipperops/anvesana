@@ -1,0 +1,119 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { challenges, challengePath, tracks } from '../content/challenges';
+
+const featured = challenges.slice(0, 3);
+const trackDescriptions: Record<string, string> = {
+  'Log Analysis': 'Search, filter, and summarize application logs with confidence.',
+  'Text Processing': 'Slice fields, aggregate records, and build small text pipelines.',
+  'Shell Workflows': 'Combine control flow, testing, and redirection in practical scripts.',
+};
+---
+
+<BaseLayout title="Learn Linux CLI in your browser">
+  <section class="hero">
+    <p class="eyebrow">Browser-native Linux CLI lab</p>
+    <h1>Practice real command-line workflows safely in your browser.</h1>
+    <p class="lede">
+      Anvesana runs a Rust WebAssembly engine locally in your browser. Guided challenges validate
+      your commands against visible and hidden inputs, and the Full Terminal keeps a persistent
+      workspace without a remote server or account.
+    </p>
+    <div class="button-row">
+      <a class="btn btn-primary" href="/challenges/">Browse challenges</a>
+      <a class="btn" href="/terminal/">Open Full Terminal</a>
+    </div>
+  </section>
+
+  <section aria-labelledby="progress-heading" class="panel">
+    <div class="toolbar">
+      <div>
+        <h2 id="progress-heading" style="margin-bottom: 4px;">Your local progress</h2>
+        <p class="muted small" style="margin-bottom: 0;">
+          Saved only in this browser's Local Storage. No account is required.
+        </p>
+      </div>
+      <span class="badge accent" data-progress-summary>0 / {challenges.length} completed</span>
+    </div>
+    <div class="progress-bar" aria-hidden="true"><span data-progress-bar></span></div>
+  </section>
+
+  <section class="section-block" aria-labelledby="featured-heading">
+    <div class="toolbar">
+      <h2 id="featured-heading" style="margin-bottom: 0;">Start with a guided challenge</h2>
+      <a href="/challenges/">View all challenges →</a>
+    </div>
+    <div class="card-grid">
+      {featured.map((challenge) => (
+        <article class="card challenge-card">
+          <div class="meta-row">
+            <span class="badge accent">{challenge.track}</span>
+            <span class="badge">{challenge.difficulty}</span>
+          </div>
+          <h3><a href={challengePath(challenge)}>{challenge.title}</a></h3>
+          <p class="summary">{challenge.summary}</p>
+          <div class="footer">
+            <a href={challengePath(challenge)}>Open challenge →</a>
+            <span class="badge" data-challenge-progress={challenge.id}>Not started</span>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section-block" aria-labelledby="tracks-heading">
+    <h2 id="tracks-heading">Learning tracks</h2>
+    <div class="card-grid">
+      {tracks.map((track) => (
+        <article class="card">
+          <h3>{track}</h3>
+          <p>{trackDescriptions[track] ?? 'Practice practical Linux command-line workflows.'}</p>
+          <span class="badge">{challenges.filter((c) => c.track === track).length} challenges</span>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section-block two-column" aria-labelledby="how-heading">
+    <div class="panel">
+      <h2 id="how-heading">How the labs work</h2>
+      <ul class="clean">
+        <li><strong>Shared engine.</strong> Guided challenges and the Full Terminal use the same shared WebAssembly artifact; sessions differ only in configuration.</li>
+        <li><strong>Isolation by construction.</strong> The engine imports no host filesystem, process, or network APIs. Every command runs against an in-memory VFS.</li>
+        <li><strong>Flexible validation.</strong> Answers are checked by result on both visible and hidden fixtures, so valid alternatives are accepted.</li>
+        <li><strong>Local-first persistence.</strong> Challenge progress stays in Local Storage; the Full Terminal workspace stays in IndexedDB on this device.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Designed for honest practice</h2>
+      <p class="muted">
+        Interactive terminals work best on desktop, while lessons and challenge descriptions remain
+        readable on mobile. There is no remote execution server and no telemetry.
+      </p>
+      <div class="button-row" style="margin-top: 16px;">
+        <a class="btn" href="/challenges/">Try a challenge</a>
+        <a class="btn" href="/terminal/">Experiment freely</a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { challenges } from '../content/challenges';
+    import { loadProgress } from '../lib/persistence';
+
+    const progress = loadProgress(localStorage);
+    let completed = 0;
+    for (const challenge of challenges) {
+      const done = progress.challenges[challenge.id]?.passed === true;
+      if (done) completed += 1;
+      document.querySelectorAll<HTMLElement>(`[data-challenge-progress="${challenge.id}"]`).forEach((el) => {
+        el.textContent = done ? 'Completed' : 'Not started';
+        el.classList.toggle('success', done);
+      });
+    }
+    const summary = document.querySelector<HTMLElement>('[data-progress-summary]');
+    if (summary) summary.textContent = `${completed} / ${challenges.length} completed`;
+    const bar = document.querySelector<HTMLElement>('[data-progress-bar]');
+    if (bar) bar.style.width = `${challenges.length ? (completed / challenges.length) * 100 : 0}%`;
+  </script>
+</BaseLayout>

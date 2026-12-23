@@ -1,0 +1,255 @@
+{
+  "description": "The file sales.txt has space-separated rows where the third field is a numeric amount. Sum every value in that column and print the total.",
+  "difficulty": "Beginner",
+  "fixtures": {
+    "hidden": {
+      "sales.txt": "a 1 5\nb 2 8\nc 3 12\nd 4 20\n"
+    },
+    "visible": {
+      "sales.txt": "widget 2 10\ngadget 3 15\ndoohickey 1 7\n"
+    }
+  },
+  "hints": [
+    "An `awk` program runs an action for each line and can use an `END` block for the total.",
+    "The third whitespace-separated field is `$3`.",
+    "Initialize a variable implicitly to 0, add `$3`, and print it in `END`."
+  ],
+  "id": "sum-column",
+  "normalization": {
+    "line_order": "preserve",
+    "numeric_tolerance": 0
+  },
+  "objectives": [
+    "Read fields from each input record",
+    "Accumulate a numeric total",
+    "Print the final result once after all records are processed"
+  ],
+  "order": 3,
+  "reference_solutions": [
+    {
+      "command": "awk '{ sum += $3 } END { print sum }' sales.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk-sum"
+    },
+    {
+      "command": "awk '{ total = total + $3 } END { printf \"%d\\n\", total }' sales.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk-total"
+    },
+    {
+      "command": "awk -v s=0 '{ s += $3 } END { print s }' sales.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk-v"
+    },
+    {
+      "command": "awk '{ s += $NF } END { print s }' sales.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk-last"
+    }
+  ],
+  "summary": "Calculate the total of the third numeric column in sales.txt.",
+  "title": "Sum the third column",
+  "track": "Text Processing",
+  "valid_alternatives": [
+    {
+      "command": "awk -F' ' '{ s += $3 } END { print s }' sales.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-fs"
+    },
+    {
+      "command": "awk 'BEGIN { s=0 } { s += $3 } END { print s }' < sales.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-stdin"
+    },
+    {
+      "command": "cut -d' ' -f3 sales.txt | awk '{ s += $1 } END { print s }'",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-cut-awk"
+    },
+    {
+      "command": "sed 's/.* //' sales.txt | awk '{ s += $1 } END { print s }'",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-sed-awk"
+    },
+    {
+      "command": "awk '{ a[NR] = $3 } END { s=0; for (i=1; i<=NR; i++) s += a[i]; print s }' sales.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-array"
+    },
+    {
+      "command": "awk '{ s += $3 } END { printf \"%d\\n\", s }' sales.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "45\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "32\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-printf"
+    }
+  ]
+}

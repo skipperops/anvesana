@@ -1,0 +1,57 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'Anvesana is an interactive, browser-native Linux CLI learning lab. Practice real commands safely in your browser.',
+} = Astro.props;
+const pathname = Astro.url.pathname;
+const challengesActive = pathname.startsWith('/challenges');
+const terminalActive = pathname.startsWith('/terminal');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0d1117" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} — Anvesana</title>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="Anvesana home">
+          <span class="brand-mark" aria-hidden="true">$</span>
+          <span>Anvesana</span>
+        </a>
+        <nav aria-label="Primary">
+          <a href="/challenges/" aria-current={challengesActive ? 'page' : undefined}>Challenges</a>
+          <a href="/terminal/" aria-current={terminalActive ? 'page' : undefined}>Full Terminal</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="container">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Anonymous · local-first · no remote command execution</span>
+        <span>Engine and workspace stay in your browser.</span>
+      </div>
+    </footer>
+  </body>
+</html>

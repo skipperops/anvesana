@@ -1,0 +1,255 @@
+{
+  "description": "You are investigating a service incident. The file app.log contains mixed log levels. Determine how many lines contain the exact uppercase token ERROR.",
+  "difficulty": "Beginner",
+  "fixtures": {
+    "hidden": {
+      "app.log": "INFO start\nERROR net down\nINFO retry\nERROR disk full\nERROR timeout\nWARN slow\nERROR auth failed\n"
+    },
+    "visible": {
+      "app.log": "INFO boot\nERROR disk full\nWARN retry\nERROR timeout\nINFO ready\nERROR auth failed\n"
+    }
+  },
+  "hints": [
+    "`grep` can match a pattern and count matching lines with one option.",
+    "The token is case-sensitive: `ERROR`, not `error` or `WARN`.",
+    "Try `grep -c ERROR app.log`."
+  ],
+  "id": "count-errors",
+  "normalization": {
+    "line_order": "preserve",
+    "numeric_tolerance": 0
+  },
+  "objectives": [
+    "Filter lines with a matching pattern",
+    "Count matches without printing every line",
+    "Keep the output limited to a single number"
+  ],
+  "order": 1,
+  "reference_solutions": [
+    {
+      "command": "grep -c ERROR app.log",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-grep-c"
+    },
+    {
+      "command": "awk '/ERROR/ { n++ } END { print n+0 }' app.log",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk-count"
+    },
+    {
+      "command": "sed -n '/ERROR/p' app.log | grep -c .",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-sed-grep"
+    },
+    {
+      "command": "awk '$0 ~ /ERROR/ { n++ } END { printf \"%d\\n\", n }' app.log",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk-printf"
+    }
+  ],
+  "summary": "Count the lines in a log file that contain the exact token ERROR.",
+  "title": "Count ERROR lines",
+  "track": "Log Analysis",
+  "valid_alternatives": [
+    {
+      "command": "grep -E -c 'ERROR' app.log",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-grep-ec"
+    },
+    {
+      "command": "awk '$0 ~ /ERROR/ { count += 1 } END { print count + 0 }' app.log",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-var"
+    },
+    {
+      "command": "grep -c ERROR < app.log",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-grep-stdin"
+    },
+    {
+      "command": "awk 'BEGIN{n=0} /ERROR/{n++} END{printf \"%d\\n\", n}' app.log",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-begin"
+    },
+    {
+      "command": "sed -n '/ERROR/p' app.log | awk 'END { print NR + 0 }'",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-sed-awk"
+    },
+    {
+      "command": "grep -o ERROR app.log | awk 'END { print NR }'",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "4\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "3\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-grep-o-awk"
+    }
+  ]
+}

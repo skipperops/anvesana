@@ -1,0 +1,255 @@
+{
+  "description": "The file data.txt contains department:amount records. Print one line per department with its total as department total. Any line order is accepted.",
+  "difficulty": "Intermediate",
+  "fixtures": {
+    "hidden": {
+      "data.txt": "ops:4\neng:9\nops:6\neng:3\n"
+    },
+    "visible": {
+      "data.txt": "eng:10\nops:5\neng:20\nops:7\n"
+    }
+  },
+  "hints": [
+    "Set FS to `:` with `awk -F:` so `$1` is the department and `$2` is the amount.",
+    "Use an associative array such as `totals[$1] += $2`.",
+    "Iterate over the keys in `END` and print the department and total; order does not matter."
+  ],
+  "id": "department-report",
+  "normalization": {
+    "line_order": "sorted",
+    "numeric_tolerance": 0
+  },
+  "objectives": [
+    "Split records on a custom delimiter",
+    "Aggregate values by a key in an associative array",
+    "Emit one summary line per department"
+  ],
+  "order": 4,
+  "reference_solutions": [
+    {
+      "command": "awk -F: '{ totals[$1] += $2; if (!($1 in seen)) { seen[$1]=1; order[++n]=$1 } } END { for (i=1; i<=n; i++) print order[i], totals[order[i]] }' data.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "ops 10\neng 12\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk-order"
+    },
+    {
+      "command": "sort -t: -k1,1 data.txt | awk -F: '{ if ($1 != prev) { if (NR > 1) print prev, total; prev=$1; total=0 } total += $2 } END { print prev, total }'",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 12\nops 10\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-sort-awk"
+    },
+    {
+      "command": "awk -F: '!seen[$1]++ { order[++n]=$1 } { totals[$1]+=$2 } END { for (i=1;i<=n;i++) print order[i], totals[order[i]] }' data.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "ops 10\neng 12\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk-first-seen"
+    },
+    {
+      "command": "awk -F: '{ totals[$1] += $2 } END { for (k in totals) print k, totals[k] }' data.txt | sort",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 12\nops 10\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "ref-awk-sort-pipe"
+    }
+  ],
+  "summary": "Aggregate colon-separated department amounts into one line per department.",
+  "title": "Department totals report",
+  "track": "Text Processing",
+  "valid_alternatives": [
+    {
+      "command": "awk -F: '{ if (!($1 in sum)) { order[++n]=$1; sum[$1]=0 } sum[$1]+=$2 } END { for (i=1;i<=n;i++) printf \"%s %d\\n\", order[i], sum[order[i]] }' data.txt",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "ops 10\neng 12\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-sum-init"
+    },
+    {
+      "command": "sed 's/:/ /' data.txt | awk '{ sum[$1]+=$2; if (!seen[$1]++) order[++n]=$1 } END { for (i=1;i<=n;i++) print order[i], sum[order[i]] }'",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "ops 10\neng 12\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-sed-awk"
+    },
+    {
+      "command": "awk -F: '{ sum[$1]+=$2 } END { for (k in sum) print k, sum[k] }' data.txt | sort -k1,1",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 12\nops 10\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-sort-key"
+    },
+    {
+      "command": "awk -F: '{ sum[$1]+=$2 } END { for (k in sum) printf \"%s %d\\n\", k, sum[k] }' data.txt | sort",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 12\nops 10\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-awk-sort-printf"
+    },
+    {
+      "command": "sort -t: -k1,1 data.txt | awk -F: '{ if (NR>1 && $1!=p) print p, s; if ($1!=p) {p=$1; s=0} s+=$2} END{print p, s}'",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 12\nops 10\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-sort-awk-state"
+    },
+    {
+      "command": "cut -d: -f1 data.txt | sort -u | while read d; do awk -F: -v d=\"$d\" '$1==d { s+=$2 } END { print d, s }' data.txt; done",
+      "expected": {
+        "hidden": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 12\nops 10\n",
+          "timed_out": false,
+          "truncated": false
+        },
+        "visible": {
+          "exit_status": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "eng 30\nops 12\n",
+          "timed_out": false,
+          "truncated": false
+        }
+      },
+      "id": "va-shell-loop"
+    }
+  ]
+}

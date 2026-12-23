@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Full Terminal" description="A persistent browser-local Linux terminal powered by the shared Anvesana WebAssembly engine.">
+  <Fragment slot="head">
+    <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
+    <script is:inline src="/vendor/xterm/xterm.js"></script>
+  </Fragment>
+
+  <div id="terminal-root" data-engine-state="booting">
+    <p class="eyebrow">Full Terminal</p>
+    <h1 style="margin-bottom: 8px;">Experiment in a persistent local workspace</h1>
+    <p class="lede">
+      Commands run in the same isolated WebAssembly engine as the guided challenges. Your files are
+      stored in this browser's IndexedDB and survive reloads; nothing is sent to a server.
+    </p>
+
+    <div id="terminal-notice" class="notice warning" hidden role="status"></div>
+
+    <div class="two-column" style="margin-top: 20px;">
+      <section class="panel stack" aria-label="Full terminal">
+        <div class="toolbar" style="margin-bottom: 0;">
+          <span class="status-line" id="terminal-status" role="status">Booting engine and workspace…</span>
+          <div class="toolbar-group">
+            <button type="button" id="reset-workspace">Reset workspace</button>
+            <button type="button" id="terminal-stop" class="danger">Stop</button>
+          </div>
+        </div>
+        <div id="terminal-host" class="terminal-host" aria-label="Full terminal"></div>
+        <form id="terminal-form" class="command-form">
+          <input
+            id="terminal-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Type a command, e.g. ls or echo hi > notes.txt"
+            aria-label="Command"
+          />
+          <button type="submit" id="terminal-run" class="primary">Run</button>
+        </form>
+      </section>
+
+      <aside class="stack">
+        <section class="panel">
+          <h2 style="font-size: 1.1rem;">Workspace tips</h2>
+          <ul class="objectives">
+            <li>Files start in <code>/work</code>.</li>
+            <li>Use <code>ls</code>, <code>cat</code>, pipes, and redirection.</li>
+            <li>Changes are saved to IndexedDB after each command.</li>
+            <li>Use <kbd>↑</kbd>/<kbd>↓</kbd> for command history.</li>
+            <li>Use <strong>Stop</strong> to interrupt a long-running command.</li>
+          </ul>
+        </section>
+        <section class="panel">
+          <h2 style="font-size: 1.1rem;">Two-tab safety</h2>
+          <p class="muted small" style="margin-bottom: 0;">
+            Only one tab owns the workspace writer lock. A second tab opens read-only until the
+            writer tab closes, protecting your files from concurrent edits.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    import '../scripts/terminal';
+  </script>
+</BaseLayout>
