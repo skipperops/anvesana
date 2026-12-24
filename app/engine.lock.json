@@ -1,0 +1,19 @@
+{
+  "schema": "anvesana.app-engine-lock.v1",
+  "harness": "../poc/harness",
+  "worker": "engine/worker.js",
+  "files": {
+    "engine.wasm": {
+      "bytes": 1726472,
+      "sha256": "22141537113eabc0e8f1a977008861539d4264ee177fba723e9de2e6a821d8a6"
+    },
+    "engine.js": {
+      "bytes": 1937,
+      "sha256": "ba45b4edf2f384229dc16497ae8210d2a9e05f6399e4181a2488bbfc5668ea5e"
+    }
+  },
+  "xterm": {
+    "source": "../poc/harness/vendor/xterm",
+    "files": ["xterm.js", "xterm.css", "LICENSE"]
+  }
+}

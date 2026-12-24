@@ -145,6 +145,26 @@ async function runBrowser(name, browserType, url) {
     await page.goto(url + '/', { waitUntil: 'load' });
     check('home reflects lesson progress', (await page.locator('[data-progress-summary]').first().innerText()).includes('1 / 5 lessons'));
 
+    // Lesson persistence failure is surfaced and does not flip local state.
+    await page.goto(url + '/lessons/reading-logs-with-grep/', { waitUntil: 'load' });
+    await page.evaluate(() => {
+      window.__origSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'anvesana.progress.v1') throw new Error('simulated quota failure');
+        return window.__origSetItem.call(this, key, value);
+      };
+    });
+    await page.click('#lesson-complete');
+    const lessonFailNote = await page.locator('#lesson-complete-note').innerText();
+    check('lesson progress save failure is surfaced', lessonFailNote.includes('Could not save progress'), lessonFailNote);
+    check(
+      'failed lesson save leaves completion unchanged',
+      (await page.locator('#lesson-status-badge').innerText()).trim().toLowerCase() === 'read',
+    );
+    await page.evaluate(() => {
+      Storage.prototype.setItem = window.__origSetItem;
+    });
+
     // Challenge list + export control
     await page.goto(url + '/challenges/', { waitUntil: 'load' });
     check('challenge list has five challenges', (await page.locator('.challenge-card').count()) === 5);
@@ -207,6 +227,27 @@ async function runBrowser(name, browserType, url) {
       'progress survives reload',
       (await page.locator('#challenge-progress').innerText()).trim().toLowerCase() === 'completed',
     );
+
+    // Challenge persistence failure is surfaced while still reporting the pass.
+    await page.evaluate(() => {
+      window.__origSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'anvesana.progress.v1') throw new Error('simulated quota failure');
+        return window.__origSetItem.call(this, key, value);
+      };
+    });
+    await typeTerminalCommand(page, '#challenge-terminal', 'grep -c ERROR app.log');
+    await page.click('#check-command');
+    await page.waitForSelector('#validation-result[data-status="pass"]');
+    const challengeFailText = await page.locator('#validation-result').innerText();
+    check(
+      'challenge progress save failure is surfaced',
+      challengeFailText.includes('Passed') && challengeFailText.includes('could not be saved'),
+      challengeFailText,
+    );
+    await page.evaluate(() => {
+      Storage.prototype.setItem = window.__origSetItem;
+    });
 
     // Full Terminal: IndexedDB persistence and two-tab writer lock.
     await page.goto(url + '/terminal/', { waitUntil: 'load' });
@@ -300,6 +341,56 @@ async function runBrowser(name, browserType, url) {
       { timeout: 15000 },
     );
     check('terminal history recalls previous command', true);
+
+    const storedHistory = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('anvesana.command-history.v1') || '[]'),
+    );
+    check('command history persisted to local storage', storedHistory.includes('echo history-line'), storedHistory.slice(-4));
+
+    await page.reload({ waitUntil: 'load' });
+    await waitState(page, '#terminal-root', 'ready');
+    const reloadedHistoryCount = Number(
+      await page.locator('#terminal-host').getAttribute('data-shell-command-count'),
+    );
+    await page.locator('#terminal-host').click({ position: { x: 80, y: 70 } });
+    await page.keyboard.press('ArrowUp');
+    await waitTerminal(page, '#terminal-host', 'echo history-line');
+    check('command history restored after reload', true);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      (prev) => {
+        const el = document.querySelector('#terminal-host');
+        return (
+          !!el &&
+          Number(el.dataset.shellCommandCount || 0) > prev &&
+          el.dataset.shellState === 'idle'
+        );
+      },
+      reloadedHistoryCount,
+      { timeout: 15000 },
+    );
+    check('restored history entry can be executed after reload', true);
+
+    // Simulated persistence failure: command runs, save error is visible, retry clears it.
+    await page.evaluate(() => {
+      window.__origIdbPut = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function () {
+        throw new Error('simulated IndexedDB failure');
+      };
+    });
+    await typeTerminalCommand(page, '#terminal-host', 'echo retry-value > retry.txt');
+    await page.waitForSelector('#terminal-notice:not([hidden])');
+    const saveFailNotice = await page.locator('#terminal-notice').innerText();
+    check('workspace save failure is surfaced in terminal', saveFailNotice.includes('Workspace save failed'), saveFailNotice);
+    await page.evaluate(() => {
+      IDBObjectStore.prototype.put = window.__origIdbPut;
+    });
+    await typeTerminalCommand(page, '#terminal-host', 'cat retry.txt');
+    await waitTerminal(page, '#terminal-host', 'retry-value');
+    check(
+      'workspace sync retries and clears failure notice after recovery',
+      (await page.locator('#terminal-notice').getAttribute('hidden')) !== null,
+    );
 
     const page2 = await context.newPage();
     watch(page2);

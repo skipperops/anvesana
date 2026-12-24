@@ -6,7 +6,7 @@ Anvesana provides a hands-on environment for exploring Linux command-line utilit
 
 ## Project Status
 
-**Phase 2 P0 PoC executed on branch `poc/phase2` (T01–T22).** **Phase 3 MVP foundation started on branch `mvp/foundation`:** an Astro static application with lessons, a split-pane guided lab, Full Terminal, local progress, and IndexedDB workspace persistence using the validated engine artifact, plus Cloudflare Workers static-assets deployment config and production security headers (configured and tested locally; live deployment pending Cloudflare credentials).
+**Phase 2 P0 PoC executed on branch `poc/phase2` (T01–T22).** **Phase 3 MVP foundation started on branch `mvp/foundation`:** an Astro static application with lessons, a split-pane guided lab, Full Terminal, local progress, and IndexedDB workspace persistence using the validated engine artifact, plus an app-owned hardened worker supervisor, incremental workspace sync, runtime content validation, optional base-path builds, and Cloudflare Workers static-assets deployment config and production security headers (configured and tested locally; live deployment pending Cloudflare credentials).
 
 The PoC validated a Rust-only browser WebAssembly engine with an in-memory Rust VFS, a shared engine across workspace/challenge/validator modes, a killable Web Worker + xterm.js harness, result-based grading, anonymous Local Storage progress and IndexedDB workspace persistence.
 

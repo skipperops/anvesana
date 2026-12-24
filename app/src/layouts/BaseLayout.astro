@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { META_CONTENT_SECURITY_POLICY } from '../lib/security-headers.mjs';
+import { withBase } from '../lib/paths';
 
 interface Props {
   title: string;
@@ -14,9 +15,9 @@ const {
   lab = false,
 } = Astro.props;
 const pathname = Astro.url.pathname;
-const lessonsActive = pathname.startsWith('/lessons');
-const challengesActive = pathname.startsWith('/challenges');
-const terminalActive = pathname.startsWith('/terminal');
+const lessonsActive = pathname.startsWith(withBase('/lessons'));
+const challengesActive = pathname.startsWith(withBase('/challenges'));
+const terminalActive = pathname.startsWith(withBase('/terminal'));
 ---
 
 <!doctype html>
@@ -27,7 +28,7 @@ const terminalActive = pathname.startsWith('/terminal');
     <meta http-equiv="Content-Security-Policy" content={META_CONTENT_SECURITY_POLICY} />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#12110f" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={withBase('/favicon.svg')} type="image/svg+xml" />
     <title>{title} — Anvesana</title>
     <slot name="head" />
   </head>
@@ -35,14 +36,14 @@ const terminalActive = pathname.startsWith('/terminal');
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class={lab ? 'header-inner header-inner--lab' : 'container header-inner'}>
-        <a class="brand" href="/" aria-label="Anvesana home">
+        <a class="brand" href={withBase('/')} aria-label="Anvesana home">
           <span class="brand-mark" aria-hidden="true">$</span>
           <span>Anvesana</span>
         </a>
         <nav aria-label="Primary">
-          <a href="/lessons/" aria-current={lessonsActive ? 'page' : undefined}>Lessons</a>
-          <a href="/challenges/" aria-current={challengesActive ? 'page' : undefined}>Labs</a>
-          <a href="/terminal/" aria-current={terminalActive ? 'page' : undefined}>Terminal</a>
+          <a href={withBase('/lessons/')} aria-current={lessonsActive ? 'page' : undefined}>Lessons</a>
+          <a href={withBase('/challenges/')} aria-current={challengesActive ? 'page' : undefined}>Labs</a>
+          <a href={withBase('/terminal/')} aria-current={terminalActive ? 'page' : undefined}>Terminal</a>
         </nav>
       </div>
     </header>

@@ -6,8 +6,10 @@
  */
 export const PROGRESS_SCHEMA = 'anvesana.progress.v1';
 export const WORKSPACE_SCHEMA = 'anvesana.workspace.v1';
+export const COMMAND_HISTORY_KEY = 'anvesana.command-history.v1';
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export const MAX_FILES = 2000;
+export const MAX_HISTORY = 100;
 const SAFE_PATH = /^[A-Za-z0-9._/-]+$/;
 
 export interface ProgressRecord {
@@ -194,6 +196,36 @@ export function exportProgress(storage: StorageLike): string {
   return JSON.stringify(loadProgress(storage), null, 2);
 }
 
+export function loadCommandHistory(storage: StorageLike, key = COMMAND_HISTORY_KEY): string[] {
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is string => typeof item === 'string' && item.length > 0 && item.length <= 4096)
+      .slice(-MAX_HISTORY);
+  } catch {
+    return [];
+  }
+}
+
+export function saveCommandHistory(
+  storage: StorageLike,
+  history: readonly string[],
+  key = COMMAND_HISTORY_KEY,
+): boolean {
+  const clean = history
+    .filter((item) => typeof item === 'string' && item.length > 0 && item.length <= 4096)
+    .slice(-MAX_HISTORY);
+  try {
+    storage.setItem(key, JSON.stringify(clean));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Minimal IndexedDB workspace store. The challenge worker never receives this object.
 export class IndexedDbWorkspace {
   dbName: string;
@@ -256,20 +288,51 @@ export class IndexedDbWorkspace {
   }
 
   async replaceAll(files: Record<string, string>): Promise<void> {
+    const entries = Object.entries(files);
+    for (const [path, content] of entries) {
+      if (!isSafePath(path)) throw new Error('unsafe path');
+      if (typeof content !== 'string') throw new Error('workspace content must be text');
+    }
     const db = await this.open();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('files', 'readwrite');
       const store = tx.objectStore('files');
       store.clear();
-      for (const [path, content] of Object.entries(files)) {
-        if (!isSafePath(path)) throw new Error('unsafe path');
-        if (typeof content !== 'string') throw new Error('workspace content must be text');
-        store.put(content, path);
-      }
+      for (const [path, content] of entries) store.put(content, path);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });
+  }
+
+  /** Apply a minimal put/delete changeset in one IndexedDB transaction. */
+  async applyChanges(changes: {
+    put?: Record<string, string>;
+    remove?: readonly string[];
+  }): Promise<{ written: number; deleted: number }> {
+    const putEntries = Object.entries(changes.put || {});
+    const removePaths = Array.from(changes.remove || []);
+    for (const [path, content] of putEntries) {
+      if (!isSafePath(path)) throw new Error('unsafe path');
+      if (typeof content !== 'string') throw new Error('workspace content must be text');
+    }
+    for (const path of removePaths) {
+      if (!isSafePath(path)) throw new Error('unsafe path');
+    }
+    if (putEntries.length === 0 && removePaths.length === 0) {
+      return { written: 0, deleted: 0 };
+    }
+    const db = await this.open();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('files', 'readwrite');
+      const store = tx.objectStore('files');
+      for (const path of removePaths) store.delete(path);
+      for (const [path, content] of putEntries) store.put(content, path);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    return { written: putEntries.length, deleted: removePaths.length };
   }
 
   async exportAll(): Promise<WorkspaceData> {

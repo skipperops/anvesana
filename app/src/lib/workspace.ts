@@ -20,12 +20,42 @@ export const STARTER_WORKSPACE: Record<string, string> = {
   'notes/example.txt': 'Practice files are isolated to this browser profile.\n',
 };
 
-export async function readEngineWorkspace(client: EngineClient, base = '/work'): Promise<Record<string, string>> {
-  const files: Record<string, string> = {};
+export interface FileStamp {
+  size: number;
+  mtime: number;
+}
+
+export interface WorkspaceSyncStats {
+  listed: number;
+  read: number;
+  written: number;
+  deleted: number;
+  unchanged: number;
+}
+
+export interface WorkspaceChangeWriter {
+  applyChanges(changes: {
+    put?: Record<string, string>;
+    remove?: readonly string[];
+  }): Promise<{ written: number; deleted: number }>;
+}
+
+function joinEnginePath(base: string, rel: string): string {
+  return `${base.replace(/\/+$/, '')}/${rel}`;
+}
+
+/** Walk `/work` and collect file metadata without reading file contents. */
+export async function listEngineWorkspace(
+  client: EngineClient,
+  base = '/work',
+): Promise<Map<string, FileStamp>> {
+  const files = new Map<string, FileStamp>();
   async function walk(dir: string, prefix: string): Promise<void> {
     const listing = await client.fsList(dir);
-    if (listing.ok !== true || !Array.isArray(listing.entries)) return;
-    for (const rawEntry of listing.entries as Array<Record<string, unknown>>) {
+    if (listing.ok !== true || !Array.isArray(listing.entries)) {
+      throw new Error(`workspace listing failed for ${dir}: ${listing.error || 'unknown error'}`);
+    }
+    for (const rawEntry of listing.entries) {
       const name = String(rawEntry.name ?? '');
       if (!name) continue;
       const kind = String(rawEntry.kind ?? '');
@@ -34,13 +64,125 @@ export async function readEngineWorkspace(client: EngineClient, base = '/work'):
       if (kind === 'dir') {
         await walk(abs, rel);
       } else if (kind === 'file') {
-        const read = await client.fsRead(abs);
-        if (read.ok === true && typeof read.content === 'string') files[rel] = read.content;
+        files.set(rel, {
+          size: Number(rawEntry.size ?? 0),
+          mtime: Number(rawEntry.mtime ?? 0),
+        });
       }
     }
   }
   await walk(base, '');
   return files;
+}
+
+export async function readEngineWorkspace(
+  client: EngineClient,
+  base = '/work',
+): Promise<Record<string, string>> {
+  const listing = await listEngineWorkspace(client, base);
+  const files: Record<string, string> = {};
+  for (const rel of Array.from(listing.keys()).sort()) {
+    const read = await client.fsRead(joinEnginePath(base, rel));
+    if (read.ok !== true || typeof read.content !== 'string') {
+      throw new Error(`workspace read failed for ${rel}: ${read.error || 'unknown error'}`);
+    }
+    files[rel] = read.content;
+  }
+  return files;
+}
+
+/**
+ * Incremental workspace synchronizer.
+ *
+ * Read-only commands only pay for directory listings: unchanged size/mtime
+ * entries are skipped without fsRead. Mutations read only changed files and
+ * write a minimal put/delete changeset in one IndexedDB transaction. The cache
+ * advances only after the transaction succeeds so a failed save is retried on
+ * the next command.
+ */
+export class WorkspaceSync {
+  private readonly base: string;
+  private stamps = new Map<string, FileStamp>();
+  private contents = new Map<string, string>();
+
+  constructor(base = '/work') {
+    this.base = base;
+  }
+
+  prime(files: Record<string, string>): void {
+    this.contents = new Map(Object.entries(files));
+    this.stamps.clear();
+  }
+
+  async primeFromEngine(client: EngineClient, files: Record<string, string>): Promise<void> {
+    this.contents = new Map(Object.entries(files));
+    const listing = await listEngineWorkspace(client, this.base);
+    const encoder = new TextEncoder();
+    const stamps = new Map<string, FileStamp>();
+    for (const [rel, meta] of listing) {
+      const content = this.contents.get(rel);
+      if (content !== undefined && encoder.encode(content).length === meta.size) {
+        stamps.set(rel, meta);
+      }
+    }
+    this.stamps = stamps;
+  }
+
+  reset(): void {
+    this.stamps.clear();
+    this.contents.clear();
+  }
+
+  async sync(client: EngineClient, workspace: WorkspaceChangeWriter): Promise<WorkspaceSyncStats> {
+    const listing = await listEngineWorkspace(client, this.base);
+    const put: Record<string, string> = {};
+    let read = 0;
+    let unchanged = 0;
+
+    for (const [rel, meta] of listing) {
+      const previousStamp = this.stamps.get(rel);
+      const cached = this.contents.get(rel);
+      let content: string;
+      if (
+        cached !== undefined &&
+        previousStamp &&
+        previousStamp.size === meta.size &&
+        previousStamp.mtime === meta.mtime
+      ) {
+        content = cached;
+        unchanged += 1;
+      } else {
+        const response = await client.fsRead(joinEnginePath(this.base, rel));
+        read += 1;
+        if (response.ok !== true || typeof response.content !== 'string') {
+          throw new Error(`workspace read failed for ${rel}: ${response.error || 'unknown error'}`);
+        }
+        content = response.content;
+      }
+      if (cached === undefined || cached !== content) put[rel] = content;
+    }
+
+    const remove: string[] = [];
+    for (const rel of this.contents.keys()) {
+      if (!listing.has(rel)) remove.push(rel);
+    }
+
+    let written = 0;
+    let deleted = 0;
+    if (Object.keys(put).length > 0 || remove.length > 0) {
+      const result = await workspace.applyChanges({ put, remove });
+      written = result.written;
+      deleted = result.deleted;
+    }
+
+    // Commit cache only after IndexedDB accepted the changeset.
+    const nextContents = new Map<string, string>();
+    for (const [rel] of listing) nextContents.set(rel, put[rel] ?? this.contents.get(rel) ?? '');
+    this.contents = nextContents;
+    this.stamps = new Map(listing);
+
+    return { listed: listing.size, read, written, deleted, unchanged };
+  }
 }
 
 export async function syncWorkspaceToIndexedDb(

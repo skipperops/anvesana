@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { challenges, challengePath } from '../../content/challenges';
+import { challengePath } from '../../content/challenges';
 import { lessonsForChallenge, lessonPath } from '../../content/lessons';
 import { curriculumTracks, totalChallenges } from '../../content/curriculum';
 ---
@@ -31,7 +31,7 @@ import { curriculumTracks, totalChallenges } from '../../content/curriculum';
       </div>
     </div>
     <div class="progress-bar" aria-hidden="true"><span data-progress-bar></span></div>
-    <div id="import-preview" class="notice" style="display: none; margin-top: 12px;"></div>
+    <div id="import-preview" class="notice" hidden role="status" aria-live="polite"></div>
   </section>
 
   <div class="curriculum-tracks" style="margin-top: 28px;">
@@ -67,81 +67,26 @@ import { curriculumTracks, totalChallenges } from '../../content/curriculum';
 
   <script>
     import { challenges } from '../../content/challenges';
-    import {
-      PROGRESS_SCHEMA,
-      exportProgress,
-      loadProgress,
-      parseImportJSON,
-      validateProgress,
-    } from '../../lib/persistence';
+    import { lessons } from '../../content/lessons';
+    import { requireElement } from '../../lib/dom';
+    import { downloadProgressBackup, initProgressImport } from '../../lib/progress-transfer';
+    import { renderProgressPage } from '../../lib/progress-ui';
 
     function renderProgress(): void {
-      const progress = loadProgress(localStorage);
-      let completed = 0;
-      for (const challenge of challenges) {
-        const done = progress.challenges[challenge.id]?.passed === true;
-        if (done) completed += 1;
-        document.querySelectorAll<HTMLElement>(`[data-challenge-progress="${challenge.id}"]`).forEach((el) => {
-          el.textContent = done ? 'Completed' : 'Not started';
-          el.classList.toggle('success', done);
-        });
-      }
-      const summary = document.querySelector<HTMLElement>('[data-progress-summary]');
-      if (summary) summary.textContent = `${completed} / ${challenges.length} labs completed`;
-      const bar = document.querySelector<HTMLElement>('[data-progress-bar]');
-      if (bar) bar.style.width = `${challenges.length ? (completed / challenges.length) * 100 : 0}%`;
+      renderProgressPage({ lessons, challenges, summary: 'labs' });
     }
 
     renderProgress();
 
-    document.querySelector<HTMLButtonElement>('#export-progress')?.addEventListener('click', () => {
-      const text = exportProgress(localStorage);
-      const blob = new Blob([text], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'anvesana-progress.json';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    requireElement<HTMLButtonElement>('#export-progress').addEventListener('click', () => {
+      downloadProgressBackup(localStorage);
     });
 
-    const previewEl = document.querySelector<HTMLElement>('#import-preview');
-    const fileInput = document.querySelector<HTMLInputElement>('#import-progress-file');
-    let pendingImport: unknown = null;
-
-    fileInput?.addEventListener('change', async () => {
-      const file = fileInput.files?.[0];
-      if (!file || !previewEl) return;
-      const result = parseImportJSON(await file.text(), 'progress');
-      pendingImport = null;
-      previewEl.style.display = 'block';
-      if (!result.ok) {
-        previewEl.className = 'notice fail';
-        previewEl.textContent = `Import rejected: ${result.error}`;
-        return;
-      }
-      const data = result.preview.data as {
-        challenges: Record<string, unknown>;
-        lessons?: Record<string, unknown>;
-      };
-      pendingImport = data;
-      previewEl.className = 'notice warning';
-      previewEl.innerHTML = '';
-      const text = document.createElement('span');
-      const lessonCount = data.lessons ? Object.keys(data.lessons).length : 0;
-      text.textContent = `Preview: ${Object.keys(data.challenges).length} lab record(s), ${lessonCount} lesson record(s). `;
-      const confirm = document.createElement('button');
-      confirm.type = 'button';
-      confirm.textContent = 'Confirm import';
-      confirm.addEventListener('click', () => {
-        if (!validateProgress(pendingImport).ok) return;
-        localStorage.setItem(PROGRESS_SCHEMA, JSON.stringify(pendingImport));
-        pendingImport = null;
-        previewEl.className = 'notice success';
-        previewEl.textContent = 'Progress imported.';
-        renderProgress();
-      });
-      previewEl.append(text, confirm);
+    initProgressImport({
+      storage: localStorage,
+      previewEl: requireElement<HTMLElement>('#import-preview'),
+      fileInput: requireElement<HTMLInputElement>('#import-progress-file'),
+      onImported: renderProgress,
     });
   </script>
 </BaseLayout>

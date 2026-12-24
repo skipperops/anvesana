@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/paths';
 ---
 
 <BaseLayout
@@ -8,15 +9,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   lab
 >
   <Fragment slot="head">
-    <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
-    <script is:inline src="/vendor/xterm/xterm.js"></script>
+    <link rel="stylesheet" href={withBase('/vendor/xterm/xterm.css')} />
+    <script is:inline src={withBase('/vendor/xterm/xterm.js')}></script>
   </Fragment>
 
   <div id="terminal-root" class="lab-shell" data-engine-state="booting">
     <header class="lab-topbar">
       <div class="lab-topbar-main">
         <div class="lab-crumbs">
-          <a href="/">Anvesana</a>
+          <a href={withBase('/')}>Anvesana</a>
           <span aria-hidden="true">/</span>
           <span>Workspace</span>
         </div>

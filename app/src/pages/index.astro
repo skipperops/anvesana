@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { challenges, challengePath } from '../content/challenges';
 import { lessons, lessonPath } from '../content/lessons';
 import { curriculumTracks, totalChallenges, totalLessons } from '../content/curriculum';
+import { withBase } from '../lib/paths';
 ---
 
 <BaseLayout title="Learn Linux CLI in your browser">
@@ -81,9 +82,9 @@ import { curriculumTracks, totalChallenges, totalLessons } from '../content/curr
       <section class="panel" aria-labelledby="start-heading">
         <h2 id="start-heading">Start here</h2>
         <ul class="link-list">
-          <li><a href="/lessons/">All lessons <span aria-hidden="true">→</span></a></li>
-          <li><a href="/challenges/">All guided labs <span aria-hidden="true">→</span></a></li>
-          <li><a href="/terminal/">Open Full Terminal <span aria-hidden="true">→</span></a></li>
+          <li><a href={withBase('/lessons/')}>All lessons <span aria-hidden="true">→</span></a></li>
+          <li><a href={withBase('/challenges/')}>All guided labs <span aria-hidden="true">→</span></a></li>
+          <li><a href={withBase('/terminal/')}>Open Full Terminal <span aria-hidden="true">→</span></a></li>
         </ul>
       </section>
 
@@ -102,31 +103,8 @@ import { curriculumTracks, totalChallenges, totalLessons } from '../content/curr
   <script>
     import { challenges } from '../content/challenges';
     import { lessons } from '../content/lessons';
-    import { loadProgress } from '../lib/persistence';
+    import { renderProgressPage } from '../lib/progress-ui';
 
-    const progress = loadProgress(localStorage);
-    let lessonsDone = 0;
-    for (const lesson of lessons) {
-      const done = progress.lessons?.[lesson.id]?.completed === true;
-      if (done) lessonsDone += 1;
-      document.querySelectorAll<HTMLElement>(`[data-lesson-progress="${lesson.id}"]`).forEach((el) => {
-        el.textContent = done ? 'Read' : 'Not read';
-        el.classList.toggle('success', done);
-      });
-    }
-    let labsDone = 0;
-    for (const challenge of challenges) {
-      const done = progress.challenges[challenge.id]?.passed === true;
-      if (done) labsDone += 1;
-      document.querySelectorAll<HTMLElement>(`[data-challenge-progress="${challenge.id}"]`).forEach((el) => {
-        el.textContent = done ? 'Completed' : 'Not started';
-        el.classList.toggle('success', done);
-      });
-    }
-    const summary = document.querySelector<HTMLElement>('[data-progress-summary]');
-    if (summary) summary.textContent = `${lessonsDone} / ${lessons.length} lessons · ${labsDone} / ${challenges.length} labs`;
-    const bar = document.querySelector<HTMLElement>('[data-progress-bar]');
-    const total = lessons.length + challenges.length;
-    if (bar) bar.style.width = `${total ? ((lessonsDone + labsDone) / total) * 100 : 0}%`;
+    renderProgressPage({ lessons, challenges, summary: 'combined' });
   </script>
 </BaseLayout>

@@ -17,7 +17,14 @@ function deploymentHeaders() {
   };
 }
 
+function normalizeBase(value) {
+  if (!value || value === '/') return '/';
+  const prefixed = value.startsWith('/') ? value : `/${value}`;
+  return prefixed.endsWith('/') ? prefixed.slice(0, -1) : prefixed;
+}
+
 export default defineConfig({
+  base: normalizeBase(process.env.ANVESANA_BASE_PATH),
   output: 'static',
   trailingSlash: 'always',
   build: {

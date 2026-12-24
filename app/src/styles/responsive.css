@@ -1,0 +1,171 @@
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1020px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 30px;
+  }
+
+  .lesson-layout {
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 30px;
+  }
+}
+
+@media (max-width: 900px) {
+  .home-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .side-stack {
+    position: static;
+  }
+
+  .lesson-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .course-sidebar {
+    position: static;
+    max-height: none;
+    border-left: 0;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 14px 16px;
+    background: var(--panel);
+  }
+
+  .lab-workspace {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lab-divider {
+    display: none;
+  }
+
+  .lab-brief {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    overflow: visible;
+  }
+
+  .brief-scroll {
+    padding: 18px;
+    gap: 16px;
+  }
+
+  .lab-terminal-pane {
+    min-height: 62vh;
+  }
+
+  .terminal-page-grid {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .terminal-page-info {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    overflow: visible;
+  }
+
+  .terminal-page-info .brief-scroll {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+
+  .two-column {
+    grid-template-columns: 1fr;
+  }
+
+  main {
+    padding-top: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    width: min(100% - 24px, 1120px);
+  }
+
+  .header-inner {
+    min-height: 52px;
+  }
+
+  .header-inner--lab {
+    padding: 0 12px;
+  }
+
+  .brand {
+    font-size: 1.02rem;
+  }
+
+  nav[aria-label='Primary'] a {
+    padding: 6px 7px;
+    font-size: 0.64rem;
+  }
+
+  .page-intro {
+    padding-top: 4px;
+  }
+
+  .stat-strip > div {
+    padding-right: 16px;
+    margin-right: 16px;
+  }
+
+  .track-heading {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .curriculum-row,
+  .challenge-card {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 11px 2px;
+  }
+
+  .challenge-card .row-open {
+    display: none;
+  }
+
+  .row-status {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .lab-topbar {
+    padding: 10px 12px;
+  }
+
+  .lab-terminal-pane {
+    padding: 10px 12px 14px;
+    min-height: 70vh;
+  }
+
+  .lab-terminal {
+    min-height: 220px;
+  }
+
+  .lesson-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .lesson-nav .lesson-nav-next {
+    text-align: left;
+  }
+
+  .practice-link {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .terminal-page-info .brief-scroll {
+    grid-template-columns: 1fr;
+  }
+}

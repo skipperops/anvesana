@@ -8,28 +8,37 @@
   },
   "scripts": {
     "sync:assets": "node scripts/sync-assets.mjs",
+    "verify:engine-build": "node scripts/build-engine.mjs",
     "predev": "npm run sync:assets",
     "dev": "astro dev",
+    "pretypecheck": "npm run sync:assets",
+    "typecheck": "astro check",
     "prebuild": "npm run sync:assets",
     "build": "astro build",
     "preview": "astro preview",
     "test:assets": "node tests/assets.test.mjs",
     "test:content": "node tests/content-engine.test.mjs",
     "test:persistence": "node tests/persistence-node.test.mjs",
+    "test:safety": "node tests/safety.test.mjs",
+    "test:engine": "node tests/engine-client.test.mjs",
+    "test:workspace": "node tests/workspace-sync.test.mjs",
     "test:deploy": "node tests/deployment.test.mjs",
     "pretest:unit": "npm run sync:assets",
-    "test:unit": "npm run test:assets && npm run test:content && npm run test:persistence",
+    "test:unit": "npm run test:assets && npm run test:content && npm run test:persistence && npm run test:safety && npm run test:engine && npm run test:workspace",
     "test:browser": "node tests/mvp-playwright.cjs",
     "preview:prod": "node scripts/static-server.mjs",
     "deploy": "npm run build && wrangler deploy",
     "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
-    "test": "npm run test:unit && npm run build && npm run test:deploy && npm run test:browser"
+    "test": "npm run test:unit && npm run typecheck && npm run build && npm run test:deploy && npm run test:browser"
   },
   "dependencies": {
     "astro": "7.5.3"
   },
   "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "esbuild": "0.28.2",
     "playwright": "1.66.1",
+    "typescript": "5.9.3",
     "wrangler": "4.177.0"
   }
 }

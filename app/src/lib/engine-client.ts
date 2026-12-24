@@ -2,17 +2,113 @@
  * Runs the shared zero-import WASM engine inside a supervised Web Worker.
  * Workspace, challenge, and validator modes differ only in init configuration.
  */
+import { withBase } from './paths';
+
+export type EngineState = 'booting' | 'ready' | 'failed' | 'terminated';
+
+export interface EngineEvent {
+  type: string;
+  data?: string;
+  status?: number;
+  [key: string]: unknown;
+}
 
 export interface EngineResponse {
   ok?: boolean;
   type?: string;
+  error?: string;
   [key: string]: unknown;
+}
+
+export interface ReadyResponse extends EngineResponse {
+  ok?: boolean;
+  type?: string;
+  mode?: string;
+  abi?: number;
+  supervised?: boolean;
+}
+
+export interface ExecResponse extends EngineResponse {
+  ok?: boolean;
+  stdout?: string;
+  stderr?: string;
+  exitStatus?: number;
+  limitHit?: boolean;
+  interrupted?: boolean;
+  restored?: boolean;
+  mode?: string;
+  events?: EngineEvent[];
+  pipelineStats?: Record<string, unknown>;
+  fsDiff?: unknown;
+}
+
+export interface InterruptResponse extends EngineResponse {
+  killed?: boolean;
+  type?: string;
+}
+
+export interface SnapshotResponse extends EngineResponse {
+  ok?: boolean;
+  hash?: string;
+  size?: number;
+  base64?: string;
+}
+
+export interface RestoreResponse extends EngineResponse {
+  ok?: boolean;
+  hash?: string;
+}
+
+export interface ValidationDetail {
+  kind?: string;
+  [key: string]: unknown;
+}
+
+export interface ValidateResponse extends EngineResponse {
+  status?: 'pass' | 'fail' | string;
+  classification?: string;
+  hints?: string[];
+  detail?: ValidationDetail;
+}
+
+export interface FsEntry {
+  name: string;
+  kind: string;
+  size: number;
+  mtime: number;
+}
+
+export interface FsListResponse extends EngineResponse {
+  ok?: boolean;
+  entries?: FsEntry[];
+}
+
+export interface FsReadResponse extends EngineResponse {
+  ok?: boolean;
+  content?: string;
+}
+
+export interface FsWriteResponse extends EngineResponse {
+  ok?: boolean;
+  hash?: string;
+}
+
+export interface ReadyInfo {
+  abi?: number;
+  supervised?: boolean;
+}
+
+export interface RequestOptions {
+  timeoutMs?: number;
+  onEvent?: (event: EngineEvent, id: number) => void;
 }
 
 export interface EngineClientOptions {
   workerUrl?: string;
   wasmUrl?: string;
-  onEvent?: (event: unknown) => void;
+  requestTimeoutMs?: number;
+  onEvent?: (event: EngineEvent, id?: number) => void;
+  onStateChange?: (state: EngineState, error?: Error) => void;
 }
 
 export interface EngineInitOptions {
@@ -24,128 +120,281 @@ export interface EngineInitOptions {
 interface PendingRequest {
   resolve: (response: EngineResponse) => void;
   reject: (error: Error) => void;
+  timer?: ReturnType<typeof setTimeout>;
+  onEvent?: (event: EngineEvent, id: number) => void;
 }
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
+
 export class EngineClient {
-  private readonly worker: Worker;
+  private worker: Worker | null = null;
   private readonly pending = new Map<number, PendingRequest>();
-  private readonly onEvent?: (event: unknown) => void;
+  private readonly workerUrl: string;
+  private readonly wasmUrl: string;
+  private readonly requestTimeoutMs: number;
+  private readonly onEvent?: (event: EngineEvent, id?: number) => void;
+  private readonly onStateChange?: (state: EngineState, error?: Error) => void;
   private seq = 0;
+  private state: EngineState = 'booting';
   private terminated = false;
-  readonly ready: Promise<{ abi?: number; supervised?: boolean }>;
+  private readyPromise!: Promise<ReadyInfo>;
+  private readyReject?: (error: Error) => void;
 
   constructor(options: EngineClientOptions = {}) {
-    const workerUrl = options.workerUrl ?? '/engine/worker.js';
-    const wasmUrl = options.wasmUrl ?? '/engine/engine.wasm';
+    this.workerUrl = options.workerUrl ?? withBase('/engine/worker.js');
+    this.wasmUrl = options.wasmUrl ?? withBase('/engine/engine.wasm');
+    this.requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
     this.onEvent = options.onEvent;
-    this.worker = new Worker(workerUrl);
-    let resolveReady!: (value: { abi?: number; supervised?: boolean }) => void;
+    this.onStateChange = options.onStateChange;
+    this.readyPromise = this.spawnWorker();
+    // Avoid unhandled rejections when the caller has not awaited readiness yet.
+    this.readyPromise.catch(() => {});
+  }
+
+  get ready(): Promise<ReadyInfo> {
+    return this.readyPromise;
+  }
+
+  get currentState(): EngineState {
+    return this.state;
+  }
+
+  private setState(next: EngineState, error?: Error): void {
+    if (this.state === next) return;
+    this.state = next;
+    this.onStateChange?.(next, error);
+  }
+
+  private clearPendingEntry(id: number): PendingRequest | undefined {
+    const pending = this.pending.get(id);
+    if (!pending) return undefined;
+    if (pending.timer !== undefined) clearTimeout(pending.timer);
+    this.pending.delete(id);
+    return pending;
+  }
+
+  private rejectAllPending(error: Error): void {
+    const entries = Array.from(this.pending.values());
+    this.pending.clear();
+    for (const pending of entries) {
+      if (pending.timer !== undefined) clearTimeout(pending.timer);
+      pending.reject(error);
+    }
+  }
+
+  private spawnWorker(): Promise<ReadyInfo> {
+    if (this.worker) {
+      try {
+        this.worker.terminate();
+      } catch {
+        /* already stopped */
+      }
+      this.worker = null;
+    }
+    this.setState('booting');
+
+    let worker: Worker;
+    try {
+      worker = new Worker(this.workerUrl);
+    } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      this.setState('failed', err);
+      return Promise.reject(err);
+    }
+    this.worker = worker;
+
+    let resolveReady!: (value: ReadyInfo) => void;
     let rejectReady!: (error: Error) => void;
-    this.ready = new Promise((resolve, reject) => {
+    let settled = false;
+    const readyPromise = new Promise<ReadyInfo>((resolve, reject) => {
       resolveReady = resolve;
       rejectReady = reject;
     });
+    this.readyReject = (error: Error) => {
+      if (!settled) {
+        settled = true;
+        rejectReady(error);
+      }
+    };
 
-    this.worker.onmessage = (event: MessageEvent) => {
-      const msg = event.data || {};
+    const failWorker = (error: Error) => {
+      if (this.worker !== worker) return;
+      this.readyReject?.(error);
+      this.rejectAllPending(error);
+      this.setState('failed', error);
+    };
+
+    worker.onmessage = (event: MessageEvent) => {
+      if (this.worker !== worker) return;
+      const msg = (event.data || {}) as {
+        type?: string;
+        id?: number;
+        abi?: number;
+        supervised?: boolean;
+        error?: string;
+        event?: EngineEvent;
+        response?: EngineResponse;
+      };
       if (msg.type === 'ready') {
-        resolveReady({ abi: msg.abi, supervised: msg.supervised });
+        if (!settled) {
+          settled = true;
+          this.readyReject = undefined;
+          this.setState('ready');
+          resolveReady({ abi: msg.abi, supervised: msg.supervised });
+        }
         return;
       }
       if (msg.type === 'event') {
-        this.onEvent?.(msg.event);
+        const id = typeof msg.id === 'number' ? msg.id : undefined;
+        const pending = id !== undefined ? this.pending.get(id) : undefined;
+        if (!msg.event) return;
+        if (pending?.onEvent && id !== undefined) pending.onEvent(msg.event, id);
+        else this.onEvent?.(msg.event, id);
         return;
       }
       if (msg.type === 'fatal') {
         const error = new Error(String(msg.error || 'engine worker failed'));
         if (msg.id !== undefined && this.pending.has(msg.id)) {
-          const pending = this.pending.get(msg.id)!;
-          this.pending.delete(msg.id);
-          pending.reject(error);
-        } else if (msg.id === undefined) {
-          rejectReady(error);
+          this.clearPendingEntry(msg.id)?.reject(error);
+          return;
+        }
+        if (msg.id === undefined) {
+          this.readyReject?.(error);
+          this.rejectAllPending(error);
+          this.setState('failed', error);
         }
         return;
       }
-      if (msg.type === 'response' && msg.id !== undefined && this.pending.has(msg.id)) {
-        const pending = this.pending.get(msg.id)!;
-        this.pending.delete(msg.id);
-        pending.resolve(msg.response as EngineResponse);
+      if (msg.type === 'response' && msg.id !== undefined) {
+        const pending = this.clearPendingEntry(msg.id);
+        if (pending && msg.response) pending.resolve(msg.response);
       }
     };
-    this.worker.onerror = (event) => {
-      rejectReady(new Error('engine worker error: ' + (event.message || 'unknown')));
+    worker.onerror = (event) => {
+      failWorker(new Error('engine worker error: ' + (event.message || 'unknown')));
     };
-    this.worker.postMessage({ type: 'boot', wasmUrl });
+    worker.onmessageerror = () => {
+      failWorker(new Error('engine worker message error'));
+    };
+    worker.postMessage({ type: 'boot', wasmUrl: this.wasmUrl });
+    return readyPromise;
   }
 
-  async waitForReady(): Promise<{ abi?: number; supervised?: boolean }> {
-    return this.ready;
+  async waitForReady(): Promise<ReadyInfo> {
+    if (this.terminated) throw new Error('engine session terminated');
+    return this.readyPromise;
   }
 
-  request(message: Record<string, unknown>): Promise<EngineResponse> {
+  async restart(): Promise<ReadyInfo> {
+    if (this.terminated) throw new Error('engine session terminated');
+    const error = new Error('engine restarting');
+    this.readyReject?.(error);
+    this.rejectAllPending(error);
+    this.readyPromise = this.spawnWorker();
+    this.readyPromise.catch(() => {});
+    return this.waitForReady();
+  }
+
+  request<T extends EngineResponse = EngineResponse>(
+    message: Record<string, unknown>,
+    options: RequestOptions = {},
+  ): Promise<T> {
     if (this.terminated) return Promise.reject(new Error('engine session terminated'));
-    return new Promise((resolve, reject) => {
+    if (this.state === 'failed') {
+      return Promise.reject(new Error('engine is in a failed state; restart is required'));
+    }
+    const worker = this.worker;
+    if (!worker) return Promise.reject(new Error('engine worker unavailable'));
+    return new Promise<T>((resolve, reject) => {
       const id = ++this.seq;
-      this.pending.set(id, { resolve, reject });
-      this.worker.postMessage({ ...message, id });
+      const timeoutMs = options.timeoutMs === undefined ? this.requestTimeoutMs : options.timeoutMs;
+      const entry: PendingRequest = {
+        resolve: (response) => resolve(response as T),
+        reject,
+        onEvent: options.onEvent,
+      };
+      if (timeoutMs > 0) {
+        entry.timer = setTimeout(() => {
+          if (this.pending.delete(id)) reject(new Error(`engine request timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
+      }
+      this.pending.set(id, entry);
+      try {
+        worker.postMessage({ ...message, id });
+      } catch (error) {
+        this.clearPendingEntry(id);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
     });
   }
 
-  async init(options: EngineInitOptions): Promise<EngineResponse> {
-    return this.request({ type: 'init', ...options });
+  init(options: EngineInitOptions): Promise<ReadyResponse> {
+    return this.request<ReadyResponse>({ type: 'init', ...options });
   }
 
-  async exec(cmdline: string, stdin = ''): Promise<EngineResponse> {
-    return this.request({ type: 'exec', cmdline, ...(stdin ? { stdin } : {}) });
+  exec(cmdline: string, stdin = '', options: RequestOptions = {}): Promise<ExecResponse> {
+    return this.request<ExecResponse>(
+      { type: 'exec', cmdline, ...(stdin ? { stdin } : {}) },
+      options,
+    );
   }
 
-  async interrupt(): Promise<EngineResponse> {
-    return this.request({ type: 'interrupt' });
+  interrupt(): Promise<InterruptResponse> {
+    return this.request<InterruptResponse>({ type: 'interrupt' });
   }
 
-  async reset(): Promise<EngineResponse> {
-    return this.request({ type: 'reset' });
+  reset(): Promise<ReadyResponse> {
+    return this.request<ReadyResponse>({ type: 'reset' });
   }
 
-  async snapshot(): Promise<EngineResponse> {
-    return this.request({ type: 'snapshot' });
+  snapshot(): Promise<SnapshotResponse> {
+    return this.request<SnapshotResponse>({ type: 'snapshot' });
   }
 
-  async restore(base64: string): Promise<EngineResponse> {
-    return this.request({ type: 'restore', base64 });
+  restore(base64: string): Promise<RestoreResponse> {
+    return this.request<RestoreResponse>({ type: 'restore', base64 });
   }
 
-  async validate(
+  validate(
     challenge: unknown,
     command: string,
     visible: Record<string, string>,
     hidden: Record<string, string>,
-  ): Promise<EngineResponse> {
-    return this.request({ type: 'validate', challenge, command, visible, hidden });
+  ): Promise<ValidateResponse> {
+    return this.request<ValidateResponse>({ type: 'validate', challenge, command, visible, hidden });
   }
 
-  async fsRead(path: string): Promise<EngineResponse> {
-    return this.request({ type: 'fs.read', path });
+  fsRead(path: string): Promise<FsReadResponse> {
+    return this.request<FsReadResponse>({ type: 'fs.read', path });
   }
 
-  async fsList(path: string): Promise<EngineResponse> {
-    return this.request({ type: 'fs.list', path });
+  fsList(path: string): Promise<FsListResponse> {
+    return this.request<FsListResponse>({ type: 'fs.list', path });
   }
 
-  async fsWrite(path: string, content: string, append = false): Promise<EngineResponse> {
-    return this.request({ type: 'fs.write', path, content, append });
+  fsWrite(path: string, content: string, append = false): Promise<FsWriteResponse> {
+    return this.request<FsWriteResponse>({ type: 'fs.write', path, content, append });
   }
 
-  async parse(cmdline: string): Promise<EngineResponse> {
-    return this.request({ type: 'parse', cmdline });
+  parse(cmdline: string): Promise<EngineResponse> {
+    return this.request<EngineResponse>({ type: 'parse', cmdline });
   }
 
   terminate(): void {
     if (this.terminated) return;
     this.terminated = true;
-    this.worker.terminate();
-    for (const [, pending] of this.pending) pending.reject(new Error('engine session terminated'));
-    this.pending.clear();
+    const error = new Error('engine session terminated');
+    this.readyReject?.(error);
+    this.readyReject = undefined;
+    this.rejectAllPending(error);
+    this.setState('terminated', error);
+    if (this.worker) {
+      try {
+        this.worker.terminate();
+      } catch {
+        /* ignore */
+      }
+      this.worker = null;
+    }
   }
 }

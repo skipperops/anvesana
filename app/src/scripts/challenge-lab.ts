@@ -1,27 +1,35 @@
 import { getChallenge } from '../content/challenges';
-import { EngineClient } from '../lib/engine-client';
+import { requireElement, startElapsedTicker } from '../lib/dom';
+import { EngineSession } from '../lib/engine-session';
 import { loadProgress, recordValidatedPass } from '../lib/persistence';
-import { attachShell, mountTerminal, printExecResponse, type ShellHandle } from '../lib/terminal-view';
+import {
+  attachShell,
+  mountTerminal,
+  printExecEvent,
+  printExecResponse,
+  type ShellHandle,
+} from '../lib/terminal-view';
 
 const root = document.querySelector<HTMLElement>('#challenge-root');
 if (root) {
   const challengeId = root.dataset.challengeId || '';
-  const challenge = getChallenge(challengeId);
-  if (!challenge) {
+  const foundChallenge = getChallenge(challengeId);
+  if (!foundChallenge) {
     throw new Error(`unknown challenge: ${challengeId}`);
   }
+  const challenge = foundChallenge;
 
-  const statusEl = document.querySelector<HTMLElement>('#engine-status')!;
-  const termHost = document.querySelector<HTMLElement>('#challenge-terminal')!;
-  const form = document.querySelector<HTMLFormElement>('#challenge-form')!;
-  const input = document.querySelector<HTMLInputElement>('#challenge-input')!;
-  const checkButton = document.querySelector<HTMLButtonElement>('#check-command')!;
-  const stopButton = document.querySelector<HTMLButtonElement>('#stop-command')!;
-  const resetButton = document.querySelector<HTMLButtonElement>('#reset-session')!;
-  const resultEl = document.querySelector<HTMLElement>('#validation-result')!;
-  const progressEl = document.querySelector<HTMLElement>('#challenge-progress')!;
-  const workspace = document.querySelector<HTMLElement>('#lab-workspace');
-  const divider = document.querySelector<HTMLElement>('#lab-divider');
+  const statusEl = requireElement<HTMLElement>('#engine-status', root);
+  const termHost = requireElement<HTMLElement>('#challenge-terminal', root);
+  const form = requireElement<HTMLFormElement>('#challenge-form', root);
+  const input = requireElement<HTMLInputElement>('#challenge-input', root);
+  const checkButton = requireElement<HTMLButtonElement>('#check-command', root);
+  const stopButton = requireElement<HTMLButtonElement>('#stop-command', root);
+  const resetButton = requireElement<HTMLButtonElement>('#reset-session', root);
+  const resultEl = requireElement<HTMLElement>('#validation-result', root);
+  const progressEl = requireElement<HTMLElement>('#challenge-progress', root);
+  const workspace = root.querySelector<HTMLElement>('#lab-workspace');
+  const divider = root.querySelector<HTMLElement>('#lab-divider');
 
   if (workspace && divider) {
     const MIN_BRIEF = 280;
@@ -65,9 +73,9 @@ if (root) {
   }
 
   const term = mountTerminal(termHost, 16);
-  const client = new EngineClient();
   let busy = false;
   let shell: ShellHandle | null = null;
+  let session: EngineSession | null = null;
 
   function setState(state: 'booting' | 'ready' | 'busy' | 'error', label: string): void {
     root!.dataset.engineState = state;
@@ -79,9 +87,12 @@ if (root) {
     input.disabled = value;
     checkButton.disabled = value;
     resetButton.disabled = value;
-    shell?.setEnabled(!value);
+    const healthy =
+      !session || (session.currentState !== 'failed' && session.currentState !== 'terminated');
+    shell?.setEnabled(!value && healthy);
     if (value) setState('busy', label);
-    else setState('ready', 'ready');
+    else if (healthy) setState('ready', 'ready');
+    else setState('error', 'engine failed — reset to restart');
   }
 
   function renderProgress(): void {
@@ -91,32 +102,47 @@ if (root) {
     progressEl.classList.toggle('success', done);
   }
 
-  function showResult(kind: 'success' | 'fail' | 'warning', message: string): void {
+  function showResult(
+    kind: 'success' | 'fail' | 'warning',
+    message: string,
+    status?: 'pass' | 'fail' | 'warning',
+  ): void {
     resultEl.hidden = false;
     resultEl.className = `notice ${kind}`;
     resultEl.textContent = message;
-    resultEl.dataset.status = kind === 'success' ? 'pass' : 'fail';
+    resultEl.dataset.status = status ?? (kind === 'success' ? 'pass' : kind === 'fail' ? 'fail' : 'warning');
   }
 
   async function runTerminalCommand(command: string): Promise<void> {
-    if (busy) return;
+    if (busy || !session) return;
     input.value = command;
     setBusy(true, 'running…');
+    let streamedEvents = false;
+    const stopTicker = startElapsedTicker((seconds) => {
+      if (busy) statusEl.textContent = `running… ${seconds.toFixed(1)}s`;
+    }, 100);
     try {
-      const res = await client.exec(command);
-      printExecResponse(term, res);
+      const res = await session.exec(command, {
+        onEvent: (event) => {
+          streamedEvents = true;
+          printExecEvent(term, event);
+        },
+      });
+      if (!streamedEvents) printExecResponse(term, res);
     } catch (error) {
-      term.writeln('\x1b[31mERROR: ' + (error as Error).message + '\x1b[0m');
+      term.writeln('\x1b[31mERROR: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
     } finally {
+      stopTicker();
       setBusy(false);
     }
   }
 
   async function interruptRunningCommand(): Promise<void> {
+    if (!session) return;
     try {
-      await client.interrupt();
+      await session.interrupt();
     } catch (error) {
-      term.writeln('\x1b[31mERROR: ' + (error as Error).message + '\x1b[0m');
+      term.writeln('\x1b[31mERROR: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
     }
   }
 
@@ -127,8 +153,25 @@ if (root) {
   });
   shell.setEnabled(false);
 
+  session = new EngineSession({
+    init: { mode: 'challenge', fixtures: challenge.fixtures.visible },
+    onState: (state, error) => {
+      if (state !== 'failed') return;
+      const message = error?.message || 'unknown error';
+      setState('error', 'engine failed — reset to restart');
+      shell?.setEnabled(false);
+      showResult('fail', `Engine failed: ${message}. Use Reset session to restart.`);
+    },
+  });
+
   async function resetSession(): Promise<void> {
-    await client.init({ mode: 'challenge', fixtures: challenge!.fixtures.visible });
+    if (!session) throw new Error('engine session unavailable');
+    const init = { mode: 'challenge' as const, fixtures: challenge.fixtures.visible };
+    if (session.currentState === 'failed') {
+      await session.restart(init);
+    } else {
+      await session.reinit(init);
+    }
     input.value = '';
     resultEl.hidden = true;
     shell?.resetScreen([
@@ -138,7 +181,7 @@ if (root) {
   }
 
   async function checkAnswer(): Promise<void> {
-    if (busy) return;
+    if (busy || !session) return;
     const command = input.value.trim();
     if (!command) {
       showResult('warning', 'Run a command in the terminal, or enter an answer command to check.');
@@ -147,16 +190,24 @@ if (root) {
     }
     setBusy(true, 'checking…');
     try {
-      const res = (await client.validate(
+      const res = await session.validate(
         challenge,
         command,
         challenge.fixtures.visible,
         challenge.fixtures.hidden,
-      )) as Record<string, any>;
+      );
       if (res.status === 'pass') {
-        recordValidatedPass(localStorage, challengeId, res);
-        renderProgress();
-        showResult('success', 'Passed! Your command matched both the visible and hidden fixtures.');
+        const saved = recordValidatedPass(localStorage, challengeId, res);
+        if (saved) {
+          renderProgress();
+          showResult('success', 'Passed! Your command matched both the visible and hidden fixtures.');
+        } else {
+          showResult(
+            'warning',
+            'Passed! Your command matched both fixtures, but progress could not be saved to Local Storage.',
+            'pass',
+          );
+        }
       } else {
         const classification = res.classification || 'fail';
         const hints = Array.isArray(res.hints) ? res.hints.filter(Boolean).join(' ') : '';
@@ -166,7 +217,7 @@ if (root) {
         showResult('fail', message);
       }
     } catch (error) {
-      showResult('fail', 'Validation failed: ' + (error as Error).message);
+      showResult('fail', 'Validation failed: ' + (error instanceof Error ? error.message : String(error)));
     } finally {
       setBusy(false);
       shell?.focus();
@@ -188,8 +239,8 @@ if (root) {
     try {
       await resetSession();
     } catch (error) {
-      term.writeln('\x1b[31mERROR: ' + (error as Error).message + '\x1b[0m');
-      showResult('fail', 'Reset failed: ' + (error as Error).message);
+      term.writeln('\x1b[31mERROR: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
+      showResult('fail', 'Reset failed: ' + (error instanceof Error ? error.message : String(error)));
     } finally {
       setBusy(false);
       shell?.focus();
@@ -203,6 +254,11 @@ if (root) {
     }
   });
 
+  window.addEventListener('pagehide', () => {
+    shell?.dispose();
+    session?.dispose();
+  });
+
   renderProgress();
   term.writeln('Anvesana challenge session');
   term.writeln('Type a shell command in this terminal and press Enter.');
@@ -211,8 +267,7 @@ if (root) {
 
   (async () => {
     try {
-      const ready = await client.waitForReady();
-      await client.init({ mode: 'challenge', fixtures: challenge.fixtures.visible });
+      const ready = await session!.boot();
       term.writeln('\x1b[32mengine ready\x1b[0m');
       shell?.setEnabled(true);
       shell?.prompt();
@@ -220,8 +275,8 @@ if (root) {
       shell?.focus();
     } catch (error) {
       setState('error', 'engine failed to start');
-      term.writeln('\x1b[31mFATAL: ' + (error as Error).message + '\x1b[0m');
-      showResult('fail', 'Engine failed to start: ' + (error as Error).message);
+      term.writeln('\x1b[31mFATAL: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
+      showResult('fail', 'Engine failed to start: ' + (error instanceof Error ? error.message : String(error)));
     }
   })();
 }

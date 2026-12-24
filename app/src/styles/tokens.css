@@ -1,0 +1,128 @@
+/* Anvesana — field-notebook visual system.
+   Warm ink surfaces, paper text, ember accent, serif display headings.
+   Deliberately restrained: flat panels, hairline rules, no gradient chrome. */
+
+:root {
+  color-scheme: dark;
+  --ink: #12110f;
+  --ink-2: #171613;
+  --panel: #1c1a16;
+  --panel-2: #24211b;
+  --panel-3: #2c2821;
+  --line: #332e26;
+  --line-strong: #4b4336;
+  --paper: #f0ebe0;
+  --paper-dim: #b0a898;
+  --paper-faint: #81796a;
+  --ember: #e3a455;
+  --ember-bright: #f4c483;
+  --ember-soft: rgba(227, 164, 85, 0.12);
+  --sage: #94c08d;
+  --sage-soft: rgba(148, 192, 141, 0.12);
+  --rose: #e2816f;
+  --rose-soft: rgba(226, 129, 111, 0.12);
+  --amber: #d9b25f;
+  --amber-soft: rgba(217, 178, 95, 0.12);
+  --accent: var(--ember);
+  --accent-strong: #c9883a;
+  --accent-soft: var(--ember-soft);
+  --success: var(--sage);
+  --success-soft: var(--sage-soft);
+  --danger: var(--rose);
+  --danger-soft: var(--rose-soft);
+  --warning: var(--amber);
+  --warning-soft: var(--amber-soft);
+  --bg: var(--ink);
+  --bg-elevated: var(--panel);
+  --bg-panel: #141310;
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --text: var(--paper);
+  --text-muted: var(--paper-dim);
+  --radius: 4px;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--ink);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(900px 420px at 82% -12%, rgba(227, 164, 85, 0.07), transparent 65%),
+    var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--ember-bright);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--font-mono);
+}
+
+code {
+  font-size: 0.88em;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.1em 0.35em;
+  color: var(--paper);
+}
+
+pre {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--ember);
+  color: #1a140c;
+  padding: 8px 12px;
+  z-index: 100;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+}
+
+.container {
+  width: min(1120px, 100% - 40px);
+  margin-inline: auto;
+}
+

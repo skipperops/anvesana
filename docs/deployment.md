@@ -14,8 +14,12 @@ Cloudflare credentials. The first deployment must run the post-deploy checklist 
 - Wrangler configuration: `app/wrangler.jsonc` (`name: "anvesana"`,
   `assets.directory: "./dist"`, `html_handling: "auto-trailing-slash"`,
   `not_found_handling: "404-page"`). `main` is intentionally omitted because there is no
-  Worker script. Wrangler is pinned in `app/package.json` / `package-lock.json`
-  (`wrangler` `4.177.0`).
+  request-time Worker script; the browser engine worker is a static asset. Wrangler is
+  pinned in `app/package.json` / `package-lock.json` (`wrangler` `4.177.0`).
+- Engine assets come from `app/engine.lock.json`: `engine.wasm`/`engine.js` are verified
+  against the frozen PoC hashes, while `worker.js` is the app-owned hardened supervisor
+  at `app/engine/worker.js`. `npm run sync:assets` populates `dist/` inputs from these
+  sources during `npm run build`.
 
 ## Security headers and CSP
 
@@ -56,6 +60,10 @@ Notes:
 - Routes keep Astro's trailing-slash form (`/lessons/`, `/challenges/count-errors/`,
   `/terminal/`). Workers static assets with `auto-trailing-slash` redirects directory
   paths without a slash. Missing routes serve `dist/404.html` with status `404`.
+- Optional subpath builds are supported locally with `ANVESANA_BASE_PATH=/subpath`
+  (links, assets, worker/WASM URLs, and progress/terminal scripts use `withBase()`).
+  The committed Cloudflare config and `_headers` target the root path; a subpath deploy
+  would also need its own header matching prefix and Worker route configuration.
 
 ## Local production preview
 
@@ -73,13 +81,15 @@ node scripts/static-server.mjs --port 8080
 ```
 
 `npm run test:deploy` starts this server on an ephemeral port and verifies the Wrangler
-config, `dist/_headers`, meta/header CSP parity, security and cache headers, ETag
-revalidation, WASM/xterm MIME types, route serving, custom 404 behavior, trailing-slash
-redirects, traversal rejection, HEAD/405 handling, and that `_headers` is not exposed.
+config, base-path helper/config/template checks, `dist/_headers`, meta/header CSP parity,
+security and cache headers, ETag revalidation, WASM/xterm MIME types, route serving,
+custom 404 behavior, trailing-slash redirects, traversal rejection, HEAD/405 handling,
+and that `_headers` is not exposed (92/92 checks).
 
 `npm run test:browser` also runs Playwright Chromium and Firefox against this
 production-style server, asserts the CSP/security headers are received, and fails on any
-console error or `securitypolicyviolation` event.
+console error or `securitypolicyviolation` event (70/70 checks per browser, including
+persisted command history, incremental workspace sync retry, and storage-failure notices).
 
 ## Cloudflare credentials and secrets
 
@@ -100,10 +110,10 @@ For the GitHub deploy workflow (`.github/workflows/deploy.yml`), add repository 
 
 The workflow uses the `production` GitHub environment, so required reviewers or
 environment secrets can be configured there. On `main` pushes touching the app/engine
-assets it runs unit tests, build, deployment checks, browser tests in Chromium and
-Firefox, then a credential preflight, then `npx wrangler deploy`. Manual dispatch is also
-enabled. Pull requests never deploy. If the secrets are missing, the preflight fails with
-a clear error before Wrangler runs.
+assets it runs typecheck, unit tests, build, deployment checks, browser tests in Chromium
+and Firefox, then a credential preflight, then `npx wrangler deploy`. Manual dispatch is
+also enabled. Pull requests never deploy. If the secrets are missing, the preflight fails
+with a clear error before Wrangler runs.
 
 The first deploy creates the assets-only Worker named `anvesana` in the account and
 serves it on the account's `workers.dev` subdomain (`workers_dev: true`). If the name is
@@ -142,5 +152,8 @@ versioned per deployment, so rollback restores the prior asset set and headers t
 - No custom domain, WAF/rate-limiting rules, or uptime monitoring are configured.
 - Cloudflare's `_headers` behavior is emulated locally by `scripts/static-server.mjs`;
   `wrangler deploy --dry-run` validates the bundle/config, not live response headers.
+- The committed deployment targets the site root. `ANVESANA_BASE_PATH` supports local
+  subpath builds, but subpath hosting would require matching Cloudflare route and header
+  path configuration that is not part of this deployment.
 - The app remains anonymous and local-first; there is no server-side telemetry,
   authentication, or remote command execution.

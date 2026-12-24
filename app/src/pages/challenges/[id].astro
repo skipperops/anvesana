@@ -2,6 +2,8 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { challenges, type Challenge } from '../../content/challenges';
 import { lessonsForChallenge, lessonPath } from '../../content/lessons';
+import { withBase } from '../../lib/paths';
+import { splitInlineCode } from '../../lib/rich-text';
 
 export function getStaticPaths() {
   return challenges.map((challenge) => ({
@@ -21,8 +23,8 @@ const relatedLessons = lessonsForChallenge(challenge.id);
 
 <BaseLayout title={challenge.title} description={challenge.summary} lab>
   <Fragment slot="head">
-    <link rel="stylesheet" href="/vendor/xterm/xterm.css" />
-    <script is:inline src="/vendor/xterm/xterm.js"></script>
+    <link rel="stylesheet" href={withBase('/vendor/xterm/xterm.css')} />
+    <script is:inline src={withBase('/vendor/xterm/xterm.js')}></script>
   </Fragment>
 
   <div
@@ -34,7 +36,7 @@ const relatedLessons = lessonsForChallenge(challenge.id);
     <header class="lab-topbar">
       <div class="lab-topbar-main">
         <div class="lab-crumbs">
-          <a href="/challenges/">Labs</a>
+          <a href={withBase('/challenges/')}>Labs</a>
           <span aria-hidden="true">/</span>
           <span>{challenge.track}</span>
         </div>
@@ -76,7 +78,11 @@ const relatedLessons = lessonsForChallenge(challenge.id);
               <summary>Hints (confirm one idea at a time)</summary>
               <ul>
                 {challenge.hints.map((hint) => (
-                  <li set:html={hint.replace(/`([^`]+)`/g, '<code>$1</code>')} />
+                  <li>
+                    {splitInlineCode(hint).map((part) =>
+                      part.kind === 'code' ? <code>{part.text}</code> : part.text,
+                    )}
+                  </li>
                 ))}
               </ul>
             </details>

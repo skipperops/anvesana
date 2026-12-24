@@ -1,5 +1,18 @@
-export function mountTerminal(host: HTMLElement, rows = 18): any {
-  const TerminalCtor = (window as any).Terminal;
+import type { EngineEvent, ExecResponse } from './engine-client';
+
+export interface TerminalLike {
+  write(data: string): void;
+  writeln(data?: string): void;
+  reset(): void;
+  focus(): void;
+  onData(handler: (data: string) => void): { dispose(): void };
+  open(host: HTMLElement): void;
+}
+
+export function mountTerminal(host: HTMLElement, rows = 18): TerminalLike {
+  const TerminalCtor = (window as unknown as {
+    Terminal?: new (options: Record<string, unknown>) => TerminalLike;
+  }).Terminal;
   if (typeof TerminalCtor !== 'function') {
     throw new Error('xterm.js did not load');
   }
@@ -23,8 +36,10 @@ export function mountTerminal(host: HTMLElement, rows = 18): any {
 
 export interface ShellOptions {
   prompt?: string;
+  history?: readonly string[];
   onSubmit: (command: string) => Promise<void> | void;
   onInterrupt?: () => Promise<void> | void;
+  onHistoryChange?: (history: readonly string[]) => void;
 }
 
 export interface ShellHandle {
@@ -34,6 +49,7 @@ export interface ShellHandle {
   focus(): void;
   resetScreen(lines?: string[]): void;
   setEnabled(enabled: boolean): void;
+  history(): string[];
   dispose(): void;
 }
 
@@ -43,15 +59,17 @@ export interface ShellHandle {
  * Commands are submitted on Enter and the prompt returns after the async
  * handler settles.
  */
-export function attachShell(term: any, host: HTMLElement, options: ShellOptions): ShellHandle {
+export function attachShell(term: TerminalLike, host: HTMLElement, options: ShellOptions): ShellHandle {
   const promptText = options.prompt ?? '$ ';
   let enabled = true;
   let running = false;
   let atPrompt = false;
   let buffer: string[] = [];
   let cursor = 0;
-  let history: string[] = [];
-  let historyIndex = 0;
+  let history: string[] = Array.from(options.history ?? [])
+    .filter((item) => typeof item === 'string' && item.length > 0 && item.length <= 4096)
+    .slice(-100);
+  let historyIndex = history.length;
   let draft = '';
   let commandCount = 0;
 
@@ -114,6 +132,7 @@ export function attachShell(term: any, host: HTMLElement, options: ShellOptions)
       if (history.length > 100) history.shift();
       historyIndex = history.length;
       draft = '';
+      options.onHistoryChange?.(history.slice());
     }
     if (!command) {
       startPrompt();
@@ -322,6 +341,7 @@ export function attachShell(term: any, host: HTMLElement, options: ShellOptions)
     focus,
     resetScreen,
     setEnabled,
+    history: () => history.slice(),
     dispose: () => {
       dataDisposable.dispose();
       host.removeEventListener('pointerdown', focusOnPointer);
@@ -329,7 +349,30 @@ export function attachShell(term: any, host: HTMLElement, options: ShellOptions)
   };
 }
 
-export function printExecResponse(term: any, res: any): void {
+export function printExecEvent(term: TerminalLike, event: EngineEvent | null | undefined): void {
+  if (!event || typeof event !== 'object') return;
+  if (event.type === 'stdout' && typeof event.data === 'string' && event.data.length > 0) {
+    term.write(event.data.replace(/\n/g, '\r\n'));
+    return;
+  }
+  if (event.type === 'stderr' && typeof event.data === 'string' && event.data.length > 0) {
+    term.write('\x1b[31m' + event.data.replace(/\n/g, '\r\n') + '\x1b[0m');
+    return;
+  }
+  if (event.type === 'limit-hit') {
+    term.writeln('[limit-hit]');
+    return;
+  }
+  if (event.type === 'exit' && typeof event.status === 'number' && event.status !== 0) {
+    term.writeln('[exit ' + event.status + ']');
+  }
+}
+
+export function printExecResponse(term: TerminalLike, res: ExecResponse): void {
+  if (Array.isArray(res.events) && res.events.length > 0) {
+    for (const event of res.events) printExecEvent(term, event);
+    return;
+  }
   if (res.stdout) term.write(String(res.stdout).replace(/\n/g, '\r\n'));
   if (res.stderr) term.write('\x1b[31m' + String(res.stderr).replace(/\n/g, '\r\n') + '\x1b[0m');
   if (res.limitHit) term.writeln('[limit-hit]');

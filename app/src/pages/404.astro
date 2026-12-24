@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/paths';
 ---
 
 <BaseLayout title="Page not found">
@@ -11,9 +12,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       workspace are still on this device.
     </p>
     <div class="toolbar">
-      <a class="btn btn-primary" href="/">Back to curriculum</a>
-      <a class="btn" href="/lessons/">Browse lessons</a>
-      <a class="btn" href="/terminal/">Open Full Terminal</a>
+      <a class="btn btn-primary" href={withBase('/')}>Back to curriculum</a>
+      <a class="btn" href={withBase('/lessons/')}>Browse lessons</a>
+      <a class="btn" href={withBase('/terminal/')}>Open Full Terminal</a>
     </div>
   </section>
 </BaseLayout>

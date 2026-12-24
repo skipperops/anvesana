@@ -3,35 +3,21 @@ import grep from './lessons/reading-logs-with-grep.json';
 import cut from './lessons/cut-fields-and-delimiters.json';
 import awk from './lessons/awk-records-and-totals.json';
 import shell from './lessons/shell-loops-and-tests.json';
+import { assertValidLesson, type Lesson } from './schema';
+import { withBase } from '../lib/paths';
 
-export interface LessonExample {
-  command: string;
-  output?: string;
-}
+export type { Lesson, LessonExample, LessonSection } from './schema';
 
-export interface LessonSection {
-  heading: string;
-  paragraphs?: string[];
-  examples?: LessonExample[];
-  note?: string;
-}
+const lessonFiles: Array<[string, unknown]> = [
+  ['pipes-redirection-and-exit-status', pipes],
+  ['reading-logs-with-grep', grep],
+  ['cut-fields-and-delimiters', cut],
+  ['awk-records-and-totals', awk],
+  ['shell-loops-and-tests', shell],
+];
 
-export interface Lesson {
-  id: string;
-  title: string;
-  track: string;
-  order: number;
-  minutes: number;
-  summary: string;
-  objectives: string[];
-  sections: LessonSection[];
-  keyPoints: string[];
-  practiceChallenges: string[];
-  practiceTerminal?: boolean;
-}
-
-export const lessons: Lesson[] = [pipes, grep, cut, awk, shell]
-  .map((lesson) => lesson as unknown as Lesson)
+export const lessons: Lesson[] = lessonFiles
+  .map(([label, value]) => assertValidLesson(value, `lesson ${label}`))
   .sort((a, b) => a.order - b.order);
 
 export function getLesson(id: string): Lesson | undefined {
@@ -39,7 +25,7 @@ export function getLesson(id: string): Lesson | undefined {
 }
 
 export function lessonPath(lesson: Pick<Lesson, 'id'>): string {
-  return `/lessons/${lesson.id}/`;
+  return withBase(`/lessons/${lesson.id}/`);
 }
 
 export function lessonsForChallenge(challengeId: string): Lesson[] {

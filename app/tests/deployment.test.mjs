@@ -13,6 +13,7 @@ import {
   renderHeadersFile,
 } from '../src/lib/security-headers.mjs';
 import { parseHeadersFile, startStaticServer } from '../scripts/static-server.mjs';
+import { loadTsModule } from './ts-module.mjs';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distRoot = path.join(appRoot, 'dist');
@@ -81,6 +82,33 @@ if (wrangler) {
     fs.existsSync(path.join(appRoot, 'node_modules', 'wrangler', 'config-schema.json')),
   );
 }
+
+// 1b. Optional base-path support and base-aware template URLs.
+const pathsModule = await loadTsModule('src/lib/paths.ts', {
+  define: { 'import.meta.env': '{"BASE_URL":"/sub"}' },
+});
+check('base path helper reports configured base', pathsModule.basePath() === '/sub', pathsModule.basePath());
+check(
+  'base path helper prefixes root and nested routes',
+  pathsModule.withBase('/lessons/') === '/sub/lessons/' && pathsModule.withBase('/') === '/sub/',
+  { lessons: pathsModule.withBase('/lessons/'), root: pathsModule.withBase('/') },
+);
+check(
+  'base path helper leaves external and absolute URLs untouched',
+  pathsModule.withBase('https://example.com/x') === 'https://example.com/x' &&
+    pathsModule.withBase('//cdn.example.com/x') === '//cdn.example.com/x',
+);
+const astroConfigSource = fs.readFileSync(path.join(appRoot, 'astro.config.mjs'), 'utf8');
+check('Astro config reads ANVESANA_BASE_PATH', astroConfigSource.includes('ANVESANA_BASE_PATH'));
+const astroSourceRoot = path.join(appRoot, 'src');
+const astroTemplates = [];
+for (const entry of fs.readdirSync(astroSourceRoot, { recursive: true })) {
+  if (String(entry).endsWith('.astro')) astroTemplates.push(path.join(astroSourceRoot, String(entry)));
+}
+const rootAbsoluteAssets = astroTemplates
+  .filter((file) => /(?:href|src)="\/[^"]*"/.test(fs.readFileSync(file, 'utf8')))
+  .map((file) => path.relative(appRoot, file));
+check('Astro templates use base-aware links and assets', rootAbsoluteAssets.length === 0, rootAbsoluteAssets);
 
 // 2. Built output and generated _headers.
 const headersFile = path.join(distRoot, '_headers');
