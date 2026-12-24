@@ -59,10 +59,14 @@ validated engine artifact, or the frozen corpus.
 - `/challenges/[id]/` guided lab redesigned as a split-pane workspace: an instruction
   brief (task, objectives, mounted files, hints, read-first links) beside a
   full-height terminal pane, with a pointer/keyboard-resizable divider, engine status,
-  Run, Check answer, Stop (supervisor interrupt), Reset session, result-based
-  validation feedback, and Local Storage progress written only after a validated pass.
-- `/terminal/` Full Terminal with the same workspace framing, xterm.js, starter
-  workspace files, IndexedDB persistence across reloads, command history, Stop, Reset
+  Stop (supervisor interrupt), Reset session, and a dedicated Check answer box.
+  Commands are typed directly into the terminal shell (local echo, cursor editing,
+  history); the check box only validates an answer command and is auto-filled from the
+  last command run in the terminal. Result-based validation writes Local Storage
+  progress only after a validated pass.
+- `/terminal/` Full Terminal with the same workspace framing and interactive terminal
+  shell input (local echo, cursor editing, history, Ctrl+C interrupt), xterm.js,
+  starter workspace files, IndexedDB persistence across reloads, Stop, Reset
   workspace, and read-only second-tab behavior through the writer lock.
 - Deliberate warm-ink editorial visual system (serif display headings, mono labels,
   ember accent, flat hairline panels) with an original split-lab layout inspired by
@@ -84,13 +88,14 @@ Executed on 2026-12-23 before commit:
   including lesson records), import preview/limits, progress write-on-pass rules,
   lesson completion/undo, corrupt storage reset, quota failure.
 - `npm run build`: 14 static pages generated.
-- `npm run test:browser`: **42/42 Chromium and 42/42 Firefox**, zero console errors —
+- `npm run test:browser`: **47/47 Chromium and 47/47 Firefox**, zero console errors —
   home/list/progress, lesson reader and completion persistence, challenge lab
-  split-pane layout and divider resize, challenge xterm run, failed check does not
-  record progress, hard-coded attempt rejected, correct answer accepted and survives
-  reload, Full Terminal command output and IndexedDB workspace survival across reload,
-  second tab read-only then writer promotion after first tab closes, mobile
-  no-overflow checks across lessons, labs, and home.
+  split-pane layout and divider resize, direct terminal shell input with stdout in
+  xterm and auto-filled check box, failed check does not record progress, hard-coded
+  attempt rejected, correct answer accepted and survives reload, Full Terminal direct
+  shell input and command history recall, IndexedDB workspace survival across reload,
+  second tab read-only shell disabled and ignoring typed input, then writer promotion
+  after first tab closes, mobile no-overflow checks across lessons, labs, and home.
 
 The CI workflow runs the same sequence and uploads `app/tests/mvp-result.json`.
 

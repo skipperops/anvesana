@@ -123,20 +123,20 @@ const relatedLessons = lessonsForChallenge(challenge.id);
         <div id="challenge-terminal" class="terminal-host lab-terminal" aria-label="Challenge terminal"></div>
 
         <div class="lab-console">
+          <p class="console-hint">Type commands directly in the terminal above. This box only checks an answer.</p>
           <form id="challenge-form" class="command-form">
             <div class="lab-command-line">
-              <span class="prompt" aria-hidden="true">$</span>
+              <span class="prompt" aria-hidden="true">?</span>
               <input
                 id="challenge-input"
                 type="text"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder="Enter your command…"
-                aria-label="Command"
+                placeholder="Command to check (auto-filled after you run it)…"
+                aria-label="Answer command to check"
               />
             </div>
-            <button type="button" id="check-command" class="primary">Check answer</button>
-            <button type="submit" id="run-command">Run</button>
+            <button type="submit" id="check-command" class="primary">Check answer</button>
           </form>
           <div id="validation-result" class="notice" hidden role="status" aria-live="polite"></div>
         </div>

@@ -76,20 +76,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
         <div id="terminal-host" class="terminal-host lab-terminal" aria-label="Full terminal"></div>
 
-        <form id="terminal-form" class="command-form">
-          <div class="lab-command-line">
-            <span class="prompt" aria-hidden="true">$</span>
-            <input
-              id="terminal-input"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="Type a command, e.g. ls or echo hi > notes.txt"
-              aria-label="Command"
-            />
-          </div>
-          <button type="submit" id="terminal-run" class="primary">Run</button>
-        </form>
+        <p class="console-hint">Click the terminal and type a command, then press Enter. Use ↑/↓ for history and Ctrl+C to interrupt.</p>
       </section>
     </div>
   </div>

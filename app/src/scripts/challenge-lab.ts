@@ -1,7 +1,7 @@
 import { getChallenge } from '../content/challenges';
 import { EngineClient } from '../lib/engine-client';
 import { loadProgress, recordValidatedPass } from '../lib/persistence';
-import { mountTerminal, printExecResponse, writeCommand } from '../lib/terminal-view';
+import { attachShell, mountTerminal, printExecResponse, type ShellHandle } from '../lib/terminal-view';
 
 const root = document.querySelector<HTMLElement>('#challenge-root');
 if (root) {
@@ -15,7 +15,6 @@ if (root) {
   const termHost = document.querySelector<HTMLElement>('#challenge-terminal')!;
   const form = document.querySelector<HTMLFormElement>('#challenge-form')!;
   const input = document.querySelector<HTMLInputElement>('#challenge-input')!;
-  const runButton = document.querySelector<HTMLButtonElement>('#run-command')!;
   const checkButton = document.querySelector<HTMLButtonElement>('#check-command')!;
   const stopButton = document.querySelector<HTMLButtonElement>('#stop-command')!;
   const resetButton = document.querySelector<HTMLButtonElement>('#reset-session')!;
@@ -68,19 +67,20 @@ if (root) {
   const term = mountTerminal(termHost, 16);
   const client = new EngineClient();
   let busy = false;
+  let shell: ShellHandle | null = null;
 
   function setState(state: 'booting' | 'ready' | 'busy' | 'error', label: string): void {
     root!.dataset.engineState = state;
     statusEl.textContent = label;
   }
 
-  function setBusy(value: boolean): void {
+  function setBusy(value: boolean, label = 'running…'): void {
     busy = value;
     input.disabled = value;
-    runButton.disabled = value;
     checkButton.disabled = value;
     resetButton.disabled = value;
-    if (value) setState('busy', 'running…');
+    shell?.setEnabled(!value);
+    if (value) setState('busy', label);
     else setState('ready', 'ready');
   }
 
@@ -98,38 +98,54 @@ if (root) {
     resultEl.dataset.status = kind === 'success' ? 'pass' : 'fail';
   }
 
-  async function resetSession(): Promise<void> {
-    await client.init({ mode: 'challenge', fixtures: challenge!.fixtures.visible });
-    term.writeln('\x1b[33m[session reset]\x1b[0m');
-  }
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
+  async function runTerminalCommand(command: string): Promise<void> {
     if (busy) return;
-    const command = input.value.trim();
-    if (!command) return;
-    setBusy(true);
+    input.value = command;
+    setBusy(true, 'running…');
     try {
-      writeCommand(term, command);
       const res = await client.exec(command);
       printExecResponse(term, res);
     } catch (error) {
       term.writeln('\x1b[31mERROR: ' + (error as Error).message + '\x1b[0m');
     } finally {
       setBusy(false);
-      input.focus();
     }
-  });
+  }
 
-  checkButton.addEventListener('click', async () => {
+  async function interruptRunningCommand(): Promise<void> {
+    try {
+      await client.interrupt();
+    } catch (error) {
+      term.writeln('\x1b[31mERROR: ' + (error as Error).message + '\x1b[0m');
+    }
+  }
+
+  shell = attachShell(term, termHost, {
+    prompt: '$ ',
+    onSubmit: runTerminalCommand,
+    onInterrupt: interruptRunningCommand,
+  });
+  shell.setEnabled(false);
+
+  async function resetSession(): Promise<void> {
+    await client.init({ mode: 'challenge', fixtures: challenge!.fixtures.visible });
+    input.value = '';
+    resultEl.hidden = true;
+    shell?.resetScreen([
+      '\x1b[33m[session reset] — files remounted in /work.\x1b[0m',
+      'Type a shell command in the terminal and press Enter.',
+    ]);
+  }
+
+  async function checkAnswer(): Promise<void> {
     if (busy) return;
     const command = input.value.trim();
     if (!command) {
-      showResult('warning', 'Enter a command before checking your answer.');
+      showResult('warning', 'Run a command in the terminal, or enter an answer command to check.');
+      input.focus();
       return;
     }
-    setBusy(true);
-    term.writeln('\x1b[36m[check] ' + command + '\x1b[0m');
+    setBusy(true, 'checking…');
     try {
       const res = (await client.validate(
         challenge,
@@ -141,7 +157,6 @@ if (root) {
         recordValidatedPass(localStorage, challengeId, res);
         renderProgress();
         showResult('success', 'Passed! Your command matched both the visible and hidden fixtures.');
-        term.writeln('\x1b[32m✓ challenge passed\x1b[0m');
       } else {
         const classification = res.classification || 'fail';
         const hints = Array.isArray(res.hints) ? res.hints.filter(Boolean).join(' ') : '';
@@ -149,27 +164,27 @@ if (root) {
         let message = `Not yet (${classification}). ${hints}`.trim();
         if (detail?.kind) message += ` Detail: ${detail.kind}.`;
         showResult('fail', message);
-        term.writeln('\x1b[31m✗ not yet — ' + classification + '\x1b[0m');
       }
     } catch (error) {
       showResult('fail', 'Validation failed: ' + (error as Error).message);
     } finally {
       setBusy(false);
-      input.focus();
+      shell?.focus();
     }
+  }
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void checkAnswer();
   });
 
-  stopButton.addEventListener('click', async () => {
-    try {
-      await client.interrupt();
-    } catch (error) {
-      term.writeln('\x1b[31mERROR: ' + (error as Error).message + '\x1b[0m');
-    }
+  stopButton.addEventListener('click', () => {
+    void interruptRunningCommand();
   });
 
   resetButton.addEventListener('click', async () => {
     if (busy) return;
-    setBusy(true);
+    setBusy(true, 'resetting…');
     try {
       await resetSession();
     } catch (error) {
@@ -177,7 +192,7 @@ if (root) {
       showResult('fail', 'Reset failed: ' + (error as Error).message);
     } finally {
       setBusy(false);
-      input.focus();
+      shell?.focus();
     }
   });
 
@@ -190,16 +205,19 @@ if (root) {
 
   renderProgress();
   term.writeln('Anvesana challenge session');
-  term.writeln('Files are mounted in /work. Enter a command and choose Run or Check answer.');
+  term.writeln('Type a shell command in this terminal and press Enter.');
+  term.writeln('Use the box below only to check your answer.');
   setState('booting', 'Booting engine…');
 
   (async () => {
     try {
       const ready = await client.waitForReady();
       await client.init({ mode: 'challenge', fixtures: challenge.fixtures.visible });
-      setState('ready', `ready (ABI ${ready.abi ?? '?'})`);
       term.writeln('\x1b[32mengine ready\x1b[0m');
-      input.focus();
+      shell?.setEnabled(true);
+      shell?.prompt();
+      setState('ready', `ready (ABI ${ready.abi ?? '?'})`);
+      shell?.focus();
     } catch (error) {
       setState('error', 'engine failed to start');
       term.writeln('\x1b[31mFATAL: ' + (error as Error).message + '\x1b[0m');

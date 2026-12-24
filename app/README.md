@@ -30,9 +30,10 @@ public files and `dist/` are gitignored.
 - `/lessons/` — lesson index grouped by track with linked labs
 - `/lessons/[id]/` — lesson reader with local completion tracking and practice links
 - `/challenges/` — challenge list, related lessons, progress export/import preview
-- `/challenges/[id]/` — split-pane guided challenge lab (brief + xterm, resizable
-  divider, run/check/stop/reset)
-- `/terminal/` — Full Terminal with IndexedDB workspace persistence and writer lock
+- `/challenges/[id]/` — split-pane guided challenge lab: type commands directly in the
+  terminal shell; the answer box only checks the submitted command (stop/reset/check)
+- `/terminal/` — Full Terminal with direct shell input, IndexedDB workspace
+  persistence, command history, and writer lock
 
 ## Security and persistence boundaries
 

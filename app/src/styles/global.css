@@ -1482,6 +1482,23 @@ main.lab-main {
   flex: none;
 }
 
+.console-hint {
+  margin: 0;
+  color: var(--paper-faint);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.03em;
+  line-height: 1.45;
+}
+
+.terminal-host {
+  cursor: text;
+}
+
+.terminal-host:focus-within {
+  border-color: var(--line-strong);
+}
+
 .lab-command-line {
   display: flex;
   align-items: center;

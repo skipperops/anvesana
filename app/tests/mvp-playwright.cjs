@@ -58,17 +58,23 @@ async function waitTerminal(page, selector, text, timeout = 15000) {
   );
 }
 
-async function runCommand(page, inputSel, buttonSel, command) {
-  await page.fill(inputSel, command);
-  await page.click(buttonSel);
-}
-
-async function checkTerminalIdle(page) {
-  await page.waitForFunction(() => {
-    const input = document.querySelector('#terminal-input');
-    const status = document.querySelector('#terminal-status');
-    return input && !input.disabled && status && status.textContent.startsWith('ready');
-  });
+async function typeTerminalCommand(page, hostSel, command) {
+  const before = Number((await page.locator(hostSel).getAttribute('data-shell-command-count')) || 0);
+  await page.locator(hostSel).click({ position: { x: 80, y: 70 } });
+  await page.keyboard.type(command);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    ([sel, prev]) => {
+      const el = document.querySelector(sel);
+      return (
+        !!el &&
+        Number(el.dataset.shellCommandCount || 0) > prev &&
+        el.dataset.shellState === 'idle'
+      );
+    },
+    [hostSel, before],
+    { timeout: 30000 },
+  );
 }
 
 async function runBrowser(name, browserType, url) {
@@ -151,20 +157,30 @@ async function runBrowser(name, browserType, url) {
     );
     check('challenge visible fixture shown', (await page.locator('.fixture-file pre').first().innerText()).includes('ERROR disk full'));
 
-    await runCommand(page, '#challenge-input', '#run-command', 'grep -c ERROR app.log');
+    await typeTerminalCommand(page, '#challenge-terminal', 'grep -c ERROR app.log');
     await waitTerminal(page, '#challenge-terminal', '3');
     check('challenge run renders stdout in xterm', true);
+    check(
+      'terminal command auto-fills check answer box',
+      (await page.locator('#challenge-input').inputValue()) === 'grep -c ERROR app.log',
+    );
     const beforeCheck = await page.evaluate(() => JSON.parse(localStorage.getItem('anvesana.progress.v1') || '{"challenges":{}}'));
     check('running alone does not record progress', !beforeCheck.challenges['count-errors']);
 
-    await runCommand(page, '#challenge-input', '#check-command', 'echo 3');
+    await page.fill('#challenge-input', 'echo 3');
+    await page.click('#check-command');
     await page.waitForSelector('#validation-result[data-status="fail"]');
     const failText = await page.locator('#validation-result').innerText();
     check('hard-coded answer rejected with classification', failText.includes('hard_coded_output'), failText);
     const afterFail = await page.evaluate(() => JSON.parse(localStorage.getItem('anvesana.progress.v1') || '{"challenges":{}}'));
     check('failed check does not record progress', !afterFail.challenges['count-errors']);
 
-    await runCommand(page, '#challenge-input', '#check-command', 'grep -c ERROR app.log');
+    await typeTerminalCommand(page, '#challenge-terminal', 'grep -c ERROR app.log');
+    check(
+      'check box refreshed from terminal after failed check',
+      (await page.locator('#challenge-input').inputValue()) === 'grep -c ERROR app.log',
+    );
+    await page.click('#check-command');
     await page.waitForSelector('#validation-result[data-status="pass"]');
     const passText = await page.locator('#validation-result').innerText();
     check('correct answer accepted', passText.includes('Passed'), passText);
@@ -185,29 +201,65 @@ async function runBrowser(name, browserType, url) {
     // Full Terminal: IndexedDB persistence and two-tab writer lock.
     await page.goto(url + '/terminal/', { waitUntil: 'load' });
     await waitState(page, '#terminal-root', 'ready');
-    await runCommand(page, '#terminal-input', '#terminal-run', 'echo persisted-value > notes.txt; cat notes.txt');
+    await typeTerminalCommand(page, '#terminal-host', 'echo persisted-value > notes.txt; cat notes.txt');
     await waitTerminal(page, '#terminal-host', 'persisted-value');
-    await checkTerminalIdle(page);
+    check('terminal accepts direct shell input', true);
 
     await page.reload({ waitUntil: 'load' });
     await waitState(page, '#terminal-root', 'ready');
-    await runCommand(page, '#terminal-input', '#terminal-run', 'cat notes.txt');
+    await typeTerminalCommand(page, '#terminal-host', 'cat notes.txt');
     await waitTerminal(page, '#terminal-host', 'persisted-value');
     check('workspace survives reload via IndexedDB', true);
+
+    await typeTerminalCommand(page, '#terminal-host', 'echo history-line');
+    const historyCountBefore = Number(
+      await page.locator('#terminal-host').getAttribute('data-shell-command-count'),
+    );
+    await page.locator('#terminal-host').click({ position: { x: 80, y: 70 } });
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      (prev) => {
+        const el = document.querySelector('#terminal-host');
+        return (
+          !!el &&
+          Number(el.dataset.shellCommandCount || 0) > prev &&
+          el.dataset.shellState === 'idle'
+        );
+      },
+      historyCountBefore,
+      { timeout: 15000 },
+    );
+    check('terminal history recalls previous command', true);
 
     const page2 = await context.newPage();
     watch(page2);
     await page2.goto(url + '/terminal/', { waitUntil: 'load' });
     await waitState(page2, '#terminal-root', 'readonly');
-    check('second tab read-only input disabled', await page2.locator('#terminal-input').isDisabled());
+    check(
+      'second tab terminal shell disabled',
+      (await page2.locator('#terminal-host').getAttribute('data-shell-enabled')) === 'false',
+    );
     check('second tab shows read-only notice', await page2.locator('#terminal-notice').isVisible());
+    const readonlyBefore = await page2.locator('#terminal-host').getAttribute('data-shell-command-count');
+    await page2.locator('#terminal-host').click({ position: { x: 80, y: 70 } });
+    await page2.keyboard.type('echo should-not-run');
+    await page2.keyboard.press('Enter');
+    await page2.waitForTimeout(150);
+    check(
+      'second tab ignores typed shell input',
+      (await page2.locator('#terminal-host').getAttribute('data-shell-command-count')) === readonlyBefore,
+    );
 
     await page.close();
     await page2.waitForTimeout(400);
     await page2.reload({ waitUntil: 'load' });
     await waitState(page2, '#terminal-root', 'ready');
-    check('closing writer promotes reloaded second tab', !(await page2.locator('#terminal-input').isDisabled()));
-    await runCommand(page2, '#terminal-input', '#terminal-run', 'cat notes.txt');
+    check(
+      'closing writer promotes reloaded second tab',
+      (await page2.locator('#terminal-host').getAttribute('data-shell-enabled')) === 'true',
+    );
+    await typeTerminalCommand(page2, '#terminal-host', 'cat notes.txt');
     await waitTerminal(page2, '#terminal-host', 'persisted-value');
     check('promoted tab can still read persisted workspace', true);
     await page2.close();

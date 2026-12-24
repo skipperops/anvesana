@@ -9,6 +9,7 @@ export function mountTerminal(host: HTMLElement, rows = 18): any {
     cols: 100,
     rows,
     scrollback: 1000,
+    cursorBlink: true,
     theme: {
       background: '#100f0d',
       foreground: '#f0ebe0',
@@ -20,8 +21,312 @@ export function mountTerminal(host: HTMLElement, rows = 18): any {
   return term;
 }
 
-export function writeCommand(term: any, cmdline: string): void {
-  term.write('$ ' + cmdline + '\r\n');
+export interface ShellOptions {
+  prompt?: string;
+  onSubmit: (command: string) => Promise<void> | void;
+  onInterrupt?: () => Promise<void> | void;
+}
+
+export interface ShellHandle {
+  write(text: string): void;
+  writeln(text?: string): void;
+  prompt(): void;
+  focus(): void;
+  resetScreen(lines?: string[]): void;
+  setEnabled(enabled: boolean): void;
+  dispose(): void;
+}
+
+/**
+ * Attach a line-editing shell to an xterm instance: local echo, cursor
+ * movement, backspace/delete, history (arrow keys), Ctrl+C/U/K/W/L/A/E.
+ * Commands are submitted on Enter and the prompt returns after the async
+ * handler settles.
+ */
+export function attachShell(term: any, host: HTMLElement, options: ShellOptions): ShellHandle {
+  const promptText = options.prompt ?? '$ ';
+  let enabled = true;
+  let running = false;
+  let atPrompt = false;
+  let buffer: string[] = [];
+  let cursor = 0;
+  let history: string[] = [];
+  let historyIndex = 0;
+  let draft = '';
+  let commandCount = 0;
+
+  host.dataset.shellEnabled = 'true';
+  host.dataset.shellState = 'idle';
+  host.dataset.shellCommandCount = '0';
+
+  const writeln = (text = '') => term.writeln(text);
+  const lineText = () => buffer.join('');
+
+  function redraw(): void {
+    if (!atPrompt) return;
+    term.write('\r\x1b[2K' + promptText + buffer.join(''));
+    const back = buffer.length - cursor;
+    if (back > 0) term.write(`\x1b[${back}D`);
+  }
+
+  function startPrompt(): void {
+    atPrompt = true;
+    term.write(promptText);
+  }
+
+  function prompt(): void {
+    if (atPrompt) return;
+    startPrompt();
+  }
+
+  function setLine(value: string): void {
+    buffer = Array.from(value);
+    cursor = buffer.length;
+    redraw();
+  }
+
+  function insertText(text: string): void {
+    const chars = Array.from(text);
+    if (chars.length === 0) return;
+    buffer.splice(cursor, 0, ...chars);
+    cursor += chars.length;
+    redraw();
+  }
+
+  function cancelLine(): void {
+    term.write('^C\r\n');
+    buffer = [];
+    cursor = 0;
+    historyIndex = history.length;
+    draft = '';
+    startPrompt();
+  }
+
+  async function submitLine(): Promise<void> {
+    if (!atPrompt || running) return;
+    const command = lineText().trim();
+    term.write('\r\n');
+    buffer = [];
+    cursor = 0;
+    atPrompt = false;
+    if (command) {
+      history.push(command);
+      if (history.length > 100) history.shift();
+      historyIndex = history.length;
+      draft = '';
+    }
+    if (!command) {
+      startPrompt();
+      return;
+    }
+    running = true;
+    commandCount += 1;
+    host.dataset.shellCommandCount = String(commandCount);
+    host.dataset.shellState = 'running';
+    try {
+      await options.onSubmit(command);
+    } catch (error) {
+      writeln('\x1b[31mERROR: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
+    } finally {
+      running = false;
+      startPrompt();
+      host.dataset.shellState = 'idle';
+    }
+  }
+
+  function historyUp(): void {
+    if (history.length === 0) return;
+    if (historyIndex === history.length) draft = lineText();
+    if (historyIndex > 0) {
+      historyIndex -= 1;
+      setLine(history[historyIndex]);
+    }
+  }
+
+  function historyDown(): void {
+    if (historyIndex < history.length) {
+      historyIndex += 1;
+      setLine(historyIndex === history.length ? draft : history[historyIndex]);
+    }
+  }
+
+  function moveCursor(delta: number): void {
+    const next = cursor + delta;
+    if (next < 0 || next > buffer.length) return;
+    cursor = next;
+    term.write(delta < 0 ? '\x1b[D' : '\x1b[C');
+  }
+
+  function deleteWordBefore(): void {
+    let pos = cursor;
+    while (pos > 0 && buffer[pos - 1] === ' ') pos -= 1;
+    while (pos > 0 && buffer[pos - 1] !== ' ') pos -= 1;
+    if (pos === cursor) return;
+    buffer.splice(pos, cursor - pos);
+    cursor = pos;
+    redraw();
+  }
+
+  function handleData(data: string): void {
+    if (data === '\x03') {
+      if (running) {
+        term.write('^C\r\n');
+        void options.onInterrupt?.();
+        return;
+      }
+      if (!enabled || !atPrompt) return;
+      cancelLine();
+      return;
+    }
+    if (!enabled || running || !atPrompt) return;
+
+    const newlineIndex = data.search(/[\r\n]/);
+    if (newlineIndex >= 0) {
+      const before = data.slice(0, newlineIndex);
+      if (before) insertText(before);
+      void submitLine();
+      return;
+    }
+
+    let index = 0;
+    while (index < data.length) {
+      const char = data[index];
+      if (char === '\x1b') {
+        const match = data.slice(index).match(/^\x1b(?:\[[0-9;]*[~A-Za-z]|O[A-Za-z]|.)/);
+        if (!match) {
+          index += 1;
+          continue;
+        }
+        const seq = match[0];
+        index += seq.length;
+        switch (seq) {
+          case '\x1b[A':
+          case '\x1bOA':
+            historyUp();
+            break;
+          case '\x1b[B':
+          case '\x1bOB':
+            historyDown();
+            break;
+          case '\x1b[C':
+          case '\x1bOC':
+            moveCursor(1);
+            break;
+          case '\x1b[D':
+          case '\x1bOD':
+            moveCursor(-1);
+            break;
+          case '\x1b[3~':
+            if (cursor < buffer.length) {
+              buffer.splice(cursor, 1);
+              redraw();
+            }
+            break;
+          case '\x1b[H':
+          case '\x1b[1~':
+          case '\x1b[7~':
+          case '\x1bOH':
+            cursor = 0;
+            redraw();
+            break;
+          case '\x1b[F':
+          case '\x1b[4~':
+          case '\x1b[8~':
+          case '\x1bOF':
+            cursor = buffer.length;
+            redraw();
+            break;
+          default:
+            break;
+        }
+        continue;
+      }
+
+      const codePoint = data.codePointAt(index) ?? 0;
+      const ch = String.fromCodePoint(codePoint);
+      index += ch.length;
+
+      switch (ch) {
+        case '\x7f':
+        case '\x08':
+          if (cursor > 0) {
+            buffer.splice(cursor - 1, 1);
+            cursor -= 1;
+            redraw();
+          }
+          break;
+        case '\x01':
+          cursor = 0;
+          redraw();
+          break;
+        case '\x05':
+          cursor = buffer.length;
+          redraw();
+          break;
+        case '\x0b':
+          if (cursor < buffer.length) {
+            buffer.splice(cursor);
+            redraw();
+          }
+          break;
+        case '\x15':
+          buffer = [];
+          cursor = 0;
+          redraw();
+          break;
+        case '\x17':
+          deleteWordBefore();
+          break;
+        case '\x0c':
+          term.write('\x1b[2J\x1b[H');
+          redraw();
+          break;
+        case '\t':
+          break;
+        default:
+          if (codePoint >= 0x20 && codePoint !== 0x7f) insertText(ch);
+      }
+    }
+  }
+
+  function resetScreen(lines: string[] = []): void {
+    buffer = [];
+    cursor = 0;
+    draft = '';
+    historyIndex = history.length;
+    atPrompt = false;
+    term.reset();
+    for (const line of lines) writeln(line);
+    startPrompt();
+  }
+
+  function setEnabled(value: boolean): void {
+    enabled = value;
+    host.dataset.shellEnabled = value ? 'true' : 'false';
+  }
+
+  function focus(): void {
+    term.focus();
+  }
+
+  const dataDisposable = term.onData(handleData);
+  const focusOnPointer = () => {
+    if (enabled) term.focus();
+  };
+  host.addEventListener('pointerdown', focusOnPointer);
+
+  return {
+    write: (text: string) => term.write(text),
+    writeln,
+    prompt,
+    focus,
+    resetScreen,
+    setEnabled,
+    dispose: () => {
+      dataDisposable.dispose();
+      host.removeEventListener('pointerdown', focusOnPointer);
+    },
+  };
 }
 
 export function printExecResponse(term: any, res: any): void {
