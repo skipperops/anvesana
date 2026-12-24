@@ -56,6 +56,9 @@ jobs:
       - name: Check deployment config and production headers
         run: npm run test:deploy
 
+      - name: Verify subpath build and prefixed runtime preview
+        run: npm run test:subpath
+
       - name: Run Chromium and Firefox end-to-end tests
         run: npm run test:browser
 

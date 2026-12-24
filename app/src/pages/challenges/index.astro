@@ -66,14 +66,12 @@ import { curriculumTracks, totalChallenges } from '../../content/curriculum';
   </div>
 
   <script>
-    import { challenges } from '../../content/challenges';
-    import { lessons } from '../../content/lessons';
     import { requireElement } from '../../lib/dom';
     import { downloadProgressBackup, initProgressImport } from '../../lib/progress-transfer';
     import { renderProgressPage } from '../../lib/progress-ui';
 
     function renderProgress(): void {
-      renderProgressPage({ lessons, challenges, summary: 'labs' });
+      renderProgressPage({ summary: 'labs' });
     }
 
     renderProgress();

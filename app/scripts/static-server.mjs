@@ -153,7 +153,13 @@ function resolveRequest(root, requestPath, search) {
   return { kind: 'missing' };
 }
 
-function createHandler(root, rules) {
+function normalizeBase(base) {
+  if (!base || base === '/') return '';
+  const prefixed = base.startsWith('/') ? base : `/${base}`;
+  return prefixed.replace(/\/+$/, '');
+}
+
+function createHandler(root, rules, base = '') {
   const notFoundPage = path.join(root, '404.html');
   return (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -180,7 +186,20 @@ function createHandler(root, rules) {
       return;
     }
 
-    const { headers: customHeaders, detached } = applyRules(rules, requestPath);
+    let mountPath = requestPath;
+    let outsideBase = false;
+    if (base) {
+      if (requestPath === base) {
+        mountPath = '/';
+      } else if (requestPath.startsWith(base + '/')) {
+        mountPath = requestPath.slice(base.length) || '/';
+      } else {
+        outsideBase = true;
+        mountPath = requestPath;
+      }
+    }
+
+    const { headers: customHeaders, detached } = applyRules(rules, mountPath);
     const baseHeaders = {
       'cache-control': DEFAULT_CACHE_CONTROL,
     };
@@ -189,15 +208,18 @@ function createHandler(root, rules) {
     }
     for (const name of detached) delete baseHeaders[name];
 
-    const resolved = resolveRequest(root, requestPath, url.search);
+    const resolved = outsideBase
+      ? { kind: 'missing' }
+      : resolveRequest(root, mountPath, url.search);
     if (resolved.kind === 'forbidden') {
       res.writeHead(403, { ...baseHeaders, 'content-type': 'text/plain; charset=utf-8' });
       res.end('forbidden');
       return;
     }
     if (resolved.kind === 'redirect') {
-      res.writeHead(308, { ...baseHeaders, location: resolved.location, 'content-type': 'text/plain; charset=utf-8' });
-      res.end(`redirecting to ${resolved.location}`);
+      const location = base ? `${base}${resolved.location}` : resolved.location;
+      res.writeHead(308, { ...baseHeaders, location, 'content-type': 'text/plain; charset=utf-8' });
+      res.end(`redirecting to ${location}`);
       return;
     }
 
@@ -238,8 +260,9 @@ function createHandler(root, rules) {
   };
 }
 
-export function startStaticServer({ root = DEFAULT_ROOT, host = '127.0.0.1', port = 0 } = {}) {
+export function startStaticServer({ root = DEFAULT_ROOT, host = '127.0.0.1', port = 0, base = '' } = {}) {
   const resolvedRoot = path.resolve(root);
+  const normalizedBase = normalizeBase(base);
   if (!fs.existsSync(path.join(resolvedRoot, 'index.html'))) {
     throw new Error(`built site not found at ${resolvedRoot}; run "npm run build" first`);
   }
@@ -248,7 +271,7 @@ export function startStaticServer({ root = DEFAULT_ROOT, host = '127.0.0.1', por
     throw new Error(`missing ${headersPath}; rebuild so deployment headers are generated`);
   }
   const rules = parseHeadersFile(fs.readFileSync(headersPath, 'utf8'));
-  const server = http.createServer(createHandler(resolvedRoot, rules));
+  const server = http.createServer(createHandler(resolvedRoot, rules, normalizedBase));
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => {
@@ -271,13 +294,15 @@ async function main() {
   const args = process.argv.slice(2);
   let port = Number(process.env.PORT || 4321);
   let root = DEFAULT_ROOT;
+  let base = '';
   for (let index = 0; index < args.length; index += 1) {
     if (args[index] === '--port' && args[index + 1]) port = Number(args[++index]);
     else if (args[index] === '--root' && args[index + 1]) root = path.resolve(args[++index]);
+    else if (args[index] === '--base' && args[index + 1]) base = args[++index];
   }
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`invalid port: ${port}`);
-  const preview = await startStaticServer({ root, port });
-  console.log(`Anvesana production preview: ${preview.url}`);
+  const preview = await startStaticServer({ root, port, base });
+  console.log(`Anvesana production preview: ${preview.url}${normalizeBase(base)}/`);
   const stop = async () => {
     await preview.close();
     process.exit(0);

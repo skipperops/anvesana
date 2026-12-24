@@ -93,23 +93,76 @@ function freshWorker() {
   await expectReject(client.exec('ls'), /failed state; restart is required/, 'requests reject while failed');
 }
 
-// 3. Per-request timeouts reject and clean up without poisoning the client.
+// 3. Exec timeouts interrupt/restore through the supervisor, then reject and stay usable.
 {
   MockWorker.instances = [];
-  const client = new EngineClient({ requestTimeoutMs: 25 });
+  const client = new EngineClient({ requestTimeoutMs: 20, recoveryTimeoutMs: 200 });
   const worker = freshWorker();
   worker.emit({ type: 'ready', abi: 1 });
   await client.waitForReady();
-  await expectReject(client.exec('sleep 10'), /timed out after 25ms/, 'request timeout rejects');
-  check('timeout does not mark client failed', client.currentState === 'ready', client.currentState);
+  const timedOut = client.exec('sleep 10');
   const timedOutId = worker.lastOfType('exec').id;
+  let settled = false;
+  timedOut.catch(() => {
+    settled = true;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 45));
+  const interrupt = worker.lastOfType('interrupt');
+  check(
+    'exec timeout sends supervisor interrupt recovery request',
+    !!interrupt && typeof interrupt.id === 'number' && interrupt.id > timedOutId,
+    { timedOutId, interrupt },
+  );
+  check('timeout waits for recovery acknowledgement before rejecting', settled === false, settled);
+  check('client stays ready while recovery is pending', client.currentState === 'ready', client.currentState);
+  worker.emit({
+    type: 'response',
+    id: interrupt.id,
+    response: { ok: true, type: 'interrupted', killed: true, restored: true },
+  });
+  await expectReject(timedOut, /timed out after 20ms/, 'request timeout rejects after recovery');
+  check('timeout does not mark client failed after recovery', client.currentState === 'ready', client.currentState);
+  check('timed-out exec settled after interrupt response', settled === true, settled);
   worker.emit({ type: 'response', id: timedOutId, response: { ok: true, stdout: 'late' } });
   const next = client.exec('echo ok');
   const nextId = worker.lastOfType('exec').id;
-  check('next request gets a fresh id', nextId > timedOutId, { timedOutId, nextId });
+  check('next request gets a fresh id', nextId > interrupt.id, { interruptId: interrupt.id, nextId });
   worker.emit({ type: 'response', id: nextId, response: { ok: true, stdout: 'ok' } });
   const response = await next;
-  check('client still works after timeout', response.stdout === 'ok', response);
+  check('client still works after timeout recovery', response.stdout === 'ok', response);
+}
+
+// 3b. Failed timeout recovery fails the client instead of staying ready over a live exec.
+{
+  MockWorker.instances = [];
+  const client = new EngineClient({ requestTimeoutMs: 15, recoveryTimeoutMs: 20 });
+  const worker = freshWorker();
+  worker.emit({ type: 'ready', abi: 1 });
+  await client.waitForReady();
+  const timedOut = client.exec('sleep forever');
+  await expectReject(timedOut, /timed out after 15ms/, 'timed-out exec rejects when recovery times out');
+  check('unacknowledged recovery marks client failed', client.currentState === 'failed', client.currentState);
+  check('unacknowledged recovery terminates worker', worker.terminated === true, worker.terminated);
+  await expectReject(client.exec('ls'), /failed state; restart is required/, 'failed recovery blocks further exec');
+}
+
+// 3c. An explicit failed interrupt response also fails the client.
+{
+  MockWorker.instances = [];
+  const client = new EngineClient({ requestTimeoutMs: 15, recoveryTimeoutMs: 150 });
+  const worker = freshWorker();
+  worker.emit({ type: 'ready', abi: 1 });
+  await client.waitForReady();
+  const timedOut = client.exec('sleep forever');
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const interrupt = worker.lastOfType('interrupt');
+  worker.emit({
+    type: 'response',
+    id: interrupt.id,
+    response: { ok: false, error: 'restore failed' },
+  });
+  await expectReject(timedOut, /timed out after 15ms/, 'failed recovery still rejects timeout');
+  check('failed interrupt recovery marks client failed', client.currentState === 'failed', client.currentState);
 }
 
 // 4. Events route to the matching request callback and responses resolve independently.

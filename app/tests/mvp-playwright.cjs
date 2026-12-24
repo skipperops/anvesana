@@ -263,6 +263,14 @@ async function runBrowser(name, browserType, url) {
     await waitTerminal(page, '#terminal-host', 'persisted-value');
     check('workspace survives reload via IndexedDB', true);
 
+    // A command that mutates the workspace but exits non-zero must still sync.
+    await typeTerminalCommand(page, '#terminal-host', 'echo failed-sync-value > failed.txt; false');
+    await page.reload({ waitUntil: 'load' });
+    await waitState(page, '#terminal-root', 'ready');
+    await typeTerminalCommand(page, '#terminal-host', 'cat failed.txt');
+    await waitTerminal(page, '#terminal-host', 'failed-sync-value');
+    check('failed command still syncs workspace changes to IndexedDB', true);
+
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.click('#export-workspace'),

@@ -1,5 +1,5 @@
-import { EngineSession } from '../lib/engine-session';
-import { requireElement, startElapsedTicker } from '../lib/dom';
+import { LabRuntime } from '../lib/lab-runtime';
+import { requireElement } from '../lib/dom';
 import {
   IndexedDbWorkspace,
   WORKSPACE_SCHEMA,
@@ -11,18 +11,8 @@ import {
   type ImportPreview,
   type WorkspaceData,
 } from '../lib/persistence';
-import {
-  attachShell,
-  mountTerminal,
-  printExecEvent,
-  printExecResponse,
-  type ShellHandle,
-} from '../lib/terminal-view';
-import {
-  STARTER_WORKSPACE,
-  WorkspaceSync,
-  readEngineWorkspace,
-} from '../lib/workspace';
+import { STARTER_WORKSPACE, WorkspaceSync, readEngineWorkspace } from '../lib/workspace';
+import type { EngineSession } from '../lib/engine-session';
 
 const root = document.querySelector<HTMLElement>('#terminal-root');
 if (root) {
@@ -36,30 +26,27 @@ if (root) {
   const previewEl = requireElement<HTMLElement>('#workspace-import-preview', root);
   const noticeEl = requireElement<HTMLElement>('#terminal-notice', root);
 
-  const term = mountTerminal(host, 18);
   const workspace = new IndexedDbWorkspace();
   const workspaceSync = new WorkspaceSync('/work');
-  let busy = false;
+  let runtime: LabRuntime | null = null;
   let readOnly = false;
-  let engineReady = false;
+  let bootCompleted = false;
   let persistenceAvailable = true;
   let syncNoticeActive = false;
   let pendingImport: WorkspaceData | null = null;
   let writerLock: { release(): Promise<void> } | null = null;
-  let shell: ShellHandle | null = null;
-  let session: EngineSession | null = null;
+
+  for (const button of [resetButton, stopButton, importButton, exportButton]) button.disabled = true;
 
   function syncButtons(): void {
-    resetButton.disabled = busy || readOnly || !engineReady;
-    stopButton.disabled = readOnly || !engineReady;
-    importButton.disabled = busy || readOnly || !engineReady;
-    exportButton.disabled = busy || !engineReady;
-  }
-
-  function setState(state: 'booting' | 'ready' | 'busy' | 'readonly' | 'error', label: string): void {
-    root!.dataset.engineState = state;
-    statusEl.textContent = label;
-    syncButtons();
+    const phase = runtime?.phase ?? 'booting';
+    const busy = runtime?.isBusy ?? true;
+    const ready = phase === 'ready';
+    const unavailable = phase === 'terminated';
+    resetButton.disabled = busy || readOnly || phase === 'booting' || unavailable;
+    stopButton.disabled = readOnly || !ready;
+    importButton.disabled = busy || readOnly || !ready;
+    exportButton.disabled = busy || !ready;
   }
 
   function showTerminalNotice(kind: 'success' | 'fail' | 'warning', text: string): void {
@@ -102,92 +89,39 @@ if (root) {
     previewEl.replaceChildren();
   }
 
-  function applyReadOnly(): void {
-    if (!readOnly) return;
-    shell?.setEnabled(false);
-    showTerminalNotice(
-      'warning',
-      'Read-only: another tab currently owns the workspace writer lock. Close that tab, then reload this one.',
-    );
-    setState('readonly', 'read-only (another tab owns the workspace)');
-    term.writeln('\x1b[33mRead-only: another tab is the workspace writer.\x1b[0m');
-  }
-
-  function setBusy(value: boolean, label = 'running…'): void {
-    busy = value;
-    if (readOnly) {
-      syncButtons();
-      return;
-    }
-    const healthy =
-      !session || (session.currentState !== 'failed' && session.currentState !== 'terminated');
-    shell?.setEnabled(!value && healthy);
-    if (value) setState('busy', label);
-    else if (healthy) setState('ready', 'ready');
-    else setState('error', 'engine failed — reset workspace to restart');
-  }
-
-  async function primeWorkspaceSync(files: Record<string, string>): Promise<void> {
-    if (!session) return;
+  async function primeWorkspaceSync(session: EngineSession, files: Record<string, string>): Promise<void> {
     try {
       await workspaceSync.primeFromEngine(session.client, files);
     } catch (error) {
       workspaceSync.prime(files);
       const message = error instanceof Error ? error.message : String(error);
-      term.writeln(
+      runtime?.term.writeln(
         '\x1b[33mWarning: could not index workspace metadata (' + message + '); next save will rescan.\x1b[0m',
       );
     }
   }
 
-  async function runTerminalCommand(command: string): Promise<void> {
-    if (busy || readOnly || !session) return;
-    setBusy(true, 'running…');
-    let streamedEvents = false;
-    const stopTicker = startElapsedTicker((seconds) => {
-      if (busy) statusEl.textContent = `running… ${seconds.toFixed(1)}s`;
-    }, 100);
+  /** Persist engine workspace changes after every settled command, including failed/timeout paths. */
+  async function syncWorkspaceAfterCommand(): Promise<void> {
+    if (!persistenceAvailable || !runtime) return;
+    const session = runtime.session;
+    if (session.currentState === 'failed' || session.currentState === 'terminated') return;
     try {
-      const res = await session.exec(command, {
-        onEvent: (event) => {
-          streamedEvents = true;
-          printExecEvent(term, event);
-        },
-      });
-      if (!streamedEvents) printExecResponse(term, res);
-      if (res.ok === false) {
-        term.writeln('\x1b[31mERROR: ' + (res.error || 'command failed') + '\x1b[0m');
-      } else if (persistenceAvailable) {
-        try {
-          await workspaceSync.sync(session.client, workspace);
-          clearSyncNotice();
-        } catch (error) {
-          showSyncFailure(error);
-          const message = error instanceof Error ? error.message : String(error);
-          term.writeln('\x1b[33mWarning: workspace save failed: ' + message + '\x1b[0m');
-        }
-      }
+      await workspaceSync.sync(session.client, workspace);
+      clearSyncNotice();
     } catch (error) {
-      term.writeln('\x1b[31mERROR: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
-    } finally {
-      stopTicker();
-      setBusy(false);
-    }
-  }
-
-  async function interruptRunningCommand(): Promise<void> {
-    if (!session) return;
-    try {
-      await session.interrupt();
-    } catch (error) {
-      term.writeln('\x1b[31mERROR: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
+      showSyncFailure(error);
+      const message = error instanceof Error ? error.message : String(error);
+      runtime.term.writeln('\x1b[33mWarning: workspace save failed: ' + message + '\x1b[0m');
     }
   }
 
   async function exportWorkspace(): Promise<void> {
-    if (busy || !engineReady || !session) return;
+    if (!runtime || runtime.isLocked || runtime.isBusy || runtime.phase !== 'ready') return;
     try {
-      const files = await readEngineWorkspace(session.client);
+      const files = await runtime.runExclusive('exporting…', (session) =>
+        readEngineWorkspace(session.client),
+      );
       const data: WorkspaceData = { schema: WORKSPACE_SCHEMA, files };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -200,6 +134,8 @@ if (root) {
       showBackupNotice('success', `Exported ${Object.keys(files).length} file(s) from /work.`);
     } catch (error) {
       showBackupNotice('fail', 'Export failed: ' + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      runtime?.shell.focus();
     }
   }
 
@@ -225,14 +161,14 @@ if (root) {
     cancel.textContent = 'Cancel';
     cancel.addEventListener('click', () => {
       clearImportPreview();
-      shell?.focus();
+      runtime?.shell.focus();
     });
     actions.append(confirm, cancel);
     previewEl.append(text, actions);
   }
 
   async function confirmImport(): Promise<void> {
-    if (busy || readOnly || !session) return;
+    if (!runtime || readOnly || runtime.isBusy || runtime.phase !== 'ready') return;
     const data = pendingImport;
     if (!data || !validateWorkspace(data).ok) {
       showBackupNotice('fail', 'Import rejected: invalid workspace data.');
@@ -241,67 +177,68 @@ if (root) {
     const files = data.files;
     const count = Object.keys(files).length;
     clearImportPreview();
-    setBusy(true, 'importing…');
     try {
-      await workspace.replaceAll(files);
-      await session.reinit({ mode: 'workspace', fixtures: files });
-      await primeWorkspaceSync(files);
-      shell?.resetScreen([`Imported ${count} file(s) into /work.`]);
+      await runtime.runExclusive('importing…', async (session) => {
+        await workspace.replaceAll(files);
+        await session.reinit({ mode: 'workspace', fixtures: files });
+        await primeWorkspaceSync(session, files);
+      });
+      runtime.shell.resetScreen([`Imported ${count} file(s) into /work.`]);
       showBackupNotice('success', `Imported ${count} file(s). Workspace replaced.`);
     } catch (error) {
       showBackupNotice('fail', 'Import failed: ' + (error instanceof Error ? error.message : String(error)));
     } finally {
-      setBusy(false);
-      shell?.focus();
+      runtime?.shell.focus();
     }
   }
 
-  shell = attachShell(term, host, {
-    prompt: '$ ',
-    history: loadCommandHistory(localStorage),
-    onSubmit: runTerminalCommand,
-    onInterrupt: interruptRunningCommand,
-    onHistoryChange: (history) => {
-      if (!saveCommandHistory(localStorage, history)) {
-        showTerminalNotice('warning', 'Command history could not be saved to Local Storage.');
-      }
-    },
-  });
-  shell.setEnabled(false);
-  syncButtons();
-
-  stopButton.addEventListener('click', () => {
-    void interruptRunningCommand();
-  });
-
-  resetButton.addEventListener('click', async () => {
-    if (busy || readOnly || !session) return;
+  async function resetWorkspace(): Promise<void> {
+    if (!runtime || readOnly || runtime.isBusy || runtime.phase === 'booting' || runtime.phase === 'terminated') return;
     if (!window.confirm('Reset the workspace to the starter files? This replaces your saved files in this browser.')) return;
     clearImportPreview();
-    setBusy(true, 'resetting…');
     try {
-      if (persistenceAvailable) {
-        try {
-          await workspace.replaceAll(STARTER_WORKSPACE);
-        } catch (error) {
-          persistenceAvailable = false;
-          showSyncFailure(error, true);
+      await runtime.runExclusive('resetting…', async (session) => {
+        if (persistenceAvailable) {
+          try {
+            await workspace.replaceAll(STARTER_WORKSPACE);
+          } catch (error) {
+            persistenceAvailable = false;
+            showSyncFailure(error, true);
+          }
         }
-      }
-      if (session.currentState === 'failed') {
-        await session.restart({ mode: 'workspace', fixtures: STARTER_WORKSPACE });
-      } else {
-        await session.reinit({ mode: 'workspace', fixtures: STARTER_WORKSPACE });
-      }
-      await primeWorkspaceSync(STARTER_WORKSPACE);
-      clearSyncNotice();
-      shell?.resetScreen(['Workspace reset to starter files.']);
+        const init = { mode: 'workspace' as const, fixtures: STARTER_WORKSPACE };
+        if (session.currentState === 'failed') {
+          await session.restart(init);
+        } else {
+          await session.reinit(init);
+        }
+        await primeWorkspaceSync(session, STARTER_WORKSPACE);
+        clearSyncNotice();
+      });
+      runtime.shell.resetScreen(['Workspace reset to starter files.']);
     } catch (error) {
-      term.writeln('\x1b[31mERROR: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
+      runtime.term.writeln('\x1b[31mERROR: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
     } finally {
-      setBusy(false);
-      shell?.focus();
+      runtime.shell.focus();
     }
+  }
+
+  function applyReadOnly(): void {
+    if (!runtime || !readOnly) return;
+    runtime.setLocked(true, 'read-only (another tab owns the workspace)');
+    showTerminalNotice(
+      'warning',
+      'Read-only: another tab currently owns the workspace writer lock. Close that tab, then reload this one.',
+    );
+    runtime.term.writeln('\x1b[33mRead-only: another tab is the workspace writer.\x1b[0m');
+  }
+
+  stopButton.addEventListener('click', () => {
+    void runtime?.interrupt();
+  });
+
+  resetButton.addEventListener('click', () => {
+    void resetWorkspace();
   });
 
   exportButton.addEventListener('click', () => {
@@ -309,7 +246,7 @@ if (root) {
   });
 
   importButton.addEventListener('click', () => {
-    if (busy || readOnly || !engineReady) return;
+    if (!runtime || runtime.isBusy || readOnly || runtime.phase !== 'ready') return;
     importFile.value = '';
     importFile.click();
   });
@@ -336,24 +273,14 @@ if (root) {
 
   window.addEventListener('pagehide', () => {
     if (writerLock) void writerLock.release();
-    shell?.dispose();
-    session?.dispose();
+    runtime?.dispose();
   });
-
-  term.writeln('Anvesana Full Terminal');
-  term.writeln('Workspace is stored locally in IndexedDB.');
-  term.writeln('Type a command and press Enter. Use Up/Down for history.');
 
   (async () => {
     try {
       const lock = await acquireWriterLock();
       readOnly = !lock.acquired;
       writerLock = lock;
-      if (readOnly) {
-        applyReadOnly();
-      } else {
-        setState('booting', 'Booting engine and workspace…');
-      }
 
       let files: Record<string, string> = {};
       try {
@@ -362,9 +289,7 @@ if (root) {
         persistenceAvailable = false;
         showSyncFailure(error, true);
         const message = error instanceof Error ? error.message : String(error);
-        term.writeln(
-          '\x1b[33mWarning: IndexedDB unavailable (' + message + '); using memory-only workspace.\x1b[0m',
-        );
+        host.dataset.initWarning = message;
       }
       if (Object.keys(files).length === 0) {
         files = { ...STARTER_WORKSPACE };
@@ -374,35 +299,75 @@ if (root) {
           } catch (error) {
             persistenceAvailable = false;
             showSyncFailure(error, true);
+            const message = error instanceof Error ? error.message : String(error);
+            host.dataset.initWarning = message;
           }
         }
       }
 
-      session = new EngineSession({
-        init: { mode: 'workspace', fixtures: files },
-        onState: (state, error) => {
-          if (state !== 'failed') return;
-          const message = error?.message || 'unknown error';
-          setState('error', 'engine failed — reset workspace to restart');
-          shell?.setEnabled(false);
-          showTerminalNotice('fail', `Engine failed: ${message}. Reset workspace to restart.`);
-          if (engineReady) term.writeln('\x1b[31mFATAL: ' + message + '\x1b[0m');
+      const bootFiles = files;
+      runtime = new LabRuntime({
+        root,
+        statusEl,
+        terminalHost: host,
+        rows: 18,
+        init: { mode: 'workspace', fixtures: bootFiles },
+        prompt: '$ ',
+        history: loadCommandHistory(localStorage),
+        status: {
+          booting: 'Booting engine and workspace…',
+          failed: 'engine failed — reset workspace to restart',
+          readonly: 'read-only (another tab owns the workspace)',
+        },
+        onPhaseChange: () => syncButtons(),
+        onBooted: async (session) => {
+          await primeWorkspaceSync(session, bootFiles);
+          bootCompleted = true;
+        },
+        onEngineFailure: (error) => {
+          showTerminalNotice('fail', `Engine failed: ${error.message}. Reset workspace to restart.`);
+          syncButtons();
+          if (bootCompleted) runtime?.term.writeln('\x1b[31mFATAL: ' + error.message + '\x1b[0m');
+        },
+        onCommandSettled: () => syncWorkspaceAfterCommand(),
+        onHistoryChange: (history) => {
+          if (!saveCommandHistory(localStorage, history)) {
+            showTerminalNotice('warning', 'Command history could not be saved to Local Storage.');
+          }
         },
       });
-      const ready = await session.boot({ mode: 'workspace', fixtures: files });
-      engineReady = true;
-      await primeWorkspaceSync(files);
+      if (readOnly) applyReadOnly();
       syncButtons();
-      term.writeln('\x1b[32mengine ready — workspace loaded\x1b[0m');
-      if (!readOnly) {
-        shell?.setEnabled(true);
-        shell?.prompt();
-        setState('ready', `ready (ABI ${ready.abi ?? '?'})`);
-        shell?.focus();
+
+      runtime.term.writeln('Anvesana Full Terminal');
+      runtime.term.writeln('Workspace is stored locally in IndexedDB.');
+      runtime.term.writeln('Type a command and press Enter. Use Up/Down for history.');
+      if (!persistenceAvailable) {
+        const message = host.dataset.initWarning || 'unavailable';
+        runtime.term.writeln(
+          '\x1b[33mWarning: IndexedDB unavailable (' + message + '); using memory-only workspace.\x1b[0m',
+        );
+      }
+
+      try {
+        await runtime.boot();
+        runtime.term.writeln('\x1b[32mengine ready — workspace loaded\x1b[0m');
+        syncButtons();
+        if (!readOnly) runtime.shell.focus();
+      } catch (error) {
+        syncButtons();
+        runtime.term.writeln(
+          '\x1b[31mFATAL: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m',
+        );
       }
     } catch (error) {
-      setState('error', 'engine failed to start');
-      term.writeln('\x1b[31mFATAL: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
+      root!.dataset.engineState = 'error';
+      statusEl.textContent = 'engine failed to start';
+      syncButtons();
+      const message = error instanceof Error ? error.message : String(error);
+      noticeEl.hidden = false;
+      noticeEl.className = 'notice fail';
+      noticeEl.textContent = 'Engine failed to start: ' + message;
     }
   })();
 }

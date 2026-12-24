@@ -59,6 +59,9 @@ jobs:
       - name: Check deployment config and production headers
         run: npm run test:deploy
 
+      - name: Verify subpath build and prefixed runtime preview
+        run: npm run test:subpath
+
       - name: Dry-run Cloudflare static-assets bundle
         run: npx wrangler deploy --dry-run
         env:

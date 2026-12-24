@@ -28,4 +28,3 @@ export function challengePath(challenge: Pick<Challenge, 'id'>): string {
   return withBase(`/challenges/${challenge.id}/`);
 }
 
-export const tracks = Array.from(new Set(challenges.map((challenge) => challenge.track)));

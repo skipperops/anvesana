@@ -1,11 +1,10 @@
-import { getLesson } from '../content/lessons';
 import { requireElement } from '../lib/dom';
-import { loadProgress, recordLessonCompleted } from '../lib/persistence';
+import { loadProgress, recordLessonCompleted } from '../lib/persistence/progress';
 
 const root = document.querySelector<HTMLElement>('#lesson-root');
 if (root) {
   const lessonId = root.dataset.lessonId || '';
-  if (!getLesson(lessonId)) throw new Error(`unknown lesson: ${lessonId}`);
+  if (!lessonId) throw new Error('missing lesson id');
 
   const button = requireElement<HTMLButtonElement>('#lesson-complete', root);
   const note = root.querySelector<HTMLElement>('#lesson-complete-note');

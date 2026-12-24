@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertValidChallenge, assertValidLesson, validateChallenge, validateLesson } from '../src/content/schema.ts';
 import { splitInlineCode } from '../src/lib/rich-text.ts';
+import { loadTsModule } from './ts-module.mjs';
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const results = [];
@@ -26,6 +27,63 @@ const challenges = jsonFiles('challenges');
 const lessons = jsonFiles('lessons');
 check('five challenge fixtures validate at runtime', challenges.length === 5 && challenges.every(({ value }) => validateChallenge(value).length === 0), challenges.map(({ name, value }) => ({ name, errors: validateChallenge(value) })));
 check('five lesson fixtures validate at runtime', lessons.length === 5 && lessons.every(({ value }) => validateLesson(value).length === 0), lessons.map(({ name, value }) => ({ name, errors: validateLesson(value) })));
+
+const badTrackChallenge = structuredClone(challenges[0].value);
+badTrackChallenge.track = 'Invented Track';
+check(
+  'challenge validator rejects unknown track names',
+  validateChallenge(badTrackChallenge).some((e) => e.includes('track must be one of')),
+  validateChallenge(badTrackChallenge),
+);
+const badTrackLesson = structuredClone(lessons[0].value);
+badTrackLesson.track = 'Invented Track';
+check(
+  'lesson validator rejects unknown track names',
+  validateLesson(badTrackLesson).some((e) => e.includes('track must be one of')),
+  validateLesson(badTrackLesson),
+);
+const schemaModule = await loadTsModule('src/content/schema.ts');
+check(
+  'central track catalog lists four tracks in order',
+  JSON.stringify(schemaModule.listTrackNames()) ===
+    JSON.stringify(['Linux CLI Fundamentals', 'Log Analysis', 'Text Processing', 'Shell Workflows']),
+  schemaModule.listTrackNames(),
+);
+const curriculumModule = await loadTsModule('src/content/curriculum.ts');
+check(
+  'authored curriculum passes integrity checks',
+  curriculumModule.totalLessons === 5 &&
+    curriculumModule.totalChallenges === 5 &&
+    curriculumModule.curriculumTracks.length === 4 &&
+    curriculumModule.collectCurriculumErrors(
+      Array.from({ length: 5 }, (_, i) => ({ id: 'l' + i, order: i + 1, track: 'Log Analysis', practiceChallenges: [] })),
+      Array.from({ length: 5 }, (_, i) => ({ id: 'c' + i, order: i + 1, track: 'Text Processing' })),
+    ).length === 0,
+);
+check(
+  'curriculum validation catches duplicate/unknown ids, orders, tracks, and references',
+  (() => {
+    const errors = curriculumModule.collectCurriculumErrors(
+      [
+        { id: 'l1', order: 1, track: 'Log Analysis', practiceChallenges: ['missing-c'] },
+        { id: 'l1', order: 1, track: 'Imaginary', practiceChallenges: [] },
+      ],
+      [
+        { id: 'c1', order: 1, track: 'Text Processing' },
+        { id: 'c1', order: 1, track: 'Imaginary' },
+      ],
+    );
+    return (
+      errors.some((e) => e.includes('duplicate lesson id: l1')) &&
+      errors.some((e) => e.includes('duplicate lesson order: 1')) &&
+      errors.some((e) => e.includes('lesson l1 has unknown track: Imaginary')) &&
+      errors.some((e) => e.includes('duplicate challenge id: c1')) &&
+      errors.some((e) => e.includes('duplicate challenge order: 1')) &&
+      errors.some((e) => e.includes('challenge c1 has unknown track: Imaginary')) &&
+      errors.some((e) => e.includes('lesson l1 references unknown challenge: missing-c'))
+    );
+  })(),
+);
 
 const sampleChallenge = structuredClone(challenges[0].value);
 sampleChallenge.difficulty = 'Expert';

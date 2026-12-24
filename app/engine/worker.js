@@ -5,12 +5,14 @@
  * actual engine in a nested worker (`worker.js?role=engine`). Normal requests
  * are forwarded unchanged. When an `interrupt` arrives while an `exec` is in
  * flight, the supervisor terminates the nested engine worker immediately,
- * acknowledges the interrupt, respawns the engine, restores the pre-command
- * snapshot (or re-mounts the session fixtures when no snapshot exists), and
- * resolves the interrupted exec with cooperative-cancel status.
+ * respawns the engine, restores the pre-command snapshot (or re-mounts the
+ * session fixtures when no snapshot exists), and only then acknowledges the
+ * interrupt and resolves the interrupted exec with status 124.
  *
  * App-owned hardening over the PoC supervisor:
- * - preserves the last session fixtures across respawns;
+ * - fails the whole session on unexpected nested-worker loss instead of
+ *   silently re-initializing from stale session fixtures (which could roll
+ *   back IndexedDB workspace state on the next sync);
  * - drops dead inner workers and rejects their pending calls on crash;
  * - forwards response events before the final response so clients can consume
  *   them as a chunk stream.
@@ -66,7 +68,11 @@ if (IS_ENGINE_WORKER) {
   let restoring = null;
   let ensuring = null;
   let sessionInitialized = false;
-  let needsInit = false;
+  let poisonedError = null;
+
+  function asError(value) {
+    return value instanceof Error ? value : new Error(String(value && value.message || value));
+  }
 
   function rejectInnerPending(error) {
     for (const [, p] of innerPending) p.reject(error);
@@ -74,21 +80,57 @@ if (IS_ENGINE_WORKER) {
   }
 
   function disposeInner(reason) {
-    if (inner) {
-      try { inner.terminate(); } catch (_) {}
-    }
+    const worker = inner;
     inner = null;
     innerBoot = null;
     sessionInitialized = false;
-    needsInit = false;
+    if (worker) {
+      try { worker.terminate(); } catch (_) {}
+    }
     rejectInnerPending(new Error(reason || 'engine worker stopped'));
   }
 
+  function invalidateSnapshot() {
+    snapshotValid = false;
+    cachedSnapshot = null;
+  }
+
+  /**
+   * Unexpected nested-worker loss poisons the supervisor. In workspace mode
+   * the IndexedDB copy may be newer than the last session init fixtures, so
+   * re-seeding from fixtures would let the next sync roll the workspace back.
+   * The client receives a top-level fatal and must restart from persisted
+   * state before accepting commands again.
+   */
+  function poisonSession(value) {
+    const error = asError(value);
+    const first = !poisonedError;
+    if (first) poisonedError = error;
+    const worker = inner;
+    inner = null;
+    innerBoot = null;
+    sessionInitialized = false;
+    activeExec = null;
+    invalidateSnapshot();
+    if (worker) {
+      try { worker.terminate(); } catch (_) {}
+    }
+    rejectInnerPending(poisonedError);
+    if (first) {
+      self.postMessage({ type: 'fatal', error: String(poisonedError.message || poisonedError) });
+    }
+  }
+
+  function reportRequestFailure(id, value) {
+    const error = asError(value);
+    self.postMessage({ type: 'fatal', id, error: String(error.message || error) });
+  }
+
   function spawnInner() {
+    if (poisonedError) return Promise.reject(poisonedError);
     if (innerBoot) return innerBoot;
     const worker = new Worker('./worker.js?role=engine');
     inner = worker;
-    if (innerPending.size > 0) rejectInnerPending(new Error('engine worker replaced'));
     innerSeq = 0;
     innerBoot = new Promise((resolve, reject) => {
       let booted = false;
@@ -100,27 +142,17 @@ if (IS_ENGINE_WORKER) {
           return;
         }
         if (msg.type === 'fatal') {
-          const error = new Error(msg.error || 'engine worker failed');
+          const error = asError(msg.error || 'engine worker failed');
           if (msg.id !== undefined && innerPending.has(msg.id)) {
             const p = innerPending.get(msg.id);
             innerPending.delete(msg.id);
             p.reject(error);
           } else if (!booted) {
             reject(error);
-            if (inner === worker) {
-              inner = null;
-              innerBoot = null;
-              needsInit = sessionInitialized;
-            }
-          } else {
-            rejectInnerPending(error);
-            if (inner === worker) {
-              inner = null;
-              innerBoot = null;
-              needsInit = sessionInitialized;
-            }
-            try { worker.terminate(); } catch (_) {}
           }
+          // Any nested-engine fatal is an unexpected engine failure. Do not
+          // auto-reinitialize from session fixtures; fail the outer session.
+          if (inner === worker) poisonSession(error);
           return;
         }
         if (msg.type === 'response' && innerPending.has(msg.id)) {
@@ -133,13 +165,7 @@ if (IS_ENGINE_WORKER) {
         const detail = e && (e.message || e.error || e.type) || e;
         const err = new Error('engine worker error: ' + detail);
         if (!booted) reject(err);
-        rejectInnerPending(err);
-        if (inner === worker) {
-          inner = null;
-          innerBoot = null;
-          needsInit = sessionInitialized;
-        }
-        try { worker.terminate(); } catch (_) {}
+        if (inner === worker) poisonSession(err);
       };
       worker.onerror = failSpawn;
       worker.onmessageerror = failSpawn;
@@ -162,21 +188,17 @@ if (IS_ENGINE_WORKER) {
       throw new Error(response.error || 'engine re-initialization failed');
     }
     sessionInitialized = true;
-    needsInit = false;
   }
 
   async function ensureInner() {
+    if (poisonedError) throw poisonedError;
     if (restoring) await restoring;
+    if (poisonedError) throw poisonedError;
     if (ensuring) return ensuring;
-    if (inner && innerBoot && !needsInit) return innerBoot;
+    if (inner && innerBoot) return innerBoot;
     ensuring = (async () => {
-      let info;
-      if (!inner) {
-        info = await spawnInner();
-      } else {
-        info = await innerBoot;
-      }
-      if (needsInit) await reinitializeInner();
+      const info = await spawnInner();
+      if (poisonedError) throw poisonedError;
       return info;
     })().finally(() => {
       ensuring = null;
@@ -203,11 +225,6 @@ if (IS_ENGINE_WORKER) {
     self.postMessage({ type: 'response', id, response });
   }
 
-  function invalidateSnapshot() {
-    snapshotValid = false;
-    cachedSnapshot = null;
-  }
-
   function cloneFixtures(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
     const copy = {};
@@ -231,11 +248,9 @@ if (IS_ENGINE_WORKER) {
   }
 
   async function freshInnerFromState() {
-    innerBoot = null;
-    inner = null;
-    needsInit = false;
-    sessionInitialized = false;
+    disposeInner('session recreated');
     await spawnInner();
+    if (poisonedError) throw poisonedError;
     await reinitializeInner();
   }
 
@@ -261,8 +276,10 @@ if (IS_ENGINE_WORKER) {
   }
 
   async function handleExec(msg) {
+    if (poisonedError) throw poisonedError;
     if (activeExec) throw new Error('another exec is already active');
     await ensureInner();
+    if (poisonedError) throw poisonedError;
     if (activeExec) throw new Error('another exec is already active');
     // Reserve the active slot before taking the pre-exec snapshot so an
     // interrupt arriving during preparation is not mistaken for an idle
@@ -295,6 +312,7 @@ if (IS_ENGINE_WORKER) {
       forwardResponse(active.id, response);
     } catch (e) {
       if (active.interrupted) return;
+      if (poisonedError) return; // poisonSession already sent the top-level fatal
       activeExec = null;
       invalidateSnapshot();
       self.postMessage({ type: 'fatal', id: active.id, error: String(e && e.message || e) });
@@ -302,6 +320,10 @@ if (IS_ENGINE_WORKER) {
   }
 
   function handleInterrupt(msg) {
+    if (poisonedError) {
+      reportRequestFailure(msg.id, poisonedError);
+      return;
+    }
     if (!activeExec) {
       // No running command: deliver the normal cooperative interrupt message.
       (async () => {
@@ -310,7 +332,7 @@ if (IS_ENGINE_WORKER) {
           const response = await innerRequest(msg);
           self.postMessage({ type: 'response', id: msg.id, response });
         } catch (e) {
-          self.postMessage({ type: 'fatal', id: msg.id, error: String(e && e.message || e) });
+          reportRequestFailure(msg.id, e);
         }
       })();
       return;
@@ -330,14 +352,15 @@ if (IS_ENGINE_WORKER) {
           }
         } catch (_) { /* command never started; fresh fixtures restore state */ }
       }
+      if (poisonedError) throw poisonedError;
       // Kill the synchronous WASM execution immediately. The nested worker
       // cannot process messages while executing, so termination is the backstop.
       disposeInner('interrupted');
+      await respawnAndRestore(snapshot);
       self.postMessage({
         type: 'response', id: msg.id,
-        response: { ok: true, type: 'interrupted', killed: true, restored: false }
+        response: { ok: true, type: 'interrupted', killed: true, restored: true }
       });
-      await respawnAndRestore(snapshot);
       const interruptedResponse = {
         ok: true,
         stdout: '', stderr: '',
@@ -354,7 +377,7 @@ if (IS_ENGINE_WORKER) {
       forwardResponse(active.id, interruptedResponse);
     };
     finalize().catch((e) => {
-      self.postMessage({ type: 'fatal', id: active.id, error: String(e && e.message || e) });
+      if (!poisonedError) poisonSession(e);
     });
   }
 
@@ -366,8 +389,12 @@ if (IS_ENGINE_WORKER) {
         const info = await spawnInner();
         self.postMessage({ type: 'ready', abi: info.abi, supervised: true });
       } catch (e) {
-        self.postMessage({ type: 'fatal', error: String(e && e.message || e) });
+        if (!poisonedError) self.postMessage({ type: 'fatal', error: String(e && e.message || e) });
       }
+      return;
+    }
+    if (poisonedError) {
+      reportRequestFailure(msg.id, poisonedError);
       return;
     }
     if (msg.type === 'interrupt') {
@@ -378,7 +405,7 @@ if (IS_ENGINE_WORKER) {
       try {
         await handleExec(msg);
       } catch (e) {
-        self.postMessage({ type: 'fatal', id: msg.id, error: String(e && e.message || e) });
+        reportRequestFailure(msg.id, e);
       }
       return;
     }
@@ -395,10 +422,9 @@ if (IS_ENGINE_WORKER) {
           throw new Error(response.error || 'session re-initialization failed');
         }
         sessionInitialized = true;
-        needsInit = false;
         forwardResponse(msg.id, response);
       } catch (e) {
-        self.postMessage({ type: 'fatal', id: msg.id, error: String(e && e.message || e) });
+        reportRequestFailure(msg.id, e);
       }
       return;
     }
@@ -406,14 +432,13 @@ if (IS_ENGINE_WORKER) {
       try {
         if (activeExec) throw new Error('cannot reset while exec is active');
         invalidateSnapshot();
-        disposeInner('session reset');
         await freshInnerFromState();
         self.postMessage({
           type: 'response', id: msg.id,
           response: { ok: true, type: 'ready', mode: sessionState.mode }
         });
       } catch (e) {
-        self.postMessage({ type: 'fatal', id: msg.id, error: String(e && e.message || e) });
+        reportRequestFailure(msg.id, e);
       }
       return;
     }
@@ -423,7 +448,6 @@ if (IS_ENGINE_WORKER) {
       const response = await innerRequest(msg);
       if (msg.type === 'init' && response && response.ok !== false) {
         sessionInitialized = true;
-        needsInit = false;
       }
       if (msg.type === 'snapshot' && response && response.ok) {
         cachedSnapshot = { base64: response.base64, hash: response.hash };
@@ -431,7 +455,7 @@ if (IS_ENGINE_WORKER) {
       }
       forwardResponse(msg.id, response);
     } catch (e) {
-      self.postMessage({ type: 'fatal', id: msg.id, error: String(e && e.message || e) });
+      reportRequestFailure(msg.id, e);
     }
   };
 }

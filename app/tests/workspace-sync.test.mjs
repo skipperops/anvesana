@@ -19,7 +19,17 @@ function makeEngine(initial) {
   for (const [rel, content] of Object.entries(initial)) {
     files.set(rel, { content, mtime: ++clock });
   }
+  function snapshotHash() {
+    return JSON.stringify(
+      [...files.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([rel, meta]) => [rel, meta.content, meta.mtime]),
+    );
+  }
   const client = {
+    async snapshot() {
+      return { ok: true, type: 'snapshot', hash: snapshotHash(), base64: 'c25hcA==' };
+    },
     async fsList(dir) {
       const prefix = dir === '/work' ? '' : dir.replace(/^\/work\//, '');
       if (prefix && ![...files.keys()].some((rel) => rel.startsWith(prefix + '/'))) {
@@ -54,11 +64,21 @@ function makeEngine(initial) {
     write(rel, content) {
       files.set(rel, { content, mtime: ++clock });
     },
+    /** Simulate an anomalous same-size overwrite that did not advance mtime. */
+    overwriteSameMeta(rel, content) {
+      const previous = files.get(rel);
+      if (!previous) throw new Error('missing file ' + rel);
+      if (encoder.encode(previous.content).length !== encoder.encode(content).length) {
+        throw new Error('overwriteSameMeta requires equal byte length');
+      }
+      files.set(rel, { content, mtime: previous.mtime });
+    },
     remove(rel) {
       files.delete(rel);
     },
     reads,
     files,
+    snapshotHash,
   };
   return client;
 }
@@ -115,12 +135,18 @@ const initial = {
   );
 }
 
-// Prime + read-only sync does no fsRead and no persistence write.
+// Prime verifies content equality then read-only sync does no fsRead / write.
 {
   const engine = makeEngine(initial);
   const writer = makeWriter();
   const sync = new WorkspaceSync('/work');
   await sync.primeFromEngine(engine, initial);
+  check(
+    'primeFromEngine verifies each equal-size file by reading it',
+    engine.reads.length === 3 && JSON.stringify([...engine.reads].sort()) === JSON.stringify(['/work/README.txt', '/work/logs/app.log', '/work/notes/example.txt']),
+    engine.reads,
+  );
+  engine.reads.length = 0;
   const stats = await sync.sync(engine, writer);
   check(
     'unchanged workspace only lists metadata',
@@ -130,12 +156,59 @@ const initial = {
   check('unchanged workspace performs no persistence write', writer.calls.length === 0, writer.calls);
 }
 
+// Prime does not trust size alone: same-size differing IndexedDB content is repaired.
+{
+  const engine = makeEngine({ 'a.txt': 'hello\n', 'b.txt': 'world\n' });
+  const writer = makeWriter();
+  writer.stored.set('a.txt', 'HELLO\n');
+  writer.stored.set('b.txt', 'world\n');
+  const sync = new WorkspaceSync('/work');
+  await sync.primeFromEngine(engine, { 'a.txt': 'HELLO\n', 'b.txt': 'world\n' });
+  check('primeFromEngine reads equal-size mismatched file', engine.reads.includes('/work/a.txt'), engine.reads);
+  const stats = await sync.sync(engine, writer);
+  check(
+    'mismatched equal-size IndexedDB file is reread and repaired',
+    stats.read === 1 &&
+      stats.written === 1 &&
+      stats.unchanged === 1 &&
+      writer.stored.get('a.txt') === 'hello\n' &&
+      writer.stored.get('b.txt') === 'world\n',
+    { stats, stored: [...writer.stored.entries()], reads: engine.reads },
+  );
+  const clean = await sync.sync(engine, writer);
+  check('repaired workspace sync becomes read-only', clean.read === 0 && clean.written === 0 && clean.unchanged === 2, clean);
+}
+
+// Snapshot fingerprint catches same-size/same-mtime overwrites and forces a rescan.
+{
+  const engine = makeEngine({ 'a.txt': 'aaaa', 'b.txt': 'bbbb' });
+  const writer = makeWriter();
+  writer.stored.set('a.txt', 'aaaa');
+  writer.stored.set('b.txt', 'bbbb');
+  const sync = new WorkspaceSync('/work');
+  await sync.primeFromEngine(engine, { 'a.txt': 'aaaa', 'b.txt': 'bbbb' });
+  engine.reads.length = 0;
+  engine.overwriteSameMeta('a.txt', 'AAAA');
+  const stats = await sync.sync(engine, writer);
+  check(
+    'fingerprint change with unchanged metadata forces full reread and repairs content',
+    stats.read === 2 &&
+      stats.written === 1 &&
+      writer.stored.get('a.txt') === 'AAAA' &&
+      JSON.stringify([...engine.reads].sort()) === JSON.stringify(['/work/a.txt', '/work/b.txt']),
+    { stats, reads: engine.reads, stored: [...writer.stored.entries()] },
+  );
+  const clean = await sync.sync(engine, writer);
+  check('sync after fingerprint rescan is read-only', clean.read === 0 && clean.written === 0 && clean.unchanged === 2, clean);
+}
+
 // Single changed file: one fsRead, one put, one transaction.
 {
   const engine = makeEngine(initial);
   const writer = makeWriter();
   const sync = new WorkspaceSync('/work');
   await sync.primeFromEngine(engine, initial);
+  engine.reads.length = 0;
   engine.write('logs/app.log', 'changed\n');
   const stats = await sync.sync(engine, writer);
   check(

@@ -25,6 +25,7 @@ function normalizeBase(value) {
 
 export default defineConfig({
   base: normalizeBase(process.env.ANVESANA_BASE_PATH),
+  outDir: process.env.ANVESANA_OUT_DIR || './dist',
   output: 'static',
   trailingSlash: 'always',
   build: {

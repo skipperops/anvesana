@@ -1,11 +1,11 @@
+import { exportProgress } from './persistence/progress';
 import {
   PROGRESS_SCHEMA,
-  exportProgress,
   parseImportJSON,
   validateProgress,
   type ProgressData,
   type StorageLike,
-} from './persistence';
+} from './persistence/validation';
 
 export function downloadProgressBackup(storage: StorageLike, filename = 'anvesana-progress.json'): void {
   const text = exportProgress(storage);

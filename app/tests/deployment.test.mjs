@@ -194,6 +194,76 @@ for (const page of builtPages) {
   );
 }
 
+// 3b. Client bundle isolation: each lazy challenge chunk carries only its own
+// payload, no eager HTML or shared script embeds hidden fixtures, and page
+// scripts do not eagerly import lazy challenge JSON chunks.
+{
+  const astroFiles = fs.readdirSync(path.join(distRoot, '_astro'));
+  const jsFiles = astroFiles.filter((name) => name.endsWith('.js'));
+  const chunks = new Map(
+    jsFiles.map((name) => [name, fs.readFileSync(path.join(distRoot, '_astro', name), 'utf8')]),
+  );
+  const htmlFiles = [];
+  for (const entry of fs.readdirSync(distRoot, { recursive: true })) {
+    if (String(entry).endsWith('.html')) htmlFiles.push(path.join(distRoot, String(entry)));
+  }
+  const htmlTexts = htmlFiles.map((file) => ({ file, text: fs.readFileSync(file, 'utf8') }));
+  const challengeDir = path.join(appRoot, 'src', 'content', 'challenges');
+  const challengeSources = fs
+    .readdirSync(challengeDir)
+    .filter((name) => name.endsWith('.json'))
+    .sort()
+    .map((name) => JSON.parse(fs.readFileSync(path.join(challengeDir, name), 'utf8')));
+  check('bundle has five lazy challenge payload chunks', challengeSources.length === 5, challengeSources.map((c) => c.id));
+
+  for (const challenge of challengeSources) {
+    const hiddenTexts = Object.values(challenge.fixtures.hidden);
+    const markerText = hiddenTexts[0];
+    const matchingChunks = [...chunks.entries()].filter(([, text]) => text.includes(markerText));
+    check(
+      `hidden fixture of ${challenge.id} appears in exactly one lazy chunk`,
+      matchingChunks.length === 1,
+      matchingChunks.map(([name]) => name),
+    );
+    const lazyChunkName = matchingChunks[0]?.[0];
+    if (lazyChunkName) {
+      const lazyChunk = chunks.get(lazyChunkName) || '';
+      check(
+        `lazy chunk for ${challenge.id} contains only its own challenge id`,
+        lazyChunk.includes(challenge.id) &&
+          challengeSources.every((other) => other.id === challenge.id || !lazyChunk.includes(other.id)),
+        { lazyChunkName, ids: challengeSources.map((c) => c.id).filter((id) => lazyChunk.includes(id)) },
+      );
+      const eagerScriptRefs = htmlTexts.filter(({ text }) =>
+        new RegExp(`<script[^>]+src=["'][^"']*${lazyChunkName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text),
+      );
+      check(
+        `lazy challenge chunk ${lazyChunkName} is not referenced eagerly by HTML`,
+        eagerScriptRefs.length === 0,
+        eagerScriptRefs.map(({ file }) => path.relative(distRoot, file)),
+      );
+    }
+    const leakedHtml = htmlTexts.filter(({ text }) => text.includes(markerText));
+    check(
+      `hidden fixture of ${challenge.id} is absent from static HTML`,
+      leakedHtml.length === 0,
+      leakedHtml.map(({ file }) => path.relative(distRoot, file)),
+    );
+  }
+
+  const indexChunks = htmlTexts
+    .filter(({ file }) => /\.html$/.test(file))
+    .flatMap(({ text }) => {
+      const scripts = [...text.matchAll(/<script[^>]+src=["']([^"']+)["']/g)].map((m) => m[1]);
+      return scripts.map((src) => path.basename(src));
+    });
+  check(
+    'no built HTML eagerly loads any challenge JSON payload chunk',
+    indexChunks.every((name) => !/^(count-errors|extract-users|sum-column|department-report|shell-threshold)\./.test(name)),
+    [...new Set(indexChunks)],
+  );
+}
+
 // 4. Production-style preview server responses.
 let preview = null;
 try {

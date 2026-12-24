@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Node tests for the app's progress/workspace persistence boundaries.
-import * as P from '../src/lib/persistence.ts';
+import { loadTsModule } from './ts-module.mjs';
+
+const P = await loadTsModule('src/lib/persistence.ts');
 
 const results = [];
 function check(name, cond, detail) {
@@ -147,6 +149,27 @@ check(
   JSON.parse(P.exportProgress(storage)).lessons?.['awk-records-and-totals']?.completed === true,
 );
 check('lesson completion quota failure returns false', P.recordLessonCompleted(quotaStorage, 'x') === false);
+
+
+const hstorage = memStorage();
+check('empty command history loads as []', P.loadCommandHistory(hstorage).length === 0);
+check(
+  'command history saves and loads bounded entries',
+  P.saveCommandHistory(hstorage, ['echo one', 'echo two']) &&
+    JSON.stringify(P.loadCommandHistory(hstorage)) === JSON.stringify(['echo one', 'echo two']),
+  P.loadCommandHistory(hstorage),
+);
+const manyHistory = Array.from({ length: P.MAX_HISTORY + 5 }, (_, index) => `cmd-${index}`);
+P.saveCommandHistory(hstorage, manyHistory);
+check(
+  'command history is capped to MAX_HISTORY newest entries',
+  P.loadCommandHistory(hstorage).length === P.MAX_HISTORY &&
+    P.loadCommandHistory(hstorage)[0] === 'cmd-5',
+  P.loadCommandHistory(hstorage).length,
+);
+hstorage.setItem(P.COMMAND_HISTORY_KEY, '{bad');
+check('corrupt command history falls back to []', P.loadCommandHistory(hstorage).length === 0);
+check('command history quota failure returns false', P.saveCommandHistory(quotaStorage, ['x']) === false);
 
 const summary = {
   schema: 'anvesana.app-persistence-node.v1',

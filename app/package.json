@@ -24,12 +24,16 @@
     "test:workspace": "node tests/workspace-sync.test.mjs",
     "test:deploy": "node tests/deployment.test.mjs",
     "pretest:unit": "npm run sync:assets",
-    "test:unit": "npm run test:assets && npm run test:content && npm run test:persistence && npm run test:safety && npm run test:engine && npm run test:workspace",
+    "test:unit": "npm run test:assets && npm run test:content && npm run test:persistence && npm run test:safety && npm run test:engine && npm run test:session && npm run test:worker && npm run test:workspace && npm run test:lab",
     "test:browser": "node tests/mvp-playwright.cjs",
     "preview:prod": "node scripts/static-server.mjs",
-    "deploy": "npm run build && wrangler deploy",
-    "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
-    "test": "npm run test:unit && npm run typecheck && npm run build && npm run test:deploy && npm run test:browser"
+    "deploy": "npm test && wrangler deploy",
+    "deploy:dry-run": "npm test && wrangler deploy --dry-run",
+    "test": "npm run test:unit && npm run typecheck && npm run build && npm run test:deploy && npm run test:subpath && npm run test:browser",
+    "test:session": "node tests/engine-session.test.mjs",
+    "test:worker": "node tests/engine-worker.test.mjs",
+    "test:lab": "node tests/lab-runtime.test.mjs",
+    "test:subpath": "node tests/subpath.test.mjs"
   },
   "dependencies": {
     "astro": "7.5.3"

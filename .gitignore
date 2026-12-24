@@ -14,6 +14,7 @@ app/dist/
 app/.astro/
 app/.wrangler/
 app/.dev.vars*
+app/.tmp/
 
 # Local temporary artifacts
 *.log.tmp

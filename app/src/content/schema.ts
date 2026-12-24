@@ -5,6 +5,43 @@
 
 export type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced';
 
+export const TRACK_NAMES = [
+  'Linux CLI Fundamentals',
+  'Log Analysis',
+  'Text Processing',
+  'Shell Workflows',
+] as const;
+
+export type TrackName = (typeof TRACK_NAMES)[number];
+
+export interface TrackDefinition {
+  name: TrackName;
+  description: string;
+}
+
+export const TRACKS: readonly TrackDefinition[] = [
+  {
+    name: 'Linux CLI Fundamentals',
+    description: 'The stream model, redirection, and exit status that every later lab builds on.',
+  },
+  {
+    name: 'Log Analysis',
+    description: 'Search, filter, and count what happened in a service log.',
+  },
+  {
+    name: 'Text Processing',
+    description: 'Select fields, aggregate records, and build small text pipelines.',
+  },
+  {
+    name: 'Shell Workflows',
+    description: 'Use tests, branches, and loops to turn a command into a repeatable script.',
+  },
+];
+
+export function isTrackName(value: unknown): value is TrackName {
+  return typeof value === 'string' && (TRACK_NAMES as readonly string[]).includes(value);
+}
+
 export interface ExpectedOutcome {
   stdout: string;
   stderr?: string;
@@ -27,7 +64,7 @@ export interface Challenge {
   id: string;
   title: string;
   difficulty: Difficulty;
-  track: string;
+  track: TrackName;
   order: number;
   summary: string;
   description: string;
@@ -60,7 +97,7 @@ export interface LessonSection {
 export interface Lesson {
   id: string;
   title: string;
-  track: string;
+  track: TrackName;
   order: number;
   minutes: number;
   summary: string;
@@ -134,7 +171,7 @@ export function validateChallenge(value: unknown): string[] {
   if (!['Beginner', 'Intermediate', 'Advanced'].includes(String(value.difficulty))) {
     errors.push('difficulty must be Beginner, Intermediate, or Advanced');
   }
-  if (!isNonEmptyString(value.track)) errors.push('track must be a non-empty string');
+  if (!isTrackName(value.track)) errors.push(`track must be one of: ${TRACK_NAMES.join(', ')}`);
   if (!Number.isInteger(value.order)) errors.push('order must be an integer');
   if (!isNonEmptyString(value.summary)) errors.push('summary must be a non-empty string');
   if (!isNonEmptyString(value.description)) errors.push('description must be a non-empty string');
@@ -174,7 +211,7 @@ export function validateLesson(value: unknown): string[] {
   if (!isRecord(value)) return ['lesson must be an object'];
   if (!isNonEmptyString(value.id)) errors.push('id must be a non-empty string');
   if (!isNonEmptyString(value.title)) errors.push('title must be a non-empty string');
-  if (!isNonEmptyString(value.track)) errors.push('track must be a non-empty string');
+  if (!isTrackName(value.track)) errors.push(`track must be one of: ${TRACK_NAMES.join(', ')}`);
   if (!Number.isInteger(value.order)) errors.push('order must be an integer');
   if (!Number.isInteger(value.minutes) || (value.minutes as number) <= 0) {
     errors.push('minutes must be a positive integer');
@@ -234,6 +271,10 @@ export function assertValidChallenge(value: unknown, label = 'challenge'): Chall
   const errors = validateChallenge(value);
   if (errors.length > 0) throw new Error(`invalid ${label}: ${errors.join('; ')}`);
   return value as Challenge;
+}
+
+export function listTrackNames(): TrackName[] {
+  return [...TRACK_NAMES];
 }
 
 export function assertValidLesson(value: unknown, label = 'lesson'): Lesson {

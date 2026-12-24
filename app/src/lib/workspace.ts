@@ -1,5 +1,5 @@
 import type { EngineClient } from './engine-client';
-import { IndexedDbWorkspace } from './persistence';
+import { IndexedDbWorkspace } from './persistence/workspace-store';
 
 export const STARTER_WORKSPACE: Record<string, string> = {
   'README.txt': [
@@ -104,6 +104,8 @@ export class WorkspaceSync {
   private readonly base: string;
   private stamps = new Map<string, FileStamp>();
   private contents = new Map<string, string>();
+  /** Last committed engine snapshot hash; catches same-size/same-mtime edits. */
+  private fingerprint: string | null = null;
 
   constructor(base = '/work') {
     this.base = base;
@@ -112,8 +114,15 @@ export class WorkspaceSync {
   prime(files: Record<string, string>): void {
     this.contents = new Map(Object.entries(files));
     this.stamps.clear();
+    this.fingerprint = null;
   }
 
+  /**
+   * Establish a baseline by confirming that every IndexedDB file with a
+   * matching byte length is byte-identical in the engine. A metadata-only
+   * (size) match is not enough: a same-size mismatch at boot must stay
+   * unstamped so the next sync reads and repairs IndexedDB.
+   */
   async primeFromEngine(client: EngineClient, files: Record<string, string>): Promise<void> {
     this.contents = new Map(Object.entries(files));
     const listing = await listEngineWorkspace(client, this.base);
@@ -121,20 +130,38 @@ export class WorkspaceSync {
     const stamps = new Map<string, FileStamp>();
     for (const [rel, meta] of listing) {
       const content = this.contents.get(rel);
-      if (content !== undefined && encoder.encode(content).length === meta.size) {
-        stamps.set(rel, meta);
+      if (content === undefined || encoder.encode(content).length !== meta.size) continue;
+      const response = await client.fsRead(joinEnginePath(this.base, rel));
+      if (response.ok !== true || typeof response.content !== 'string') {
+        throw new Error(`workspace read failed for ${rel}: ${response.error || 'unknown error'}`);
       }
+      if (response.content === content) stamps.set(rel, meta);
     }
     this.stamps = stamps;
+    this.fingerprint = await workspaceFingerprint(client);
   }
 
   reset(): void {
     this.stamps.clear();
     this.contents.clear();
+    this.fingerprint = null;
   }
 
   async sync(client: EngineClient, workspace: WorkspaceChangeWriter): Promise<WorkspaceSyncStats> {
     const listing = await listEngineWorkspace(client, this.base);
+    const currentFingerprint = await workspaceFingerprint(client);
+    const metadataUnchanged =
+      listing.size === this.stamps.size &&
+      Array.from(listing.entries()).every(([rel, meta]) => {
+        const previous = this.stamps.get(rel);
+        return !!previous && previous.size === meta.size && previous.mtime === meta.mtime;
+      });
+    // The engine ticks mtime monotonically on every VFS mutation. The snapshot
+    // hash is a second guard for the pathological case where metadata matches
+    // but content changed anyway (same-size/same-mtime overwrite): in that
+    // case re-read every file instead of trusting the cache.
+    const fingerprintChanged = this.fingerprint !== null && this.fingerprint !== currentFingerprint;
+    const forceReadAll = metadataUnchanged && fingerprintChanged;
     const put: Record<string, string> = {};
     let read = 0;
     let unchanged = 0;
@@ -144,6 +171,7 @@ export class WorkspaceSync {
       const cached = this.contents.get(rel);
       let content: string;
       if (
+        !forceReadAll &&
         cached !== undefined &&
         previousStamp &&
         previousStamp.size === meta.size &&
@@ -180,9 +208,18 @@ export class WorkspaceSync {
     for (const [rel] of listing) nextContents.set(rel, put[rel] ?? this.contents.get(rel) ?? '');
     this.contents = nextContents;
     this.stamps = new Map(listing);
+    this.fingerprint = currentFingerprint;
 
     return { listed: listing.size, read, written, deleted, unchanged };
   }
+}
+
+async function workspaceFingerprint(client: EngineClient): Promise<string> {
+  const snapshot = await client.snapshot();
+  if (snapshot.ok !== true || typeof snapshot.hash !== 'string' || snapshot.hash.length === 0) {
+    throw new Error(`workspace fingerprint failed: ${snapshot.error || 'unknown error'}`);
+  }
+  return snapshot.hash;
 }
 
 export async function syncWorkspaceToIndexedDb(
