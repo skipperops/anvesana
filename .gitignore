@@ -12,6 +12,8 @@ app/public/engine/
 app/public/vendor/xterm/
 app/dist/
 app/.astro/
+app/.wrangler/
+app/.dev.vars*
 
 # Local temporary artifacts
 *.log.tmp

@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { META_CONTENT_SECURITY_POLICY } from '../lib/security-headers.mjs';
 
 interface Props {
   title: string;
@@ -23,10 +24,7 @@ const terminalActive = pathname.startsWith('/terminal');
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
-    />
+    <meta http-equiv="Content-Security-Policy" content={META_CONTENT_SECURITY_POLICY} />
     <meta name="description" content={description} />
     <meta name="theme-color" content="#12110f" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

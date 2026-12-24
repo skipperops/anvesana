@@ -53,6 +53,15 @@ jobs:
       - name: Build static application
         run: npm run build
 
+      - name: Check deployment config and production headers
+        run: npm run test:deploy
+
+      - name: Dry-run Cloudflare static-assets bundle
+        run: npx wrangler deploy --dry-run
+        env:
+          WRANGLER_HIDE_BANNER: 'true'
+          WRANGLER_SEND_METRICS: 'false'
+
       - name: Run Chromium and Firefox end-to-end tests
         run: npm run test:browser
 

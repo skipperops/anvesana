@@ -16,15 +16,20 @@
     "test:assets": "node tests/assets.test.mjs",
     "test:content": "node tests/content-engine.test.mjs",
     "test:persistence": "node tests/persistence-node.test.mjs",
+    "test:deploy": "node tests/deployment.test.mjs",
     "pretest:unit": "npm run sync:assets",
     "test:unit": "npm run test:assets && npm run test:content && npm run test:persistence",
     "test:browser": "node tests/mvp-playwright.cjs",
-    "test": "npm run test:unit && npm run build && npm run test:browser"
+    "preview:prod": "node scripts/static-server.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
+    "test": "npm run test:unit && npm run build && npm run test:deploy && npm run test:browser"
   },
   "dependencies": {
     "astro": "7.5.3"
   },
   "devDependencies": {
-    "playwright": "1.66.1"
+    "playwright": "1.66.1",
+    "wrangler": "4.177.0"
   }
 }

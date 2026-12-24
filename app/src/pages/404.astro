@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found">
+  <section class="page-intro page-intro--compact" data-not-found>
+    <p class="eyebrow">404 / Off the path</p>
+    <h1>That page is not in this workspace.</h1>
+    <p class="lede">
+      The address may be mistyped, or the page may have moved. Your lessons and saved
+      workspace are still on this device.
+    </p>
+    <div class="toolbar">
+      <a class="btn btn-primary" href="/">Back to curriculum</a>
+      <a class="btn" href="/lessons/">Browse lessons</a>
+      <a class="btn" href="/terminal/">Open Full Terminal</a>
+    </div>
+  </section>
+</BaseLayout>

@@ -77,6 +77,30 @@ validated engine artifact, or the frozen corpus.
   browser lab products rather than copied from them.
 - Responsive layout: lesson prose and challenge lists remain usable at mobile widths
   without horizontal overflow; interactive terminals remain desktop-oriented.
+- Custom static `404.html` page for missing routes.
+
+### Deployment hardening
+- Cloudflare Workers static-assets configuration (`app/wrangler.jsonc`) with the pinned
+  Wrangler dev dependency, assets-only Worker serving `dist/`, trailing-slash handling,
+  and `404-page` not-found handling.
+- Shared security policy (`app/src/lib/security-headers.mjs`) renders both the HTML meta
+  CSP and the generated `dist/_headers`: strict `default-src 'self'`, scripts limited to
+  self plus `'wasm-unsafe-eval'`, same-origin workers/connect, no remote origins, no
+  `unsafe-eval` or inline script, plus `frame-ancestors 'none'`, HSTS, `nosniff`,
+  `X-Frame-Options: DENY`, COOP/CORP, Referrer-Policy, Permissions-Policy, and
+  `_headers` suppression for `_headers`/`_redirects`.
+- Immutable one-year caching only for fingerprinted `/_astro/*`; unhashed engine, worker,
+  HTML, and xterm assets use revalidating cache.
+- `app/scripts/static-server.mjs` production preview applies `dist/_headers` with
+  Cloudflare-compatible matching/splat/detach behavior, serves the custom 404 page,
+  redirects directory paths to trailing slash, supports HEAD/ETag, and rejects traversal.
+- `npm run test:deploy` validates Wrangler config, generated headers, CSP parity in built
+  pages, and production-style HTTP responses. Browser tests now run against this
+  production-header server and assert received security headers and zero CSP violations.
+- CI `app.yml` runs deployment checks and a Wrangler dry run. New `deploy.yml` runs the
+  full test suite and deploys `main` (or manual dispatch) via `wrangler deploy` when
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets are configured. Deployment
+  runbook and post-deploy smoke checklist: `docs/deployment.md`.
 
 ## Verification
 
@@ -91,19 +115,29 @@ Executed on 2026-12-23 before commit:
 - `npm run test:persistence`: **41/41** — path safety, schema validation (progress
   including lesson records), import preview/limits, progress write-on-pass rules,
   lesson completion/undo, corrupt storage reset, quota failure.
-- `npm run build`: 14 static pages generated.
-- `npm run test:browser`: **53/53 Chromium and 53/53 Firefox**, zero console errors —
-  home/list/progress, lesson reader and completion persistence, challenge lab
-  split-pane layout and divider resize, direct terminal shell input with stdout in
-  xterm and auto-filled check box, failed check does not record progress, hard-coded
-  attempt rejected, correct answer accepted and survives reload, Full Terminal direct
-  shell input and command history recall, IndexedDB workspace survival across reload,
-  workspace export download, unsafe import rejection, import preview + confirmation
-  replacing the live workspace and surviving reload, second tab read-only shell
-  disabled, import disabled, and ignoring typed input, then writer promotion after
-  first tab closes, mobile no-overflow checks across lessons, labs, and home.
+- `npm run build`: 15 static pages generated (including `404.html` and generated
+  `dist/_headers`).
+- `npm run test:deploy`: **87/87** — Wrangler config, generated `_headers` parity and
+  policy shape, meta-CSP parity in every built page type, production-style HTTP checks
+  for security/cache/ETag/MIME headers, all built routes, custom 404 status/body,
+  trailing-slash redirect, `_headers` not served, traversal rejected, HEAD and 405
+  handling. `wrangler deploy --dry-run` (Wrangler 4.177.0) also succeeds reading 52
+  assets from `dist/`.
+- `npm run test:browser`: **62/62 Chromium and 62/62 Firefox**, zero console errors —
+  production security headers received and zero CSP violation events on home, challenge
+  lab, Full Terminal, and 404 page; home/list/progress, lesson reader and completion
+  persistence, 404 status and recovery links, challenge lab split-pane layout and divider
+  resize, direct terminal shell input with stdout in xterm and auto-filled check box,
+  failed check does not record progress, hard-coded attempt rejected, correct answer
+  accepted and survives reload, Full Terminal direct shell input and command history
+  recall, IndexedDB workspace survival across reload, workspace export download, unsafe
+  import rejection, import preview + confirmation replacing the live workspace and
+  surviving reload, second tab read-only shell disabled, import disabled, and ignoring
+  typed input, then writer promotion after first tab closes, mobile no-overflow checks
+  across lessons, labs, and home.
 
-The CI workflow runs the same sequence and uploads `app/tests/mvp-result.json`.
+The CI workflow runs the same sequence, adds the Wrangler dry run, and uploads
+`app/tests/mvp-result.json`.
 
 ## Boundaries and honest limits
 
@@ -114,8 +148,12 @@ The CI workflow runs the same sequence and uploads `app/tests/mvp-result.json`.
   fundamentals track) exist. Content authoring templates, more advanced scenarios, and
   content review workflow are next.
 - Progress export/import and workspace backup/restore UI are implemented.
-- Deployment (Cloudflare static assets from `app/dist/`) and production headers/CSP
-  validation are not configured yet.
+- Deployment configuration, production headers/CSP, local production-parity preview,
+  deployment checks, and the Cloudflare deploy workflow are implemented and tested
+  locally. **A live Cloudflare deployment has not been performed yet** because no
+  Cloudflare credentials are available in this environment; first-deploy smoke checks,
+  custom domain, and live response-header verification remain pending. See
+  `docs/deployment.md`.
 - Inherited Phase 2 open items remain open and are not resolved by this app slice:
   C1/TA ratification, `uu_cat` TA compile gap, awk-rs gate outcome, TB browser shim,
   Safari untested, and uncalibrated performance thresholds.

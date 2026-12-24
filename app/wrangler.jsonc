@@ -1,0 +1,13 @@
+{
+  // Cloudflare Workers static assets deployment for the Astro build output.
+  // Deploy from app/ after `npm run build`; see docs/deployment.md.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "anvesana",
+  "compatibility_date": "2026-12-24",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

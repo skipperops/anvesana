@@ -6,13 +6,14 @@ Anvesana provides a hands-on environment for exploring Linux command-line utilit
 
 ## Project Status
 
-**Phase 2 P0 PoC executed on branch `poc/phase2` (T01–T22).** **Phase 3 MVP foundation started on branch `mvp/foundation`:** an Astro static application with lessons, a split-pane guided lab, Full Terminal, local progress, and IndexedDB workspace persistence using the validated engine artifact.
+**Phase 2 P0 PoC executed on branch `poc/phase2` (T01–T22).** **Phase 3 MVP foundation started on branch `mvp/foundation`:** an Astro static application with lessons, a split-pane guided lab, Full Terminal, local progress, and IndexedDB workspace persistence using the validated engine artifact, plus Cloudflare Workers static-assets deployment config and production security headers (configured and tested locally; live deployment pending Cloudflare credentials).
 
 The PoC validated a Rust-only browser WebAssembly engine with an in-memory Rust VFS, a shared engine across workspace/challenge/validator modes, a killable Web Worker + xterm.js harness, result-based grading, anonymous Local Storage progress and IndexedDB workspace persistence.
 
 Honest close-out status: shell (288/288), Bash extras (84/84), utilities (349/349, 28 tools), AWK `eawk` (294/294, all gates), VFS (88/88 + 11/11 isolation probes), grading (REF 20/20, VA 30/30, KIA 60/60, PAA 40/40), limits (10/10), identity, persistence, Chromium/Firefox harness tests, and **all pipeline acceptance criteria S-B1–S-B10 (10/10) pass under D2 bounded streaming** (the D1 baseline failures remain recorded in the failure ledger). The pipeline suite's S-B10 check uses fresh Chromium/Firefox browser evidence. The custom Rust shell interpreter (C1) and TA topology were implemented under the owner's instruction to complete the PoC but still require explicit Product Owner ratification; `brush-core` failed WASM compile feasibility and is not shipped; `awk-rs` failed AWK gates and `eawk` was selected; `uu_cat` does not compile on TA; the TB browser WASI shim is partial; Safari is untested and performance thresholds remain uncalibrated.
 
 - Phase 3 MVP foundation: [`docs/phase-3-mvp-foundation.md`](docs/phase-3-mvp-foundation.md) and [`app/README.md`](app/README.md)
+- Deployment runbook (Cloudflare Workers static assets, headers/CSP, first-deploy checklist): [`docs/deployment.md`](docs/deployment.md)
 - Evidence report: [`docs/evidence/final-evidence-report.md`](docs/evidence/final-evidence-report.md)
 - Failure ledger: [`docs/failure-ledger.md`](docs/failure-ledger.md) and [`docs/evidence/raw/failure-ledger.json`](docs/evidence/raw/failure-ledger.json)
 - Dependency/license audit: [`docs/dependency-license-audit.md`](docs/dependency-license-audit.md)

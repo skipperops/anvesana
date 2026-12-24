@@ -1,47 +1,11 @@
 #!/usr/bin/env node
 /* Chromium + Firefox end-to-end smoke for the Phase 3 MVP foundation. */
-const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium, firefox } = require('playwright');
 
 const appRoot = path.resolve(__dirname, '..');
 const distRoot = path.join(appRoot, 'dist');
-const types = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.wasm': 'application/wasm',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-};
-
-function serve() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-      let rel = urlPath.replace(/^\/+/, '');
-      let file = path.resolve(distRoot, rel);
-      if (!file.startsWith(distRoot)) {
-        res.writeHead(403);
-        res.end('forbidden');
-        return;
-      }
-      if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-      if (!fs.existsSync(file) && !path.extname(file)) file = path.join(distRoot, rel, 'index.html');
-      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
-        res.writeHead(404);
-        res.end('not found');
-        return;
-      }
-      res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
-      fs.createReadStream(file).pipe(res);
-    });
-    server.listen(0, '127.0.0.1', () => resolve(server));
-  });
-}
 
 async function waitState(page, selector, state, timeout = 30000) {
   await page.waitForSelector(`${selector}[data-engine-state="${state}"]`, { timeout });
@@ -94,11 +58,41 @@ async function runBrowser(name, browserType, url) {
   };
 
   try {
+    await context.addInitScript(() => {
+      window.__cspViolations = [];
+      document.addEventListener('securitypolicyviolation', (event) => {
+        window.__cspViolations.push(`${event.effectiveDirective} ${event.blockedURI}`);
+      });
+    });
+
     let page = await context.newPage();
     watch(page);
 
     // Home
-    await page.goto(url + '/', { waitUntil: 'load' });
+    const homeResponse = await page.goto(url + '/', { waitUntil: 'load' });
+    const homeHeaders = homeResponse ? homeResponse.headers() : {};
+    check('production home returns 200', homeResponse && homeResponse.status() === 200, homeResponse && homeResponse.status());
+    check(
+      'production CSP header received by browser',
+      (homeHeaders['content-security-policy'] || '').includes("default-src 'self'") &&
+        (homeHeaders['content-security-policy'] || '').includes("'wasm-unsafe-eval'") &&
+        (homeHeaders['content-security-policy'] || '').includes("frame-ancestors 'none'"),
+      homeHeaders['content-security-policy'],
+    );
+    check(
+      'production security headers received by browser',
+      homeHeaders['x-content-type-options'] === 'nosniff' &&
+        homeHeaders['x-frame-options'] === 'DENY' &&
+        homeHeaders['referrer-policy'] === 'strict-origin-when-cross-origin' &&
+        (homeHeaders['strict-transport-security'] || '').includes('max-age='),
+      {
+        nosniff: homeHeaders['x-content-type-options'],
+        frame: homeHeaders['x-frame-options'],
+        referrer: homeHeaders['referrer-policy'],
+        hsts: homeHeaders['strict-transport-security'],
+      },
+    );
+    check('no CSP violations on home', (await page.evaluate(() => window.__cspViolations.length)) === 0, await page.evaluate(() => window.__cspViolations));
     check('home title', (await page.title()).includes('Anvesana'), await page.title());
     check('home hero heading', await page.locator('h1').first().isVisible());
     check('home shows 0/5 progress', (await page.locator('[data-progress-summary]').first().innerText()).includes('0 / 5'));
@@ -108,6 +102,21 @@ async function runBrowser(name, browserType, url) {
       (await page.locator('.curriculum-row[href^="/lessons/"]').count()) >= 5 &&
         (await page.locator('.curriculum-row[href^="/challenges/"]').count()) >= 5,
     );
+
+    const notFoundPage = await context.newPage();
+    const notFoundResponse = await notFoundPage.goto(url + '/missing-page/', { waitUntil: 'load' });
+    check('404 page returns 404 status', notFoundResponse && notFoundResponse.status() === 404, notFoundResponse && notFoundResponse.status());
+    check(
+      '404 page renders recovery links',
+      (await notFoundPage.locator('[data-not-found]').innerText()).includes('not in this workspace') &&
+        (await notFoundPage.locator('[data-not-found] a[href="/"]').count()) === 1,
+    );
+    check(
+      'no CSP violations on 404 page',
+      (await notFoundPage.evaluate(() => window.__cspViolations.length)) === 0,
+      await notFoundPage.evaluate(() => window.__cspViolations),
+    );
+    await notFoundPage.close();
 
     // Lessons index + reader + local lesson completion persistence.
     await page.goto(url + '/lessons/', { waitUntil: 'load' });
@@ -145,6 +154,7 @@ async function runBrowser(name, browserType, url) {
     // Challenge lab: run, reject hard-coded visible answer, accept valid answer, persist.
     await page.goto(url + '/challenges/count-errors/', { waitUntil: 'load' });
     await waitState(page, '#challenge-root', 'ready');
+    check('no CSP violations in challenge lab', (await page.evaluate(() => window.__cspViolations.length)) === 0, await page.evaluate(() => window.__cspViolations));
     check('challenge nearly-fullscreen lab layout', await page.locator('.lab-shell .lab-workspace').isVisible());
     check('challenge brief pane present', await page.locator('.lab-brief .brief-section').first().isVisible());
     check('challenge split divider visible on desktop', await page.locator('#lab-divider').isVisible());
@@ -201,6 +211,7 @@ async function runBrowser(name, browserType, url) {
     // Full Terminal: IndexedDB persistence and two-tab writer lock.
     await page.goto(url + '/terminal/', { waitUntil: 'load' });
     await waitState(page, '#terminal-root', 'ready');
+    check('no CSP violations in Full Terminal', (await page.evaluate(() => window.__cspViolations.length)) === 0, await page.evaluate(() => window.__cspViolations));
     await typeTerminalCommand(page, '#terminal-host', 'echo persisted-value > notes.txt; cat notes.txt');
     await waitTerminal(page, '#terminal-host', 'persisted-value');
     check('terminal accepts direct shell input', true);
@@ -356,8 +367,9 @@ async function runBrowser(name, browserType, url) {
     console.error('dist/ missing; run `npm run build` first');
     process.exit(1);
   }
-  const server = await serve();
-  const url = `http://127.0.0.1:${server.address().port}`;
+  const { startStaticServer } = await import('../scripts/static-server.mjs');
+  const preview = await startStaticServer({ root: distRoot, port: 0 });
+  const url = preview.url;
   const out = { schema: 'anvesana.app-browser.v1', runs: [] };
   for (const [name, type] of [['chromium', chromium], ['firefox', firefox]]) {
     try {
@@ -366,7 +378,7 @@ async function runBrowser(name, browserType, url) {
       out.runs.push({ browser: name, error: String((e && e.stack) || e) });
     }
   }
-  server.close();
+  await preview.close();
   const outPath = process.argv[2] || path.join(appRoot, 'tests', 'mvp-result.json');
   fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out, null, 2));

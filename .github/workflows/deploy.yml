@@ -1,0 +1,83 @@
+name: Deploy app to Cloudflare
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'poc/harness/engine.wasm'
+      - 'poc/harness/engine.js'
+      - 'poc/harness/worker.js'
+      - 'poc/harness/vendor/xterm/**'
+      - 'docs/evidence/raw/artifact-manifest-ta.json'
+      - '.github/workflows/app.yml'
+      - '.github/workflows/deploy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-anvesana
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Test and deploy static app
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox
+
+      - name: Sync validated engine assets and run unit tests
+        run: npm run test:unit
+
+      - name: Build static application
+        run: npm run build
+
+      - name: Check deployment config and production headers
+        run: npm run test:deploy
+
+      - name: Run Chromium and Firefox end-to-end tests
+        run: npm run test:browser
+
+      - name: Check Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets before deploying."
+            exit 1
+          fi
+
+      - name: Deploy to Cloudflare Workers static assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_HIDE_BANNER: 'true'
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy
+
+      - name: Upload app test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-deploy-test-results
+          path: app/tests/mvp-result.json
+          if-no-files-found: warn

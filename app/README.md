@@ -15,8 +15,12 @@ npm install
 npm run dev          # sync assets + Astro dev server
 npm run build        # sync assets + static build in dist/
 npm run test:unit    # asset sync, content/engine validation, persistence checks
-npm run test:browser # Playwright Chromium + Firefox smoke against dist/
-npm test             # unit + build + browser
+npm run test:deploy  # build output, _headers/CSP, and production-style HTTP checks
+npm run test:browser # Playwright Chromium + Firefox smoke against production-style preview
+npm test             # unit + build + deployment checks + browser
+npm run preview:prod # serve dist/ with dist/_headers applied (Cloudflare-compatible)
+npm run deploy:dry-run # build + Wrangler static-assets validation without uploading
+npm run deploy       # build + deploy to Cloudflare Workers static assets (needs credentials)
 ```
 
 `npm run sync:assets` copies the exact validated `engine.wasm`, `engine.js`, and
@@ -34,6 +38,7 @@ public files and `dist/` are gitignored.
   terminal shell; the answer box only checks the submitted command (stop/reset/check)
 - `/terminal/` — Full Terminal with direct shell input, IndexedDB workspace
   persistence, command history, workspace JSON export/import preview, and writer lock
+- `/404.html` — custom static not-found page served by the host for missing routes
 
 ## Security and persistence boundaries
 
@@ -49,5 +54,22 @@ public files and `dist/` are gitignored.
 - Hidden fixtures are bundled client-side for validation; as documented in the
   PoC plan they are a correctness check, not a security boundary.
 
-See [`../docs/phase-3-mvp-foundation.md`](../docs/phase-3-mvp-foundation.md) for
-scope, verification results, and remaining work.
+## Deployment
+
+- Target: Cloudflare Workers static assets (`wrangler.jsonc`, assets-only Worker serving
+  `dist/`). `wrangler` is pinned in devDependencies.
+- Security policy lives in `src/lib/security-headers.mjs`: the Astro layout renders the
+  meta CSP and the build integration writes `dist/_headers` from the same constants.
+  Headers include strict CSP (`'self'` + `'wasm-unsafe-eval'`, no remote origins),
+  HSTS, `nosniff`, `X-Frame-Options: DENY`, COOP/CORP, Permissions-Policy, and immutable
+  caching only for fingerprinted `/_astro/*`.
+- `scripts/static-server.mjs` is a local production preview that applies `_headers` with
+  Cloudflare semantics; deployment and browser tests run against it.
+- CI: `.github/workflows/app.yml` validates deployment config and headers plus a Wrangler
+  dry run; `.github/workflows/deploy.yml` deploys `main` after tests when
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets exist. No live deployment has
+  been made yet.
+
+See [`../docs/phase-3-mvp-foundation.md`](../docs/phase-3-mvp-foundation.md) and
+[`../docs/deployment.md`](../docs/deployment.md) for scope, verification results,
+deployment steps, and remaining work.
