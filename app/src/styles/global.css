@@ -1548,6 +1548,28 @@ main.lab-main {
   font-size: 1.05rem;
 }
 
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.brief-section .notice {
+  margin-top: 10px;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.notice-actions button {
+  margin-left: 0;
+}
+
 .terminal-page-grid .lab-terminal-pane {
   border-right: 0;
 }

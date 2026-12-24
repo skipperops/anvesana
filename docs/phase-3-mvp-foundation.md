@@ -68,6 +68,10 @@ validated engine artifact, or the frozen corpus.
   shell input (local echo, cursor editing, history, Ctrl+C interrupt), xterm.js,
   starter workspace files, IndexedDB persistence across reloads, Stop, Reset
   workspace, and read-only second-tab behavior through the writer lock.
+- Full Terminal workspace backup/restore: export `/work` as a versioned JSON file
+  (`anvesana.workspace.v1`), and import with schema/path/size validation, a file/byte
+  preview, explicit confirmation, and replacement of both IndexedDB and the live
+  engine workspace. Imports are disabled in read-only second tabs.
 - Deliberate warm-ink editorial visual system (serif display headings, mono labels,
   ember accent, flat hairline panels) with an original split-lab layout inspired by
   browser lab products rather than copied from them.
@@ -88,14 +92,16 @@ Executed on 2026-12-23 before commit:
   including lesson records), import preview/limits, progress write-on-pass rules,
   lesson completion/undo, corrupt storage reset, quota failure.
 - `npm run build`: 14 static pages generated.
-- `npm run test:browser`: **47/47 Chromium and 47/47 Firefox**, zero console errors —
+- `npm run test:browser`: **53/53 Chromium and 53/53 Firefox**, zero console errors —
   home/list/progress, lesson reader and completion persistence, challenge lab
   split-pane layout and divider resize, direct terminal shell input with stdout in
   xterm and auto-filled check box, failed check does not record progress, hard-coded
   attempt rejected, correct answer accepted and survives reload, Full Terminal direct
   shell input and command history recall, IndexedDB workspace survival across reload,
-  second tab read-only shell disabled and ignoring typed input, then writer promotion
-  after first tab closes, mobile no-overflow checks across lessons, labs, and home.
+  workspace export download, unsafe import rejection, import preview + confirmation
+  replacing the live workspace and surviving reload, second tab read-only shell
+  disabled, import disabled, and ignoring typed input, then writer promotion after
+  first tab closes, mobile no-overflow checks across lessons, labs, and home.
 
 The CI workflow runs the same sequence and uploads `app/tests/mvp-result.json`.
 
@@ -107,8 +113,7 @@ The CI workflow runs the same sequence and uploads `app/tests/mvp-result.json`.
 - Only five seed lessons and five seed challenges across four tracks (one lesson-only
   fundamentals track) exist. Content authoring templates, more advanced scenarios, and
   content review workflow are next.
-- Progress export/import UI is implemented; workspace backup/restore UI is not yet
-  wired (the validated persistence helpers exist).
+- Progress export/import and workspace backup/restore UI are implemented.
 - Deployment (Cloudflare static assets from `app/dist/`) and production headers/CSP
   validation are not configured yet.
 - Inherited Phase 2 open items remain open and are not resolved by this app slice:

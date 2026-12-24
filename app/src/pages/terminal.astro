@@ -51,6 +51,21 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             </ul>
           </section>
 
+          <section class="brief-section" aria-labelledby="workspace-backup-heading">
+            <div class="brief-label">Backup</div>
+            <h2 id="workspace-backup-heading">Export or import a workspace</h2>
+            <p>
+              Download the <code>/work</code> files as a validated JSON backup, or restore a
+              backup into this browser. An import replaces the current workspace.
+            </p>
+            <div class="backup-actions">
+              <button type="button" id="export-workspace">Export workspace</button>
+              <button type="button" id="import-workspace">Import workspace</button>
+              <input id="import-workspace-file" type="file" accept="application/json,.json" hidden />
+            </div>
+            <div id="workspace-import-preview" class="notice" hidden role="status" aria-live="polite"></div>
+          </section>
+
           <section class="brief-section">
             <div class="brief-label">Two-tab safety</div>
             <h2>One writer at a time</h2>

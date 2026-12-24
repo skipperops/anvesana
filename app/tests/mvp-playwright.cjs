@@ -211,6 +211,64 @@ async function runBrowser(name, browserType, url) {
     await waitTerminal(page, '#terminal-host', 'persisted-value');
     check('workspace survives reload via IndexedDB', true);
 
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#export-workspace'),
+    ]);
+    const downloadPath = await download.path();
+    const exported = JSON.parse(fs.readFileSync(downloadPath, 'utf8'));
+    check(
+      'workspace export downloads validated JSON',
+      download.suggestedFilename() === 'anvesana-workspace.json' &&
+        exported.schema === 'anvesana.workspace.v1' &&
+        exported.files['notes.txt'] === 'persisted-value\n',
+      { filename: download.suggestedFilename(), exported },
+    );
+
+    await page.setInputFiles('#import-workspace-file', {
+      name: 'bad.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ schema: 'anvesana.workspace.v1', files: { '../evil.txt': 'x' } })),
+    });
+    await page.waitForSelector('#workspace-import-preview.fail');
+    const badImportText = await page.locator('#workspace-import-preview').innerText();
+    check(
+      'unsafe workspace import rejected',
+      badImportText.includes('Import rejected') && badImportText.includes('unsafe path'),
+      badImportText,
+    );
+
+    await page.setInputFiles('#import-workspace-file', {
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          schema: 'anvesana.workspace.v1',
+          files: { 'notes.txt': 'persisted-value\n', 'imported.txt': 'restored-value\n' },
+        }),
+      ),
+    });
+    await page.waitForSelector('#workspace-import-preview.warning');
+    const importPreviewText = await page.locator('#workspace-import-preview').innerText();
+    check(
+      'workspace import shows preview before applying',
+      importPreviewText.includes('Import preview') && importPreviewText.includes('2 file(s)'),
+      importPreviewText,
+    );
+    await page.click('#confirm-workspace-import');
+    await page.waitForSelector('#workspace-import-preview.success');
+    await waitState(page, '#terminal-root', 'ready');
+    await waitTerminal(page, '#terminal-host', 'Imported 2 file(s) into /work.');
+    await typeTerminalCommand(page, '#terminal-host', 'cat imported.txt');
+    await waitTerminal(page, '#terminal-host', 'restored-value');
+    check('workspace import replaces engine workspace', true);
+
+    await page.reload({ waitUntil: 'load' });
+    await waitState(page, '#terminal-root', 'ready');
+    await typeTerminalCommand(page, '#terminal-host', 'cat imported.txt');
+    await waitTerminal(page, '#terminal-host', 'restored-value');
+    check('imported workspace survives reload', true);
+
     await typeTerminalCommand(page, '#terminal-host', 'echo history-line');
     const historyCountBefore = Number(
       await page.locator('#terminal-host').getAttribute('data-shell-command-count'),
@@ -241,6 +299,7 @@ async function runBrowser(name, browserType, url) {
       (await page2.locator('#terminal-host').getAttribute('data-shell-enabled')) === 'false',
     );
     check('second tab shows read-only notice', await page2.locator('#terminal-notice').isVisible());
+    check('second tab import disabled', await page2.locator('#import-workspace').isDisabled());
     const readonlyBefore = await page2.locator('#terminal-host').getAttribute('data-shell-command-count');
     await page2.locator('#terminal-host').click({ position: { x: 80, y: 70 } });
     await page2.keyboard.type('echo should-not-run');

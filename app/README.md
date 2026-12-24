@@ -33,7 +33,7 @@ public files and `dist/` are gitignored.
 - `/challenges/[id]/` — split-pane guided challenge lab: type commands directly in the
   terminal shell; the answer box only checks the submitted command (stop/reset/check)
 - `/terminal/` — Full Terminal with direct shell input, IndexedDB workspace
-  persistence, command history, and writer lock
+  persistence, command history, workspace JSON export/import preview, and writer lock
 
 ## Security and persistence boundaries
 
@@ -44,7 +44,8 @@ public files and `dist/` are gitignored.
   returns `pass`, and lesson completion only from explicit learner action. Progress
   export/import carries both maps.
 - Workspace files live in IndexedDB through the UI/workspace bridge; a second tab
-  is read-only via the single-writer lock.
+  is read-only via the single-writer lock. Workspace export/import uses the same
+  schema, path-safety, size-limit, and preview checks before replacing files.
 - Hidden fixtures are bundled client-side for validation; as documented in the
   PoC plan they are a correctness check, not a security boundary.
 
