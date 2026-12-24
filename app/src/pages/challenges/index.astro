@@ -1,28 +1,30 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { challenges, challengePath } from '../../content/challenges';
+import { lessonsForChallenge, lessonPath } from '../../content/lessons';
+import { curriculumTracks, totalChallenges } from '../../content/curriculum';
 ---
 
-<BaseLayout title="Challenges" description="Guided Linux CLI challenges validated by the Anvesana WebAssembly engine.">
-  <div class="toolbar">
-    <div>
-      <p class="eyebrow">Guided challenges</p>
-      <h1 style="margin-bottom: 8px;">Learn by solving real tasks</h1>
-      <p class="lede" style="margin-bottom: 0;">
-        Each challenge runs in an isolated in-memory filesystem. Your command is validated by result
-        on both visible and hidden fixtures, so equivalent solutions are accepted.
-      </p>
-    </div>
-  </div>
+<BaseLayout title="Labs" description="Guided Linux CLI labs validated by the Anvesana WebAssembly engine.">
+  <section class="page-intro page-intro--compact">
+    <p class="eyebrow">Guided labs</p>
+    <h1>Solve the task in a real terminal.</h1>
+    <p class="lede">
+      Each lab opens an isolated in-memory workspace. Run commands, check your answer against
+      visible and hidden fixtures, and reset the session at any time. Equivalent solutions pass.
+    </p>
+  </section>
 
-  <section class="panel" style="margin-top: 22px;" aria-labelledby="progress-heading">
-    <div class="toolbar">
+  <section class="panel progress-panel" aria-labelledby="progress-heading">
+    <div class="toolbar" style="margin-bottom: 10px;">
       <div>
-        <h2 id="progress-heading" style="margin-bottom: 4px;">Progress</h2>
-        <p class="muted small" style="margin-bottom: 0;">Stored locally in this browser. Export a backup or import it on another device.</p>
+        <h2 id="progress-heading" style="margin-bottom: 2px;">Lab progress</h2>
+        <p class="muted small" style="margin-bottom: 0;">
+          Stored locally in this browser. Export a backup or import it on another device.
+        </p>
       </div>
       <div class="toolbar-group">
-        <span class="badge accent" data-progress-summary>0 / {challenges.length} completed</span>
+        <span class="badge accent" data-progress-summary>0 / {totalChallenges} labs completed</span>
         <button type="button" id="export-progress">Export progress</button>
         <label class="btn" for="import-progress-file" style="margin: 0;">Import progress</label>
         <input id="import-progress-file" type="file" accept="application/json,.json" hidden />
@@ -32,23 +34,34 @@ import { challenges, challengePath } from '../../content/challenges';
     <div id="import-preview" class="notice" style="display: none; margin-top: 12px;"></div>
   </section>
 
-  <div class="card-grid" style="margin-top: 22px;">
-    {challenges.map((challenge) => (
-      <article class="card challenge-card">
-        <div class="meta-row">
-          <span class="badge accent">{challenge.track}</span>
-          <span class="badge">{challenge.difficulty}</span>
-          <span class="muted small">#{challenge.order}</span>
+  <div class="curriculum-tracks" style="margin-top: 28px;">
+    {curriculumTracks.filter((track) => track.challenges.length > 0).map((track) => (
+      <section class="curriculum-track">
+        <div class="track-heading">
+          <h2>{track.name}</h2>
+          <p class="muted small">{track.description}</p>
         </div>
-        <h2 style="font-size: 1.12rem; margin-bottom: 4px;">
-          <a href={challengePath(challenge)}>{challenge.title}</a>
-        </h2>
-        <p class="summary">{challenge.summary}</p>
-        <div class="footer">
-          <a href={challengePath(challenge)}>Open lab →</a>
-          <span class="badge" data-challenge-progress={challenge.id}>Not started</span>
+        <div class="curriculum-list">
+          {track.challenges.map((challenge) => (
+            <article class="curriculum-row challenge-card" data-challenge-id={challenge.id}>
+              <span class="row-kind row-kind--lab">Lab</span>
+              <a class="row-main" href={challengePath(challenge)}>
+                <strong>{challenge.title}</strong>
+                <span class="muted small">{challenge.difficulty} · {challenge.summary}</span>
+                {lessonsForChallenge(challenge.id).length > 0 && (
+                  <span class="row-related muted small">
+                    Lesson: {lessonsForChallenge(challenge.id).map((lesson, index) => (
+                      <>{index > 0 && ', '}<a href={lessonPath(lesson)}>{lesson.title}</a></>
+                    ))}
+                  </span>
+                )}
+              </a>
+              <span class="row-status badge" data-challenge-progress={challenge.id}>Not started</span>
+              <a class="row-open" href={challengePath(challenge)} aria-label={`Open lab: ${challenge.title}`}>Open →</a>
+            </article>
+          ))}
         </div>
-      </article>
+      </section>
     ))}
   </div>
 
@@ -74,7 +87,7 @@ import { challenges, challengePath } from '../../content/challenges';
         });
       }
       const summary = document.querySelector<HTMLElement>('[data-progress-summary]');
-      if (summary) summary.textContent = `${completed} / ${challenges.length} completed`;
+      if (summary) summary.textContent = `${completed} / ${challenges.length} labs completed`;
       const bar = document.querySelector<HTMLElement>('[data-progress-bar]');
       if (bar) bar.style.width = `${challenges.length ? (completed / challenges.length) * 100 : 0}%`;
     }
@@ -107,12 +120,16 @@ import { challenges, challengePath } from '../../content/challenges';
         previewEl.textContent = `Import rejected: ${result.error}`;
         return;
       }
-      const data = result.preview.data as { challenges: Record<string, unknown> };
+      const data = result.preview.data as {
+        challenges: Record<string, unknown>;
+        lessons?: Record<string, unknown>;
+      };
       pendingImport = data;
       previewEl.className = 'notice warning';
       previewEl.innerHTML = '';
       const text = document.createElement('span');
-      text.textContent = `Preview: ${Object.keys(data.challenges).length} progress record(s). `;
+      const lessonCount = data.lessons ? Object.keys(data.lessons).length : 0;
+      text.textContent = `Preview: ${Object.keys(data.challenges).length} lab record(s), ${lessonCount} lesson record(s). `;
       const confirm = document.createElement('button');
       confirm.type = 'button';
       confirm.textContent = 'Confirm import';

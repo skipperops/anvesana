@@ -10,10 +10,10 @@ export function mountTerminal(host: HTMLElement, rows = 18): any {
     rows,
     scrollback: 1000,
     theme: {
-      background: '#0b0f13',
-      foreground: '#e6edf3',
-      cursor: '#58a6ff',
-      selectionBackground: '#264f78',
+      background: '#100f0d',
+      foreground: '#f0ebe0',
+      cursor: '#e3a455',
+      selectionBackground: '#4a3a26',
     },
   });
   term.open(host);

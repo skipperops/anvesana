@@ -1,0 +1,82 @@
+{
+  "id": "pipes-redirection-and-exit-status",
+  "title": "Pipes, redirection, and exit status",
+  "track": "Linux CLI Fundamentals",
+  "order": 1,
+  "minutes": 8,
+  "summary": "Connect small commands together and understand where output goes and what the shell reports.",
+  "objectives": [
+    "Connect commands with a pipe",
+    "Write and append output with > and >>",
+    "Read exit status with $? and combine commands safely"
+  ],
+  "sections": [
+    {
+      "heading": "Standard input and output",
+      "paragraphs": [
+        "Most Unix commands read from standard input, write results to standard output, and write errors to standard error. The shell wires those streams together. In this browser lab, a command starts in /work and can read files from the in-memory virtual filesystem.",
+        "A command with no file operand often reads standard input instead:"
+      ],
+      "examples": [
+        {
+          "command": "cat < notes.txt"
+        }
+      ]
+    },
+    {
+      "heading": "Pipes connect two commands",
+      "paragraphs": [
+        "The pipe operator | sends the left command's standard output into the right command's standard input. Each side stays a small, focused tool, and the data flows without a temporary file.",
+        "This is the core idea behind the pipeline challenges:"
+      ],
+      "examples": [
+        {
+          "command": "grep ERROR app.log | wc -l",
+          "output": "3"
+        },
+        {
+          "command": "cut -d: -f1 users.txt | sort",
+          "output": "alice\nbob\ncarol\ndave"
+        }
+      ]
+    },
+    {
+      "heading": "Write, append, and overwrite",
+      "paragraphs": [
+        "A single > redirects standard output to a file and overwrites existing content. Double >> appends instead. If you want to keep an earlier result, check before you overwrite it.",
+        "Redirection creates files in the workspace, so avoid it inside guided challenges unless the task asks for it."
+      ],
+      "examples": [
+        {
+          "command": "echo first > notes.txt; echo second >> notes.txt; cat notes.txt",
+          "output": "first\nsecond"
+        }
+      ]
+    },
+    {
+      "heading": "Read exit status",
+      "paragraphs": [
+        "A command reports success or failure with an exit status. The shell stores the last status in $?. Zero means success; non-zero usually means the command failed or found nothing. grep, for example, returns 1 when no line matches.",
+        "Use && to run a second command only after success, and || to handle a failure. Guided challenges compare both normalized stdout and exit status, not just the text you see."
+      ],
+      "examples": [
+        {
+          "command": "grep -c ERROR app.log; echo \"status=$?\"",
+          "output": "3\nstatus=0"
+        },
+        {
+          "command": "grep -c error app.log; echo \"status=$?\"",
+          "output": "0\nstatus=1"
+        }
+      ],
+      "note": "Use the Full Terminal to experiment freely with redirection and pipelines. Workspace files are saved in this browser's IndexedDB."
+    }
+  ],
+  "keyPoints": [
+    "A pipe sends standard output to the next command's standard input.",
+    "> overwrites a file; >> appends to it.",
+    "Exit status 0 means success; non-zero reports failure or a no-match result."
+  ],
+  "practiceChallenges": ["count-errors"],
+  "practiceTerminal": true
+}

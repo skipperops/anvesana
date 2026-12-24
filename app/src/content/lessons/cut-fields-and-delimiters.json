@@ -1,0 +1,71 @@
+{
+  "id": "cut-fields-and-delimiters",
+  "title": "Fields, delimiters, and cut",
+  "track": "Text Processing",
+  "order": 3,
+  "minutes": 6,
+  "summary": "Pull stable columns out of delimiter-separated records without writing a program.",
+  "objectives": [
+    "Identify fields in a delimiter-separated line",
+    "Set a custom delimiter and field list with cut",
+    "Recognise when awk is a better fit than cut"
+  ],
+  "sections": [
+    {
+      "heading": "Records are made of fields",
+      "paragraphs": [
+        "Many text files are tables in disguise: one record per line, with fields separated by a repeated character. A user file such as users.txt uses a colon between the username, numeric id, and home directory.",
+        "Fields are numbered from 1 in left-to-right order:"
+      ],
+      "examples": [
+        {
+          "command": "cat users.txt",
+          "output": "alice:1001:/home/alice\nbob:1002:/home/bob\ncarol:1003:/home/carol\ndave:1004:/home/dave"
+        }
+      ]
+    },
+    {
+      "heading": "Choose the delimiter",
+      "paragraphs": [
+        "cut splits each line into fields. By default it expects tab-separated input, so pass -d: for colon-separated records. Then use -f to choose the field or fields to print.",
+        "Field 1 is the username:"
+      ],
+      "examples": [
+        {
+          "command": "cut -d: -f1 users.txt",
+          "output": "alice\nbob\ncarol\ndave"
+        }
+      ]
+    },
+    {
+      "heading": "Select more than one field",
+      "paragraphs": [
+        "A comma-separated list selects multiple fields, and a range uses a dash. The selected fields are printed in the order you requested, still separated by the delimiter."
+      ],
+      "examples": [
+        {
+          "command": "cut -d: -f1,3 users.txt",
+          "output": "alice:/home/alice\nbob:/home/bob\ncarol:/home/carol\ndave:/home/dave"
+        },
+        {
+          "command": "cut -d: -f2-3 users.txt",
+          "output": "1001:/home/alice\n1002:/home/bob\n1003:/home/carol\n1004:/home/dave"
+        }
+      ]
+    },
+    {
+      "heading": "When cut is not enough",
+      "paragraphs": [
+        "cut is fast and predictable when the delimiter is a single character. It does not collapse repeated whitespace or let you compute new values. For irregular spacing, aggregate totals, or conditional output, reach for awk.",
+        "A useful habit is to inspect the data first, then choose the smallest tool that matches its structure."
+      ],
+      "note": "Challenge hint: the username is the first colon-separated field. Keep the original line order."
+    }
+  ],
+  "keyPoints": [
+    "cut -d DELIMITER -f FIELDS selects columns from delimiter-separated text.",
+    "Fields are 1-based; use commas for individual fields and dashes for ranges.",
+    "Check the actual delimiter before choosing cut over awk."
+  ],
+  "practiceChallenges": ["extract-users"]
+}

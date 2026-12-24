@@ -1,0 +1,65 @@
+{
+  "id": "shell-loops-and-tests",
+  "title": "Shell loops, tests, and branches",
+  "track": "Shell Workflows",
+  "order": 5,
+  "minutes": 9,
+  "summary": "Read a file line by line, compare values numerically, and branch with if.",
+  "objectives": [
+    "Read a file line by line with while read",
+    "Use numeric test operators inside [ ... ]",
+    "Branch with if, then, else, and continue"
+  ],
+  "sections": [
+    {
+      "heading": "Read a file line by line",
+      "paragraphs": [
+        "A while loop can read one line per iteration from a file redirected into the loop. IFS= keeps leading and trailing whitespace intact, and read -r stops backslashes from being treated as escapes.",
+        "The loop body can inspect the variable n on each line:"
+      ],
+      "examples": [
+        {
+          "command": "while IFS= read -r n; do echo \"read: $n\"; done < numbers.txt",
+          "output": "read: 5\nread: 12\nread: 8\nread: 20\nread: 3"
+        }
+      ]
+    },
+    {
+      "heading": "Numeric tests",
+      "paragraphs": [
+        "The test command, written as [ ... ], checks a condition and sets an exit status. Numeric comparisons need the integer operators -gt, -ge, -lt, and -le; string operators such as > compare text instead.",
+        "Quote the variable so an empty value does not break the test syntax:"
+      ],
+      "examples": [
+        {
+          "command": "if [ \"$n\" -gt 10 ]; then echo \"$n is greater than 10\"; fi"
+        }
+      ]
+    },
+    {
+      "heading": "Branch and filter",
+      "paragraphs": [
+        "Combine the loop with if. Only the lines above 10 are printed in the requested format, and the original line order is preserved."
+      ],
+      "examples": [
+        {
+          "command": "while IFS= read -r n; do if [ \"$n\" -gt 10 ]; then echo \"N:$n\"; fi; done < numbers.txt",
+          "output": "N:12\nN:20"
+        }
+      ],
+      "note": "For early exits inside a loop, use continue to skip the rest of the current iteration or break to leave the loop entirely."
+    },
+    {
+      "heading": "Keep the pipeline simple",
+      "paragraphs": [
+        "You may also see the data fed through a pipe, as in cat numbers.txt | while read -r n; do ... done. Both forms work; redirecting the file into the loop avoids an extra process and makes the data flow easier to read."
+      ]
+    }
+  ],
+  "keyPoints": [
+    "while IFS= read -r line; do ... done < file reads one record per iteration.",
+    "Use -gt, -ge, -lt, and -le for integer comparisons; quote variables in tests.",
+    "if ... then ... fi chooses a branch based on a command's exit status."
+  ],
+  "practiceChallenges": ["shell-threshold"]
+}

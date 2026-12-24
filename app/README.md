@@ -26,9 +26,12 @@ public files and `dist/` are gitignored.
 
 ## Routes
 
-- `/` — landing page, learning tracks, local progress summary
-- `/challenges/` — challenge list, progress export/import preview
-- `/challenges/[id]/` — guided challenge lab (xterm + run/check/stop/reset)
+- `/` — landing page, curriculum tracks, local progress summary
+- `/lessons/` — lesson index grouped by track with linked labs
+- `/lessons/[id]/` — lesson reader with local completion tracking and practice links
+- `/challenges/` — challenge list, related lessons, progress export/import preview
+- `/challenges/[id]/` — split-pane guided challenge lab (brief + xterm, resizable
+  divider, run/check/stop/reset)
 - `/terminal/` — Full Terminal with IndexedDB workspace persistence and writer lock
 
 ## Security and persistence boundaries
@@ -36,7 +39,9 @@ public files and `dist/` are gitignored.
 - The engine WASM artifact is unchanged from the PoC: TA, zero host imports.
 - Challenge sessions use mode `challenge` with isolated in-memory fixtures; the
   IndexedDB workspace bridge is never passed to the challenge Worker.
-- Progress is Local Storage written by the UI only after `validate` returns `pass`.
+- Progress is Local Storage written by the UI: challenge passes only after `validate`
+  returns `pass`, and lesson completion only from explicit learner action. Progress
+  export/import carries both maps.
 - Workspace files live in IndexedDB through the UI/workspace bridge; a second tab
   is read-only via the single-writer lock.
 - Hidden fixtures are bundled client-side for validation; as documented in the

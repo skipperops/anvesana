@@ -16,9 +16,14 @@ export interface ProgressRecord {
   lastStatus?: string;
 }
 
+export interface LessonRecord {
+  completed?: boolean;
+}
+
 export interface ProgressData {
   schema: typeof PROGRESS_SCHEMA;
   challenges: Record<string, ProgressRecord>;
+  lessons?: Record<string, LessonRecord>;
 }
 
 export interface WorkspaceData {
@@ -48,6 +53,18 @@ export function validateProgress(obj: unknown): ValidationResult {
     if (!isSafePath(id)) return { ok: false, error: 'unsafe challenge id' };
     if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return { ok: false, error: 'bad challenge record' };
     if (rec.passed !== undefined && typeof rec.passed !== 'boolean') return { ok: false, error: 'bad passed flag' };
+  }
+  if (data.lessons !== undefined) {
+    if (!data.lessons || typeof data.lessons !== 'object' || Array.isArray(data.lessons)) {
+      return { ok: false, error: 'bad lessons map' };
+    }
+    for (const [id, rec] of Object.entries(data.lessons)) {
+      if (!isSafePath(id)) return { ok: false, error: 'unsafe lesson id' };
+      if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return { ok: false, error: 'bad lesson record' };
+      if (rec.completed !== undefined && typeof rec.completed !== 'boolean') {
+        return { ok: false, error: 'bad completed flag' };
+      }
+    }
   }
   return { ok: true };
 }
@@ -111,7 +128,15 @@ export interface StorageLike {
 }
 
 export function emptyProgress(): ProgressData {
-  return { schema: PROGRESS_SCHEMA, challenges: {} };
+  return { schema: PROGRESS_SCHEMA, challenges: {}, lessons: {} };
+}
+
+function normalizeProgress(data: ProgressData): ProgressData {
+  return {
+    schema: PROGRESS_SCHEMA,
+    challenges: data.challenges || {},
+    lessons: data.lessons || {},
+  };
 }
 
 export function loadProgress(storage: StorageLike): ProgressData {
@@ -119,7 +144,7 @@ export function loadProgress(storage: StorageLike): ProgressData {
     const raw = storage.getItem(PROGRESS_SCHEMA);
     if (!raw) return emptyProgress();
     const parsed = JSON.parse(raw);
-    return validateProgress(parsed).ok ? (parsed as ProgressData) : emptyProgress();
+    return validateProgress(parsed).ok ? normalizeProgress(parsed as ProgressData) : emptyProgress();
   } catch {
     return emptyProgress();
   }
@@ -138,6 +163,25 @@ export function recordValidatedPass(
     classification: '',
     lastStatus: 'pass',
   };
+  try {
+    storage.setItem(PROGRESS_SCHEMA, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function recordLessonCompleted(
+  storage: StorageLike,
+  lessonId: string,
+  completed = true,
+): boolean {
+  if (!isSafePath(lessonId)) return false;
+  const data = loadProgress(storage);
+  const lessons = { ...(data.lessons || {}) };
+  if (completed) lessons[lessonId] = { completed: true };
+  else delete lessons[lessonId];
+  data.lessons = lessons;
   try {
     storage.setItem(PROGRESS_SCHEMA, JSON.stringify(data));
     return true;

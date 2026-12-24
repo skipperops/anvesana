@@ -39,20 +39,36 @@ validated engine artifact, or the frozen corpus.
   normalization, reference solutions, and valid alternatives. Fixtures and
   expectations are carried from the frozen PoC grading catalog so existing validation
   evidence applies; learner-facing copy and structure are app-owned.
-- `app/src/content/challenges.ts` provides typed challenge lookup and ordering.
+- Five seed lessons under `app/src/content/lessons/`:
+  `pipes-redirection-and-exit-status`, `reading-logs-with-grep`,
+  `cut-fields-and-delimiters`, `awk-records-and-totals`, and
+  `shell-loops-and-tests`. Each lesson has objectives, ordered prose sections with
+  command examples, callouts, key points, and links to the guided labs it prepares.
+- `app/src/content/challenges.ts` and `app/src/content/lessons.ts` provide typed
+  lookup and ordering; `app/src/content/curriculum.ts` groups lessons and labs into
+  shared tracks.
 
 ### Lab UI
-- `/` landing page with learning tracks, featured challenges, local progress summary.
-- `/challenges/` list with per-challenge progress, progress export, and preview-based
-  import with schema/size validation.
-- `/challenges/[id]/` guided challenge lab with xterm.js output, visible fixture
-  preview, Run, Check answer, Stop (supervisor interrupt), Reset session, result-based
+- `/` landing page with the ordered curriculum by track, local progress summary, and
+  links into lessons, labs, and the Full Terminal.
+- `/lessons/` lesson index with per-lesson progress and linked labs.
+- `/lessons/[id]/` lesson reader with a sticky course sidebar, structured objectives,
+  examples, key points, lesson completion (Local Storage), and links to practice labs.
+- `/challenges/` list with per-challenge progress, related lessons, progress export,
+  and preview-based import with schema/size validation (including lesson records).
+- `/challenges/[id]/` guided lab redesigned as a split-pane workspace: an instruction
+  brief (task, objectives, mounted files, hints, read-first links) beside a
+  full-height terminal pane, with a pointer/keyboard-resizable divider, engine status,
+  Run, Check answer, Stop (supervisor interrupt), Reset session, result-based
   validation feedback, and Local Storage progress written only after a validated pass.
-- `/terminal/` Full Terminal with xterm.js, starter workspace files, IndexedDB
-  persistence across reloads, command history, Stop, Reset workspace, and read-only
-  second-tab behavior through the writer lock.
-- Responsive dark layout; lesson content and challenge lists remain usable at mobile
-  widths without horizontal overflow. Interactive terminals remain desktop-oriented.
+- `/terminal/` Full Terminal with the same workspace framing, xterm.js, starter
+  workspace files, IndexedDB persistence across reloads, command history, Stop, Reset
+  workspace, and read-only second-tab behavior through the writer lock.
+- Deliberate warm-ink editorial visual system (serif display headings, mono labels,
+  ember accent, flat hairline panels) with an original split-lab layout inspired by
+  browser lab products rather than copied from them.
+- Responsive layout: lesson prose and challenge lists remain usable at mobile widths
+  without horizontal overflow; interactive terminals remain desktop-oriented.
 
 ## Verification
 
@@ -60,18 +76,21 @@ Executed on 2026-12-23 before commit:
 
 - `npm run test:assets`: **7/7** — synced engine and xterm assets byte-match PoC
   sources, and `app/public/engine/engine.wasm` matches the committed TA manifest.
-- `npm run test:content`: **97/97** — content schema checks plus every reference
-  solution and valid alternative accepted by the real WASM engine on visible and
-  hidden fixtures; wrong commands rejected; `echo 3` classified as
-  `hard_coded_output` on `count-errors`.
-- `npm run test:persistence`: **33/33** — path safety, schema validation, import
-  preview/limits, progress write-on-pass rules, corrupt storage reset, quota failure.
-- `npm run build`: 8 static pages generated.
-- `npm run test:browser`: **24/24 Chromium and 24/24 Firefox**, zero console errors —
-  home/list/progress, challenge xterm run, failed check does not record progress,
-  hard-coded attempt rejected, correct answer accepted and survives reload, Full
-  Terminal command output and IndexedDB workspace survival across reload, second tab
-  read-only then writer promotion after first tab closes, mobile no-overflow checks.
+- `npm run test:content`: **133/133** — challenge and lesson schema checks, lesson
+  practice-reference integrity, plus every reference solution and valid alternative
+  accepted by the real WASM engine on visible and hidden fixtures; wrong commands
+  rejected; `echo 3` classified as `hard_coded_output` on `count-errors`.
+- `npm run test:persistence`: **41/41** — path safety, schema validation (progress
+  including lesson records), import preview/limits, progress write-on-pass rules,
+  lesson completion/undo, corrupt storage reset, quota failure.
+- `npm run build`: 14 static pages generated.
+- `npm run test:browser`: **42/42 Chromium and 42/42 Firefox**, zero console errors —
+  home/list/progress, lesson reader and completion persistence, challenge lab
+  split-pane layout and divider resize, challenge xterm run, failed check does not
+  record progress, hard-coded attempt rejected, correct answer accepted and survives
+  reload, Full Terminal command output and IndexedDB workspace survival across reload,
+  second tab read-only then writer promotion after first tab closes, mobile
+  no-overflow checks across lessons, labs, and home.
 
 The CI workflow runs the same sequence and uploads `app/tests/mvp-result.json`.
 
@@ -80,8 +99,9 @@ The CI workflow runs the same sequence and uploads `app/tests/mvp-result.json`.
 - The app still consumes the PoC-built `poc/harness/engine.wasm`; promoting the Rust
   crates into an application workspace build and removing the asset sync indirection is
   a follow-up.
-- Only five seed challenges across three tracks exist. Content authoring templates,
-  more advanced scenarios, and content review workflow are next.
+- Only five seed lessons and five seed challenges across four tracks (one lesson-only
+  fundamentals track) exist. Content authoring templates, more advanced scenarios, and
+  content review workflow are next.
 - Progress export/import UI is implemented; workspace backup/restore UI is not yet
   wired (the validated persistence helpers exist).
 - Deployment (Cloudflare static assets from `app/dist/`) and production headers/CSP

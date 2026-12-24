@@ -1,0 +1,77 @@
+{
+  "id": "reading-logs-with-grep",
+  "title": "Reading logs with grep",
+  "track": "Log Analysis",
+  "order": 2,
+  "minutes": 7,
+  "summary": "Find the lines that matter in a log file without reading every line.",
+  "objectives": [
+    "Search a file with grep and a literal pattern",
+    "Count matching lines without printing them",
+    "Understand case sensitivity and grep's exit status"
+  ],
+  "sections": [
+    {
+      "heading": "Search before you count",
+      "paragraphs": [
+        "Operations work starts with narrowing a noisy log down to the lines that matter. grep prints every line that matches a pattern, which makes it a quick way to inspect a file before you aggregate anything.",
+        "Given a file named app.log, pass the pattern first and the file second:"
+      ],
+      "examples": [
+        {
+          "command": "grep ERROR app.log",
+          "output": "ERROR disk full\nERROR timeout\nERROR auth failed"
+        }
+      ]
+    },
+    {
+      "heading": "Count matching lines",
+      "paragraphs": [
+        "When you only need a number, add -c. It suppresses the matching text and prints the count of matching lines. A line counts once even if the pattern appears more than once on it.",
+        "In the example log, three lines contain ERROR:"
+      ],
+      "examples": [
+        {
+          "command": "grep -c ERROR app.log",
+          "output": "3"
+        }
+      ]
+    },
+    {
+      "heading": "Watch the exact pattern",
+      "paragraphs": [
+        "grep is case-sensitive by default. The pattern error does not match ERROR, and the pattern WARN counts only the warning line.",
+        "A zero count does not mean grep crashed. grep exits with status 1 when no line matched, so a script may need to treat 'no matches' as a valid empty result."
+      ],
+      "examples": [
+        {
+          "command": "grep -c error app.log",
+          "output": "0"
+        },
+        {
+          "command": "grep -c WARN app.log",
+          "output": "1"
+        }
+      ],
+      "note": "If you need case-insensitive matching, use grep -i. For this lab, the task asks for the exact uppercase token ERROR."
+    },
+    {
+      "heading": "The same result with a pipeline",
+      "paragraphs": [
+        "grep can also feed another command through a pipe. Piping matches to wc -l counts the lines that survived the filter:"
+      ],
+      "examples": [
+        {
+          "command": "grep ERROR app.log | wc -l",
+          "output": "3"
+        }
+      ]
+    }
+  ],
+  "keyPoints": [
+    "grep PATTERN FILE prints matching lines; -c prints the count of matching lines.",
+    "Patterns are case-sensitive unless you ask for -i.",
+    "Exit status 1 from grep can simply mean that no lines matched."
+  ],
+  "practiceChallenges": ["count-errors"]
+}

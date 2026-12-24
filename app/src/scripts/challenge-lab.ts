@@ -21,6 +21,49 @@ if (root) {
   const resetButton = document.querySelector<HTMLButtonElement>('#reset-session')!;
   const resultEl = document.querySelector<HTMLElement>('#validation-result')!;
   const progressEl = document.querySelector<HTMLElement>('#challenge-progress')!;
+  const workspace = document.querySelector<HTMLElement>('#lab-workspace');
+  const divider = document.querySelector<HTMLElement>('#lab-divider');
+
+  if (workspace && divider) {
+    const MIN_BRIEF = 280;
+    const MAX_BRIEF = 620;
+    let dragging = false;
+    const currentWidth = () =>
+      Number(divider.getAttribute('aria-valuenow')) || workspace.getBoundingClientRect().left + 400;
+    const setBriefWidth = (width: number) => {
+      const clamped = Math.min(MAX_BRIEF, Math.max(MIN_BRIEF, width));
+      workspace.style.setProperty('--brief-width', `${Math.round(clamped)}px`);
+      divider.setAttribute('aria-valuenow', String(Math.round(clamped)));
+    };
+    divider.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      divider.classList.add('dragging');
+      divider.setPointerCapture?.(event.pointerId);
+      document.body.style.userSelect = 'none';
+      event.preventDefault();
+    });
+    window.addEventListener('pointermove', (event) => {
+      if (!dragging) return;
+      setBriefWidth(event.clientX - workspace.getBoundingClientRect().left);
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      divider.classList.remove('dragging');
+      document.body.style.userSelect = '';
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    divider.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        setBriefWidth(currentWidth() - 24);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        setBriefWidth(currentWidth() + 24);
+      }
+    });
+  }
 
   const term = mountTerminal(termHost, 16);
   const client = new EngineClient();

@@ -4,13 +4,16 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
+  lab?: boolean;
 }
 
 const {
   title,
-  description = 'Anvesana is an interactive, browser-native Linux CLI learning lab. Practice real commands safely in your browser.',
+  description = 'Anvesana is an interactive, browser-native Linux CLI learning lab. Learn short lessons and practice real commands safely in your browser.',
+  lab = false,
 } = Astro.props;
 const pathname = Astro.url.pathname;
+const lessonsActive = pathname.startsWith('/lessons');
 const challengesActive = pathname.startsWith('/challenges');
 const terminalActive = pathname.startsWith('/terminal');
 ---
@@ -25,33 +28,36 @@ const terminalActive = pathname.startsWith('/terminal');
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
     />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0d1117" />
+    <meta name="theme-color" content="#12110f" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title} — Anvesana</title>
     <slot name="head" />
   </head>
-  <body>
+  <body class={lab ? 'lab-body' : undefined}>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="container header-inner">
+      <div class={lab ? 'header-inner header-inner--lab' : 'container header-inner'}>
         <a class="brand" href="/" aria-label="Anvesana home">
           <span class="brand-mark" aria-hidden="true">$</span>
           <span>Anvesana</span>
         </a>
         <nav aria-label="Primary">
-          <a href="/challenges/" aria-current={challengesActive ? 'page' : undefined}>Challenges</a>
-          <a href="/terminal/" aria-current={terminalActive ? 'page' : undefined}>Full Terminal</a>
+          <a href="/lessons/" aria-current={lessonsActive ? 'page' : undefined}>Lessons</a>
+          <a href="/challenges/" aria-current={challengesActive ? 'page' : undefined}>Labs</a>
+          <a href="/terminal/" aria-current={terminalActive ? 'page' : undefined}>Terminal</a>
         </nav>
       </div>
     </header>
-    <main id="main" class="container">
+    <main id="main" class={lab ? 'lab-main' : 'container'}>
       <slot />
     </main>
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <span>Anonymous · local-first · no remote command execution</span>
-        <span>Engine and workspace stay in your browser.</span>
-      </div>
-    </footer>
+    {!lab && (
+      <footer class="site-footer">
+        <div class="container footer-inner">
+          <span>Anonymous · local-first · no remote command execution</span>
+          <span>Engine and workspace stay in your browser.</span>
+        </div>
+      </footer>
+    )}
   </body>
 </html>

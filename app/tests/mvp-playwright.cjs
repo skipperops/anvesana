@@ -96,7 +96,39 @@ async function runBrowser(name, browserType, url) {
     check('home title', (await page.title()).includes('Anvesana'), await page.title());
     check('home hero heading', await page.locator('h1').first().isVisible());
     check('home shows 0/5 progress', (await page.locator('[data-progress-summary]').first().innerText()).includes('0 / 5'));
-    check('home featured challenge links', (await page.locator('.challenge-card a').count()) >= 3);
+    check('home lists lessons and labs', (await page.locator('.curriculum-row').count()) >= 10);
+    check(
+      'home has linked lessons and challenges',
+      (await page.locator('.curriculum-row[href^="/lessons/"]').count()) >= 5 &&
+        (await page.locator('.curriculum-row[href^="/challenges/"]').count()) >= 5,
+    );
+
+    // Lessons index + reader + local lesson completion persistence.
+    await page.goto(url + '/lessons/', { waitUntil: 'load' });
+    check('lessons index lists five lessons', (await page.locator('[data-lesson-progress]').count()) === 5);
+    check('lessons index progress summary', (await page.locator('[data-progress-summary]').innerText()).includes('0 / 5'));
+
+    await page.goto(url + '/lessons/reading-logs-with-grep/', { waitUntil: 'load' });
+    check('lesson page title', (await page.locator('h1').innerText()).includes('Reading logs with grep'));
+    check('lesson objectives rendered', (await page.locator('.lesson-objectives li').count()) >= 3);
+    check('lesson example rendered', (await page.locator('.example-command code').first().innerText()).includes('grep'));
+    check('lesson links practice lab', (await page.locator('.practice-link[href="/challenges/count-errors/"]').count()) === 1);
+    await page.click('#lesson-complete');
+    check(
+      'lesson badge marks read',
+      (await page.locator('#lesson-status-badge').innerText()).trim().toLowerCase() === 'read',
+    );
+    const lessonSaved = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('anvesana.progress.v1') || '{"challenges":{}}'),
+    );
+    check('lesson progress in localStorage', lessonSaved.lessons?.['reading-logs-with-grep']?.completed === true);
+    await page.reload({ waitUntil: 'load' });
+    check(
+      'lesson completion survives reload',
+      (await page.locator('#lesson-status-badge').innerText()).trim().toLowerCase() === 'read',
+    );
+    await page.goto(url + '/', { waitUntil: 'load' });
+    check('home reflects lesson progress', (await page.locator('[data-progress-summary]').first().innerText()).includes('1 / 5 lessons'));
 
     // Challenge list + export control
     await page.goto(url + '/challenges/', { waitUntil: 'load' });
@@ -107,6 +139,16 @@ async function runBrowser(name, browserType, url) {
     // Challenge lab: run, reject hard-coded visible answer, accept valid answer, persist.
     await page.goto(url + '/challenges/count-errors/', { waitUntil: 'load' });
     await waitState(page, '#challenge-root', 'ready');
+    check('challenge nearly-fullscreen lab layout', await page.locator('.lab-shell .lab-workspace').isVisible());
+    check('challenge brief pane present', await page.locator('.lab-brief .brief-section').first().isVisible());
+    check('challenge split divider visible on desktop', await page.locator('#lab-divider').isVisible());
+    check('challenge related lesson linked', (await page.locator('.related-lesson[href="/lessons/reading-logs-with-grep/"]').count()) === 1);
+    await page.focus('#lab-divider');
+    await page.keyboard.press('ArrowRight');
+    check(
+      'challenge divider resizes via keyboard',
+      Number(await page.locator('#lab-divider').getAttribute('aria-valuenow')) > 400,
+    );
     check('challenge visible fixture shown', (await page.locator('.fixture-file pre').first().innerText()).includes('ERROR disk full'));
 
     await runCommand(page, '#challenge-input', '#run-command', 'grep -c ERROR app.log');
@@ -126,13 +168,19 @@ async function runBrowser(name, browserType, url) {
     await page.waitForSelector('#validation-result[data-status="pass"]');
     const passText = await page.locator('#validation-result').innerText();
     check('correct answer accepted', passText.includes('Passed'), passText);
-    check('progress badge updated', (await page.locator('#challenge-progress').innerText()) === 'Completed');
+    check(
+      'progress badge updated',
+      (await page.locator('#challenge-progress').innerText()).trim().toLowerCase() === 'completed',
+    );
     const afterPass = await page.evaluate(() => JSON.parse(localStorage.getItem('anvesana.progress.v1') || '{"challenges":{}}'));
     check('progress written in localStorage on pass', afterPass.challenges['count-errors']?.passed === true);
 
     await page.reload({ waitUntil: 'load' });
     await waitState(page, '#challenge-root', 'ready');
-    check('progress survives reload', (await page.locator('#challenge-progress').innerText()) === 'Completed');
+    check(
+      'progress survives reload',
+      (await page.locator('#challenge-progress').innerText()).trim().toLowerCase() === 'completed',
+    );
 
     // Full Terminal: IndexedDB persistence and two-tab writer lock.
     await page.goto(url + '/terminal/', { waitUntil: 'load' });
@@ -168,7 +216,7 @@ async function runBrowser(name, browserType, url) {
     const mobile = await context.newPage();
     watch(mobile);
     await mobile.setViewportSize({ width: 390, height: 844 });
-    for (const route of ['/', '/challenges/', '/challenges/count-errors/']) {
+    for (const route of ['/', '/lessons/', '/lessons/reading-logs-with-grep/', '/challenges/', '/challenges/count-errors/']) {
       await mobile.goto(url + route, { waitUntil: 'load' });
       if (route.startsWith('/challenges/count-errors')) await waitState(mobile, '#challenge-root', 'ready');
       const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

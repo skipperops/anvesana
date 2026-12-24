@@ -110,6 +110,70 @@ for (const challenge of challenges) {
   check(`${challenge.id}: wrong command rejected`, wrong && wrong.status === 'fail', wrong);
 }
 
+const lessonDir = path.join(appRoot, 'src', 'content', 'lessons');
+const lessonFiles = fs.readdirSync(lessonDir).filter((f) => f.endsWith('.json')).sort();
+check('five seed lessons present', lessonFiles.length === 5, lessonFiles);
+const lessons = lessonFiles.map((f) => JSON.parse(fs.readFileSync(path.join(lessonDir, f), 'utf8')));
+const lessonIds = new Set();
+const lessonOrders = new Set();
+const challengeIds = new Set(challenges.map((challenge) => challenge.id));
+const lessonTracks = new Set([...challenges.map((challenge) => challenge.track), 'Linux CLI Fundamentals']);
+for (const lesson of lessons) {
+  const id = lesson.id;
+  check(`lesson ${id}: unique id`, typeof id === 'string' && !lessonIds.has(id), id);
+  lessonIds.add(id);
+  check(`lesson ${id}: file id matches`, `${id}.json` === lessonFiles.find((f) => f.startsWith(id + '.json')), id);
+  check(
+    `lesson ${id}: unique order`,
+    Number.isInteger(lesson.order) && !lessonOrders.has(lesson.order),
+    lesson.order,
+  );
+  lessonOrders.add(lesson.order);
+  check(
+    `lesson ${id}: required metadata`,
+    typeof lesson.title === 'string' &&
+      lesson.title.length > 0 &&
+      typeof lesson.track === 'string' &&
+      lessonTracks.has(lesson.track) &&
+      Number.isInteger(lesson.minutes) &&
+      lesson.minutes > 0 &&
+      typeof lesson.summary === 'string' &&
+      lesson.summary.length > 0,
+  );
+  check(
+    `lesson ${id}: objectives, sections, and key points`,
+    Array.isArray(lesson.objectives) &&
+      lesson.objectives.length > 0 &&
+      Array.isArray(lesson.sections) &&
+      lesson.sections.length > 0 &&
+      lesson.sections.every(
+        (section) =>
+          typeof section.heading === 'string' &&
+          section.heading.length > 0 &&
+          (section.examples === undefined ||
+            (Array.isArray(section.examples) &&
+              section.examples.every(
+                (example) => typeof example.command === 'string' && example.command.length > 0,
+              ))),
+      ) &&
+      lesson.sections.some((section) => Array.isArray(section.examples) && section.examples.length > 0) &&
+      Array.isArray(lesson.keyPoints) &&
+      lesson.keyPoints.length > 0,
+  );
+  check(
+    `lesson ${id}: practice challenge references`,
+    Array.isArray(lesson.practiceChallenges) &&
+      lesson.practiceChallenges.every((challengeId) => challengeIds.has(challengeId)),
+    lesson.practiceChallenges,
+  );
+}
+for (const challengeId of challengeIds) {
+  check(
+    `challenge ${challengeId}: has related lesson`,
+    lessons.some((lesson) => lesson.practiceChallenges.includes(challengeId)),
+  );
+}
+
 const countErrors = challenges.find((c) => c.id === 'count-errors');
 if (countErrors) {
   const hardcoded = engine.dispatch({

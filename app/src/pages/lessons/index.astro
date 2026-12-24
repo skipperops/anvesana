@@ -1,0 +1,104 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { lessonPath } from '../../content/lessons';
+import { challengePath } from '../../content/challenges';
+import { curriculumTracks, totalLessons, totalChallenges } from '../../content/curriculum';
+---
+
+<BaseLayout title="Lessons" description="Short, practical Linux CLI lessons with linked hands-on labs.">
+  <section class="page-intro page-intro--compact">
+    <p class="eyebrow">Lessons</p>
+    <h1>Read the concept, then open the lab.</h1>
+    <p class="lede">
+      Five focused lessons cover the command-line ideas behind the guided labs. Mark a lesson as
+      read when you are done; progress is stored locally in this browser.
+    </p>
+  </section>
+
+  <div class="home-grid">
+    <section aria-label="Lesson tracks">
+      <div class="curriculum-tracks">
+        {curriculumTracks.map((track) => (
+          <section class="curriculum-track">
+            <div class="track-heading">
+              <h2>{track.name}</h2>
+              <p class="muted small">{track.description}</p>
+            </div>
+            <div class="curriculum-list">
+              {track.lessons.map((lesson) => (
+                <a class="curriculum-row lesson-row" href={lessonPath(lesson)}>
+                  <span class="row-kind">Lesson</span>
+                  <span class="row-main">
+                    <strong>{lesson.title}</strong>
+                    <span class="muted small">{lesson.minutes} min · {lesson.summary}</span>
+                  </span>
+                  <span class="row-status badge" data-lesson-progress={lesson.id}>Not read</span>
+                </a>
+              ))}
+              {track.challenges.map((challenge) => (
+                <a class="curriculum-row lab-row" href={challengePath(challenge)}>
+                  <span class="row-kind row-kind--lab">Lab</span>
+                  <span class="row-main">
+                    <strong>{challenge.title}</strong>
+                    <span class="muted small">{challenge.difficulty} · {challenge.summary}</span>
+                  </span>
+                  <span class="row-status badge" data-challenge-progress={challenge.id}>Not started</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </section>
+
+    <aside class="side-stack">
+      <section class="panel progress-panel" aria-labelledby="lesson-progress-heading">
+        <div class="panel-heading">
+          <h2 id="lesson-progress-heading">Lesson progress</h2>
+          <span class="mono-label">local</span>
+        </div>
+        <p class="progress-summary" data-progress-summary>0 / {totalLessons} lessons completed</p>
+        <div class="progress-bar" aria-hidden="true"><span data-progress-bar></span></div>
+        <p class="muted small">
+          {totalChallenges} linked labs are listed beneath their tracks. Challenge results and
+          lesson progress use the same local export format.
+        </p>
+      </section>
+      <section class="panel">
+        <h2>Next</h2>
+        <ul class="link-list">
+          <li><a href="/challenges/">Open a guided lab <span aria-hidden="true">→</span></a></li>
+          <li><a href="/terminal/">Experiment in Full Terminal <span aria-hidden="true">→</span></a></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    import { challenges } from '../../content/challenges';
+    import { lessons } from '../../content/lessons';
+    import { loadProgress } from '../../lib/persistence';
+
+    const progress = loadProgress(localStorage);
+    let lessonsDone = 0;
+    for (const lesson of lessons) {
+      const done = progress.lessons?.[lesson.id]?.completed === true;
+      if (done) lessonsDone += 1;
+      document.querySelectorAll<HTMLElement>(`[data-lesson-progress="${lesson.id}"]`).forEach((el) => {
+        el.textContent = done ? 'Read' : 'Not read';
+        el.classList.toggle('success', done);
+      });
+    }
+    for (const challenge of challenges) {
+      const done = progress.challenges[challenge.id]?.passed === true;
+      document.querySelectorAll<HTMLElement>(`[data-challenge-progress="${challenge.id}"]`).forEach((el) => {
+        el.textContent = done ? 'Completed' : 'Not started';
+        el.classList.toggle('success', done);
+      });
+    }
+    const summary = document.querySelector<HTMLElement>('[data-progress-summary]');
+    if (summary) summary.textContent = `${lessonsDone} / ${lessons.length} lessons completed`;
+    const bar = document.querySelector<HTMLElement>('[data-progress-bar]');
+    if (bar) bar.style.width = `${lessons.length ? (lessonsDone / lessons.length) * 100 : 0}%`;
+  </script>
+</BaseLayout>

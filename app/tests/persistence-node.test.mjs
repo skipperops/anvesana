@@ -105,6 +105,49 @@ const quotaStorage = {
 };
 check('progress quota failure returns false', P.recordValidatedPass(quotaStorage, 'c2', { status: 'pass' }) === false);
 
+check(
+  'progress accepts lesson records',
+  P.validateProgress({
+    schema: P.PROGRESS_SCHEMA,
+    challenges: {},
+    lessons: { 'reading-logs-with-grep': { completed: true } },
+  }).ok,
+);
+check(
+  'progress rejects bad lesson flag',
+  !P.validateProgress({
+    schema: P.PROGRESS_SCHEMA,
+    challenges: {},
+    lessons: { 'reading-logs-with-grep': { completed: 'yes' } },
+  }).ok,
+);
+check(
+  'progress rejects unsafe lesson id',
+  !P.validateProgress({
+    schema: P.PROGRESS_SCHEMA,
+    challenges: {},
+    lessons: { '../lesson': { completed: true } },
+  }).ok,
+);
+check(
+  'lesson completion writes progress',
+  P.recordLessonCompleted(storage, 'reading-logs-with-grep') === true &&
+    P.loadProgress(storage).lessons?.['reading-logs-with-grep']?.completed === true &&
+    P.loadProgress(storage).challenges.c1.passed === true,
+);
+check(
+  'lesson completion can be undone',
+  P.recordLessonCompleted(storage, 'reading-logs-with-grep', false) === true &&
+    P.loadProgress(storage).lessons?.['reading-logs-with-grep'] === undefined,
+);
+check('lesson completion rejects unsafe id', P.recordLessonCompleted(storage, '../x') === false);
+P.recordLessonCompleted(storage, 'awk-records-and-totals');
+check(
+  'export includes lesson progress',
+  JSON.parse(P.exportProgress(storage)).lessons?.['awk-records-and-totals']?.completed === true,
+);
+check('lesson completion quota failure returns false', P.recordLessonCompleted(quotaStorage, 'x') === false);
+
 const summary = {
   schema: 'anvesana.app-persistence-node.v1',
   total: results.length,

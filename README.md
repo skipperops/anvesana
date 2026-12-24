@@ -6,7 +6,7 @@ Anvesana provides a hands-on environment for exploring Linux command-line utilit
 
 ## Project Status
 
-**Phase 2 P0 PoC executed on branch `poc/phase2` (T01–T22).** **Phase 3 MVP foundation started on branch `mvp/foundation`:** an Astro static application with a guided challenge lab, Full Terminal, local progress, and IndexedDB workspace persistence using the validated engine artifact.
+**Phase 2 P0 PoC executed on branch `poc/phase2` (T01–T22).** **Phase 3 MVP foundation started on branch `mvp/foundation`:** an Astro static application with lessons, a split-pane guided lab, Full Terminal, local progress, and IndexedDB workspace persistence using the validated engine artifact.
 
 The PoC validated a Rust-only browser WebAssembly engine with an in-memory Rust VFS, a shared engine across workspace/challenge/validator modes, a killable Web Worker + xterm.js harness, result-based grading, anonymous Local Storage progress and IndexedDB workspace persistence.
 
@@ -67,7 +67,7 @@ Honest close-out status: shell (288/288), Bash extras (84/84), utilities (349/34
 
 ## Repository Layout
 
-- `app/` — Phase 3 Astro MVP foundation (challenge lab, Full Terminal, progress, tests).
+- `app/` — Phase 3 Astro MVP foundation (lessons, split-pane challenge lab, Full Terminal, progress, tests).
 - `poc/oracle/` — pinned Docker oracle tools (CI/test only; GPL tools never shipped).
 - `poc/corpus/` — deterministic generators, fixtures, and frozen catalogs.
 - `poc/engine/` — Rust workspace engine, patched `vendor/eawk`, and CLI evidence suites.
