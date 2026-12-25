@@ -6,7 +6,9 @@
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 use std::fmt;
 
 pub const BASE_MTIME: u64 = 1_767_225_600; // 2026-01-01T00:00:00Z
@@ -128,16 +130,113 @@ pub struct DirEntry {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Vfs {
+struct VfsState {
     nodes: BTreeMap<String, Node>,
-    cwd: String,
     clock: u64,
     quotas: Quotas,
+}
+
+#[derive(Debug)]
+pub struct Vfs {
+    state: Rc<RefCell<VfsState>>,
+    cwd: String,
+}
+
+impl Clone for Vfs {
+    /// Deep copy, preserving snapshot/restore semantics. Use `fork` for a
+    /// subshell view that shares filesystem contents but isolates its cwd.
+    fn clone(&self) -> Self {
+        Vfs {
+            state: Rc::new(RefCell::new(self.state.borrow().clone())),
+            cwd: self.cwd.clone(),
+        }
+    }
+}
+
+impl Serialize for Vfs {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        #[derive(Serialize)]
+        struct VfsRepr<'a> {
+            nodes: &'a BTreeMap<String, Node>,
+            cwd: &'a str,
+            clock: u64,
+            quotas: &'a Quotas,
+        }
+        let state = self.state.borrow();
+        VfsRepr {
+            nodes: &state.nodes,
+            cwd: &self.cwd,
+            clock: state.clock,
+            quotas: &state.quotas,
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Vfs {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        struct VfsRepr {
+            nodes: BTreeMap<String, Node>,
+            cwd: String,
+            clock: u64,
+            quotas: Quotas,
+        }
+        let repr = VfsRepr::deserialize(deserializer)?;
+        Ok(Vfs {
+            state: Rc::new(RefCell::new(VfsState {
+                nodes: repr.nodes,
+                clock: repr.clock,
+                quotas: repr.quotas,
+            })),
+            cwd: repr.cwd,
+        })
+    }
 }
 
 impl Default for Vfs {
     fn default() -> Self {
         Self::new(Quotas::default())
+    }
+}
+
+impl VfsState {
+    fn tick(&mut self) -> u64 {
+        // Deterministic monotonic timestamp. It never reads the wall clock.
+        self.clock = self.clock.saturating_add(1);
+        self.clock
+    }
+
+    fn require_parent_dir(&self, path: &str) -> Result<(), VfsError> {
+        let parent = Vfs::parent_of(path);
+        match self.nodes.get(parent) {
+            Some(Node::Dir { .. }) => Ok(()),
+            Some(_) => Err(VfsError::NotDirectory(parent.to_string())),
+            None => Err(VfsError::NotFound(parent.to_string())),
+        }
+    }
+
+    fn usage(&self) -> (usize, usize, usize) {
+        let mut files = 0;
+        let mut bytes = 0;
+        let mut dirs = 0;
+        for node in self.nodes.values() {
+            match node {
+                Node::File { data, .. } => {
+                    files += 1;
+                    bytes += data.len();
+                }
+                Node::Dir { .. } => dirs += 1,
+                Node::Symlink { .. } => {}
+            }
+        }
+        (files, bytes, dirs)
     }
 }
 
@@ -152,15 +251,26 @@ impl Vfs {
             },
         );
         Self {
-            nodes,
+            state: Rc::new(RefCell::new(VfsState {
+                nodes,
+                clock: BASE_MTIME,
+                quotas,
+            })),
             cwd: "/work".to_string(),
-            clock: BASE_MTIME,
-            quotas,
         }
     }
 
-    pub fn quotas(&self) -> &Quotas {
-        &self.quotas
+    /// Create a view sharing filesystem contents/clock/quotas with this VFS
+    /// while keeping the working directory independent (subshell semantics).
+    pub fn fork(&self) -> Vfs {
+        Vfs {
+            state: self.state.clone(),
+            cwd: self.cwd.clone(),
+        }
+    }
+
+    pub fn quotas(&self) -> Quotas {
+        self.state.borrow().quotas.clone()
     }
 
     pub fn cwd(&self) -> &str {
@@ -169,20 +279,22 @@ impl Vfs {
 
     pub fn set_cwd(&mut self, path: &str) -> Result<(), VfsError> {
         let resolved = self.resolve(path)?;
-        match self.nodes.get(&resolved) {
-            Some(Node::Dir { .. }) => {
+        let kind = {
+            let state = self.state.borrow();
+            match state.nodes.get(&resolved) {
+                Some(Node::Dir { .. }) => Some(true),
+                Some(_) => Some(false),
+                None => None,
+            }
+        };
+        match kind {
+            Some(true) => {
                 self.cwd = resolved;
                 Ok(())
             }
-            Some(_) => Err(VfsError::NotDirectory(path.to_string())),
+            Some(false) => Err(VfsError::NotDirectory(path.to_string())),
             None => Err(VfsError::NotFound(path.to_string())),
         }
-    }
-
-    fn tick(&mut self) -> u64 {
-        // Deterministic monotonic timestamp. It never reads the wall clock.
-        self.clock = self.clock.saturating_add(1);
-        self.clock
     }
 
     /// Normalize a path against the current working directory. The VFS has a
@@ -198,7 +310,7 @@ impl Vfs {
         if path.contains('\0') {
             return Err(VfsError::InvalidPath("NUL in path".to_string()));
         }
-        if path.len() > self.quotas.max_path_len {
+        if path.len() > self.state.borrow().quotas.max_path_len {
             return Err(VfsError::Quota("path length"));
         }
         let raw = if path.starts_with('/') {
@@ -251,21 +363,30 @@ impl Vfs {
     fn resolve_impl(&self, path: &str, follow_final: bool) -> Result<String, VfsError> {
         let mut current = self.normalize(path)?;
         for _ in 0..32 {
-            let comps: Vec<&str> = current
+            let comps: Vec<String> = current
                 .trim_start_matches('/')
                 .split('/')
                 .filter(|c| !c.is_empty())
+                .map(|c| c.to_string())
                 .collect();
             let mut rebuilt = String::new();
             let mut changed = false;
+            let mut replacement: Option<String> = None;
             for (idx, comp) in comps.iter().enumerate() {
                 rebuilt.push('/');
                 rebuilt.push_str(comp);
                 let last = idx + 1 == comps.len();
                 if !last || follow_final {
-                    if let Some(Node::Symlink { target, .. }) = self.nodes.get(&rebuilt) {
+                    let target = {
+                        let state = self.state.borrow();
+                        match state.nodes.get(&rebuilt) {
+                            Some(Node::Symlink { target, .. }) => Some(target.clone()),
+                            _ => None,
+                        }
+                    };
+                    if let Some(target) = target {
                         let target_abs = if target.starts_with('/') {
-                            target.clone()
+                            target
                         } else {
                             let parent = Self::parent_of(&rebuilt);
                             if parent == "/" {
@@ -279,11 +400,14 @@ impl Vfs {
                         } else {
                             format!("/{}", comps[idx + 1..].join("/"))
                         };
-                        current = self.normalize_from("/", &format!("{target_abs}{rest}"))?;
+                        replacement = Some(self.normalize_from("/", &format!("{target_abs}{rest}"))?);
                         changed = true;
                         break;
                     }
                 }
+            }
+            if let Some(next) = replacement {
+                current = next;
             }
             if !changed {
                 return Ok(current);
@@ -300,38 +424,16 @@ impl Vfs {
         self.resolve_impl(path, false)
     }
 
-    fn require_parent_dir(&self, path: &str) -> Result<(), VfsError> {
-        let parent = Self::parent_of(path);
-        match self.nodes.get(parent) {
-            Some(Node::Dir { .. }) => Ok(()),
-            Some(_) => Err(VfsError::NotDirectory(parent.to_string())),
-            None => Err(VfsError::NotFound(parent.to_string())),
-        }
-    }
-
-    fn usage(&self) -> (usize, usize, usize) {
-        let mut files = 0;
-        let mut bytes = 0;
-        let mut dirs = 0;
-        for node in self.nodes.values() {
-            match node {
-                Node::File { data, .. } => {
-                    files += 1;
-                    bytes += data.len();
-                }
-                Node::Dir { .. } => dirs += 1,
-                Node::Symlink { .. } => {}
-            }
-        }
-        (files, bytes, dirs)
-    }
-
     pub fn exists(&self, path: &str) -> bool {
-        self.resolve(path).map(|p| self.nodes.contains_key(&p)).unwrap_or(false)
+        self.resolve(path)
+            .map(|p| self.state.borrow().nodes.contains_key(&p))
+            .unwrap_or(false)
     }
 
     pub fn lexists(&self, path: &str) -> bool {
-        self.resolve_nofollow(path).map(|p| self.nodes.contains_key(&p)).unwrap_or(false)
+        self.resolve_nofollow(path)
+            .map(|p| self.state.borrow().nodes.contains_key(&p))
+            .unwrap_or(false)
     }
 
     pub fn metadata(&self, path: &str) -> Result<Metadata, VfsError> {
@@ -345,7 +447,8 @@ impl Vfs {
             });
         }
         let p = self.resolve(path)?;
-        let node = self.nodes.get(&p).ok_or_else(|| VfsError::NotFound(path.to_string()))?;
+        let state = self.state.borrow();
+        let node = state.nodes.get(&p).ok_or_else(|| VfsError::NotFound(path.to_string()))?;
         if path.len() > 1 && path.ends_with('/') && !matches!(node, Node::Dir { .. }) {
             return Err(VfsError::NotDirectory(path.to_string()));
         }
@@ -360,7 +463,8 @@ impl Vfs {
 
     pub fn lstat(&self, path: &str) -> Result<Metadata, VfsError> {
         let p = self.resolve_nofollow(path)?;
-        let node = self.nodes.get(&p).ok_or_else(|| VfsError::NotFound(path.to_string()))?;
+        let state = self.state.borrow();
+        let node = state.nodes.get(&p).ok_or_else(|| VfsError::NotFound(path.to_string()))?;
         Ok(Metadata {
             path: p,
             kind: node.kind(),
@@ -376,10 +480,14 @@ impl Vfs {
         }
         let p = self.resolve(path)?;
         if path.len() > 1 && path.ends_with('/') {
-            if let Some(Node::Dir { .. }) = self.nodes.get(&p) { return Err(VfsError::IsDirectory(path.to_string())); }
+            let state = self.state.borrow();
+            if let Some(Node::Dir { .. }) = state.nodes.get(&p) {
+                return Err(VfsError::IsDirectory(path.to_string()));
+            }
             return Err(VfsError::NotDirectory(path.to_string()));
         }
-        match self.nodes.get(&p) {
+        let state = self.state.borrow();
+        match state.nodes.get(&p) {
             Some(Node::File { data, .. }) => Ok(data.clone()),
             Some(Node::Dir { .. }) => Err(VfsError::IsDirectory(path.to_string())),
             Some(Node::Symlink { .. }) => Err(VfsError::NotFound(path.to_string())),
@@ -395,32 +503,33 @@ impl Vfs {
         if p == "/" {
             return Err(VfsError::IsDirectory(path.to_string()));
         }
-        if let Some(Node::Dir { .. }) = self.nodes.get(&p) {
-            return Err(VfsError::IsDirectory(path.to_string()));
-        }
-        if let Some(Node::Symlink { .. }) = self.nodes.get(&p) {
-            // resolve() follows final symlinks, so this only happens on a
-            // dangling symlink target; write through the target path.
-        }
-        self.require_parent_dir(&p)?;
-        let existing_len = match self.nodes.get(&p) {
-            Some(Node::File { data, .. }) => data.len(),
-            _ => 0,
+        let (existing_len, quotas, usage) = {
+            let state = self.state.borrow();
+            if let Some(Node::Dir { .. }) = state.nodes.get(&p) {
+                return Err(VfsError::IsDirectory(path.to_string()));
+            }
+            state.require_parent_dir(&p)?;
+            let existing_len = match state.nodes.get(&p) {
+                Some(Node::File { data, .. }) => data.len(),
+                _ => 0,
+            };
+            (existing_len, state.quotas.clone(), state.usage())
         };
         let new_len = if append { existing_len + data.len() } else { data.len() };
-        if new_len > self.quotas.max_file_bytes {
+        if new_len > quotas.max_file_bytes {
             return Err(VfsError::Quota("file size"));
         }
-        let (files, bytes, _) = self.usage();
+        let (files, bytes, _) = usage;
         let delta = new_len.saturating_sub(existing_len);
-        if bytes + delta > self.quotas.max_total_bytes {
+        if bytes + delta > quotas.max_total_bytes {
             return Err(VfsError::Quota("total bytes"));
         }
-        if !matches!(self.nodes.get(&p), Some(Node::File { .. })) && files + 1 > self.quotas.max_files {
+        let mut state = self.state.borrow_mut();
+        if !matches!(state.nodes.get(&p), Some(Node::File { .. })) && files + 1 > quotas.max_files {
             return Err(VfsError::Quota("file count"));
         }
-        let mtime = self.tick();
-        match self.nodes.get_mut(&p) {
+        let mtime = state.tick();
+        match state.nodes.get_mut(&p) {
             Some(Node::File { data: d, mtime: m, .. }) => {
                 if append {
                     d.extend_from_slice(data);
@@ -430,7 +539,7 @@ impl Vfs {
                 *m = mtime;
             }
             _ => {
-                self.nodes.insert(
+                state.nodes.insert(
                     p,
                     Node::File {
                         data: data.to_vec(),
@@ -448,8 +557,9 @@ impl Vfs {
             return Ok(());
         }
         let p = self.resolve(path)?;
-        let mtime = self.tick();
-        match self.nodes.get_mut(&p) {
+        let mut state = self.state.borrow_mut();
+        let mtime = state.tick();
+        match state.nodes.get_mut(&p) {
             Some(Node::File { data, mtime: m, .. }) => {
                 data.resize(len, 0);
                 *m = mtime;
@@ -465,11 +575,15 @@ impl Vfs {
             return Ok(());
         }
         let p = self.resolve(path)?;
-        if self.nodes.contains_key(&p) {
-            let mtime = self.tick();
-            if let Some(node) = self.nodes.get_mut(&p) {
+        let exists = self.state.borrow().nodes.contains_key(&p);
+        if exists {
+            let mut state = self.state.borrow_mut();
+            let mtime = state.tick();
+            if let Some(node) = state.nodes.get_mut(&p) {
                 match node {
-                    Node::File { mtime: m, .. } | Node::Dir { mtime: m, .. } | Node::Symlink { mtime: m, .. } => *m = mtime,
+                    Node::File { mtime: m, .. }
+                    | Node::Dir { mtime: m, .. }
+                    | Node::Symlink { mtime: m, .. } => *m = mtime,
                 }
             }
             return Ok(());
@@ -479,9 +593,10 @@ impl Vfs {
 
     pub fn mkdir(&mut self, path: &str, parents: bool) -> Result<(), VfsError> {
         let p = self.normalize(path)?;
-        if self.nodes.contains_key(&p) {
+        let mut state = self.state.borrow_mut();
+        if state.nodes.contains_key(&p) {
             if parents {
-                return match self.nodes.get(&p) {
+                return match state.nodes.get(&p) {
                     Some(Node::Dir { .. }) => Ok(()),
                     _ => Err(VfsError::AlreadyExists(path.to_string())),
                 };
@@ -489,47 +604,53 @@ impl Vfs {
             return Err(VfsError::AlreadyExists(path.to_string()));
         }
         if !parents {
-            self.require_parent_dir(&p)?;
+            state.require_parent_dir(&p)?;
         } else {
-            let comps: Vec<&str> = p.trim_start_matches('/').split('/').filter(|c| !c.is_empty()).collect();
+            let comps: Vec<String> = p
+                .trim_start_matches('/')
+                .split('/')
+                .filter(|c| !c.is_empty())
+                .map(|c| c.to_string())
+                .collect();
             let mut cur = String::new();
             for comp in comps {
                 cur.push('/');
-                cur.push_str(comp);
-                if self.nodes.contains_key(&cur) {
-                    if !matches!(self.nodes.get(&cur), Some(Node::Dir { .. })) {
+                cur.push_str(&comp);
+                if state.nodes.contains_key(&cur) {
+                    if !matches!(state.nodes.get(&cur), Some(Node::Dir { .. })) {
                         return Err(VfsError::NotDirectory(cur));
                     }
                 } else {
-                    let (_, _, dirs) = self.usage();
-                    if dirs + 1 > self.quotas.max_dirs {
+                    let (_, _, dirs) = state.usage();
+                    if dirs + 1 > state.quotas.max_dirs {
                         return Err(VfsError::Quota("directory count"));
                     }
-                    let mtime = self.tick();
-                    self.nodes.insert(cur.clone(), Node::Dir { mtime, mode: 0o755 });
+                    let mtime = state.tick();
+                    state.nodes.insert(cur.clone(), Node::Dir { mtime, mode: 0o755 });
                 }
             }
             return Ok(());
         }
-        let (_, _, dirs) = self.usage();
-        if dirs + 1 > self.quotas.max_dirs {
+        let (_, _, dirs) = state.usage();
+        if dirs + 1 > state.quotas.max_dirs {
             return Err(VfsError::Quota("directory count"));
         }
-        let mtime = self.tick();
-        self.nodes.insert(p, Node::Dir { mtime, mode: 0o755 });
+        let mtime = state.tick();
+        state.nodes.insert(p, Node::Dir { mtime, mode: 0o755 });
         Ok(())
     }
 
     pub fn readdir(&self, path: &str) -> Result<Vec<DirEntry>, VfsError> {
         let p = self.resolve(path)?;
-        match self.nodes.get(&p) {
+        let state = self.state.borrow();
+        match state.nodes.get(&p) {
             Some(Node::Dir { .. }) => {}
             Some(_) => return Err(VfsError::NotDirectory(path.to_string())),
             None => return Err(VfsError::NotFound(path.to_string())),
         }
         let prefix = if p == "/" { "/".to_string() } else { format!("{p}/") };
         let mut out = Vec::new();
-        for (k, node) in self.nodes.range(prefix.clone()..) {
+        for (k, node) in state.nodes.range(prefix.clone()..) {
             if !k.starts_with(&prefix) {
                 break;
             }
@@ -553,25 +674,36 @@ impl Vfs {
         if p == "/" {
             return Err(VfsError::PermissionDenied("cannot remove root".to_string()));
         }
-        let node = self.nodes.get(&p).ok_or_else(|| VfsError::NotFound(path.to_string()))?;
+        let mut state = self.state.borrow_mut();
+        let node = state.nodes.get(&p).ok_or_else(|| VfsError::NotFound(path.to_string()))?;
         match node {
             Node::Dir { .. } => {
                 let prefix = format!("{p}/");
-                let has_children = self.nodes.range(prefix.clone()..).next().map(|(k, _)| k.starts_with(&prefix)).unwrap_or(false);
+                let has_children = state
+                    .nodes
+                    .range(prefix.clone()..)
+                    .next()
+                    .map(|(k, _)| k.starts_with(&prefix))
+                    .unwrap_or(false);
                 if has_children {
                     if !recursive {
                         return Err(VfsError::NotEmpty(path.to_string()));
                     }
-                    let keys: Vec<String> = self.nodes.range(prefix.clone()..).take_while(|(k, _)| k.starts_with(&prefix)).map(|(k, _)| k.clone()).collect();
+                    let keys: Vec<String> = state
+                        .nodes
+                        .range(prefix.clone()..)
+                        .take_while(|(k, _)| k.starts_with(&prefix))
+                        .map(|(k, _)| k.clone())
+                        .collect();
                     for k in keys {
-                        self.nodes.remove(&k);
+                        state.nodes.remove(&k);
                     }
                 }
-                self.nodes.remove(&p);
+                state.nodes.remove(&p);
                 Ok(())
             }
             _ => {
-                self.nodes.remove(&p);
+                state.nodes.remove(&p);
                 Ok(())
             }
         }
@@ -583,45 +715,52 @@ impl Vfs {
         if src == "/" {
             return Err(VfsError::PermissionDenied("cannot rename root".to_string()));
         }
-        if !self.nodes.contains_key(&src) {
-            return Err(VfsError::NotFound(from.to_string()));
-        }
         if src == dst {
+            let exists = self.state.borrow().nodes.contains_key(&src);
+            if !exists {
+                return Err(VfsError::NotFound(from.to_string()));
+            }
             return Ok(());
         }
-        let src_is_dir = matches!(self.nodes.get(&src), Some(Node::Dir { .. }));
+        let mut state = self.state.borrow_mut();
+        if !state.nodes.contains_key(&src) {
+            return Err(VfsError::NotFound(from.to_string()));
+        }
+        let src_is_dir = matches!(state.nodes.get(&src), Some(Node::Dir { .. }));
         if src_is_dir && (dst == src || dst.starts_with(&format!("{src}/"))) {
             return Err(VfsError::Io("Invalid argument".to_string()));
         }
-        self.require_parent_dir(&dst)?;
-        if let Some(existing) = self.nodes.get(&dst) {
+        state.require_parent_dir(&dst)?;
+        if let Some(existing) = state.nodes.get(&dst) {
             let dst_is_dir = matches!(existing, Node::Dir { .. });
             match (src_is_dir, dst_is_dir) {
                 (true, true) => {
                     let prefix = format!("{dst}/");
-                    if self.nodes.keys().any(|k| k.starts_with(&prefix)) {
+                    if state.nodes.keys().any(|k| k.starts_with(&prefix)) {
                         return Err(VfsError::NotEmpty(to.to_string()));
                     }
-                    self.nodes.remove(&dst);
+                    state.nodes.remove(&dst);
                 }
-                (false, false) => { self.nodes.remove(&dst); }
+                (false, false) => {
+                    state.nodes.remove(&dst);
+                }
                 (true, false) => return Err(VfsError::NotDirectory(to.to_string())),
                 (false, true) => return Err(VfsError::IsDirectory(to.to_string())),
             }
         }
         let src_prefix = format!("{src}/");
-        let moved: Vec<(String, Node)> = self
+        let moved: Vec<(String, Node)> = state
             .nodes
             .range(src_prefix.clone()..)
             .take_while(|(k, _)| k.starts_with(&src_prefix))
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
-        let node = self.nodes.remove(&src).unwrap();
-        self.nodes.insert(dst.clone(), node);
+        let node = state.nodes.remove(&src).unwrap();
+        state.nodes.insert(dst.clone(), node);
         for (k, v) in moved {
             let suffix = &k[src.len()..];
-            self.nodes.remove(&k);
-            self.nodes.insert(format!("{dst}{suffix}"), v);
+            state.nodes.remove(&k);
+            state.nodes.insert(format!("{dst}{suffix}"), v);
         }
         Ok(())
     }
@@ -634,12 +773,13 @@ impl Vfs {
 
     pub fn symlink(&mut self, target: &str, link: &str) -> Result<(), VfsError> {
         let p = self.resolve_nofollow(link)?;
-        if self.nodes.contains_key(&p) {
+        let mut state = self.state.borrow_mut();
+        if state.nodes.contains_key(&p) {
             return Err(VfsError::AlreadyExists(link.to_string()));
         }
-        self.require_parent_dir(&p)?;
-        let mtime = self.tick();
-        self.nodes.insert(
+        state.require_parent_dir(&p)?;
+        let mtime = state.tick();
+        state.nodes.insert(
             p,
             Node::Symlink {
                 target: target.to_string(),
@@ -652,8 +792,9 @@ impl Vfs {
 
     pub fn set_mode(&mut self, path: &str, mode: u32) -> Result<(), VfsError> {
         let p = self.resolve(path)?;
-        let mtime = self.tick();
-        match self.nodes.get_mut(&p) {
+        let mut state = self.state.borrow_mut();
+        let mtime = state.tick();
+        match state.nodes.get_mut(&p) {
             Some(Node::File { mode: m, mtime: t, .. })
             | Some(Node::Dir { mode: m, mtime: t, .. })
             | Some(Node::Symlink { mode: m, mtime: t, .. }) => {
@@ -669,7 +810,8 @@ impl Vfs {
     pub fn load_fixture(&mut self, path: &str, data: &[u8]) -> Result<(), VfsError> {
         let p = self.normalize(path)?;
         let parent = Self::parent_of(&p).to_string();
-        if !self.nodes.contains_key(&parent) {
+        let parent_exists = self.state.borrow().nodes.contains_key(&parent);
+        if !parent_exists {
             self.mkdir(&parent, true)?;
         }
         self.write_file(&p, data, false)
@@ -681,7 +823,8 @@ impl Vfs {
         out.extend_from_slice(b"ANVESANAVFS1\n");
         out.extend_from_slice(self.cwd.as_bytes());
         out.push(b'\n');
-        for (path, node) in &self.nodes {
+        let state = self.state.borrow();
+        for (path, node) in &state.nodes {
             out.extend_from_slice(path.as_bytes());
             out.push(0);
             match node {
@@ -726,17 +869,28 @@ impl Vfs {
     }
 
     pub fn restore(&mut self, snapshot: &Vfs) {
-        self.nodes = snapshot.nodes.clone();
-        self.cwd = snapshot.cwd.clone();
-        self.clock = snapshot.clock;
-        self.quotas = snapshot.quotas.clone();
+        let (nodes, cwd, clock, quotas) = {
+            let state = snapshot.state.borrow();
+            (state.nodes.clone(), snapshot.cwd.clone(), state.clock, state.quotas.clone())
+        };
+        let mut state = self.state.borrow_mut();
+        state.nodes = nodes;
+        state.clock = clock;
+        state.quotas = quotas;
+        drop(state);
+        self.cwd = cwd;
     }
 
     pub fn file_count(&self) -> usize {
-        self.nodes.values().filter(|n| matches!(n, Node::File { .. })).count()
+        self.state
+            .borrow()
+            .nodes
+            .values()
+            .filter(|n| matches!(n, Node::File { .. }))
+            .count()
     }
 
     pub fn all_paths(&self) -> Vec<String> {
-        self.nodes.keys().cloned().collect()
+        self.state.borrow().nodes.keys().cloned().collect()
     }
 }

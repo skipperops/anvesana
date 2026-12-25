@@ -97,10 +97,11 @@ impl Runtime {
         }
     }
 
-    /// Clone a subshell: shared VFS, isolated shell state.
+    /// Clone a subshell: shared VFS writes, isolated cwd and shell state.
     pub fn subshell(&self) -> Runtime {
+        let vfs = Rc::new(RefCell::new(self.vfs.borrow().fork()));
         Runtime {
-            vfs: self.vfs.clone(),
+            vfs,
             vars: Rc::new(RefCell::new(self.vars.borrow().clone())),
             funcs: Rc::new(RefCell::new(self.funcs.borrow().clone())),
             options: Rc::new(RefCell::new(self.options.borrow().clone())),

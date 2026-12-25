@@ -121,3 +121,38 @@ fn redirection_digit_is_fd_only_when_adjacent() {
     let (engine, _bash) = sb.assert_parity(script);
     assert_eq!(engine.stdout, "first\n2\n\n4\n");
 }
+
+#[test]
+fn subshells_isolate_cwd_but_share_writes() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "mkdir -p sub\n",
+        "( cd sub; basename \"$(pwd)\"; echo child > made.txt )\n",
+        "basename \"$(pwd)\"\n",
+        "cat sub/made.txt\n",
+        "x=$(cd sub; basename \"$(pwd)\")\n",
+        "printf 'cmdsub=%s\\n' \"$x\"\n",
+        "basename \"$(pwd)\"\n",
+        "cd sub\n",
+        "printf 'inline=%s\\n' \"$(pwd | sed 's|.*/||')\"\n",
+        "basename \"$(pwd)\"\n",
+        "cd .. | cat\n",
+        "cd sub\n",
+        "cd .. | cat\n",
+        "basename \"$(pwd)\"\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
+fn subshell_writes_visible_after_command_substitution() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "mkdir -p d\n",
+        "v=$(cd d; echo data > f; basename \"$(pwd)\")\n",
+        "printf '%s\\n' \"$v\"\n",
+        "cat d/f\n",
+        "basename \"$(pwd)\"\n",
+    );
+    sb.assert_parity(script);
+}
