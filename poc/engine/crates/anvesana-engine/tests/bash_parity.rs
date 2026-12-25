@@ -1,0 +1,123 @@
+//! Differential tests against real GNU/Bash tools available on the host.
+//!
+//! Each test builds an isolated engine workspace and a matching host directory,
+//! runs the same script through the engine and `bash`, and compares observable
+//! behavior. These tests are intentionally independent of the pinned oracle
+//! container so they also run in lightweight local/CI environments.
+
+use anvesana_engine::contract::{Mode, Session};
+use anvesana_engine::runtime::Limits;
+use serde_json::json;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Debug, Clone)]
+struct RunResult {
+    stdout: String,
+    stderr: String,
+    status: i32,
+}
+
+struct Sandbox {
+    engine: Session,
+    root: PathBuf,
+    work: PathBuf,
+}
+
+impl Sandbox {
+    fn new(fixtures: &[(&str, &str)]) -> Self {
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!(
+            "anvesana-bash-parity-{}-{}",
+            std::process::id(),
+            id
+        ));
+        let work = root.join("work");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&work).expect("create sandbox workdir");
+
+        let mut map = BTreeMap::new();
+        for (name, content) in fixtures {
+            map.insert((*name).to_string(), (*content).to_string());
+            let path = work.join(name);
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent).expect("create fixture parent");
+            }
+            std::fs::write(path, content).expect("write fixture");
+        }
+        let engine = Session::new(Mode::Workspace, Limits::default(), map);
+        Self { engine, root, work }
+    }
+
+    fn run_engine(&mut self, script: &str) -> RunResult {
+        let res = self
+            .engine
+            .dispatch(&json!({"type": "exec", "cmdline": script}));
+        RunResult {
+            stdout: res["stdout"].as_str().unwrap_or("").to_string(),
+            stderr: res["stderr"].as_str().unwrap_or("").to_string(),
+            status: res["exitStatus"].as_i64().unwrap_or(-1) as i32,
+        }
+    }
+
+    fn run_bash(&self, script: &str) -> RunResult {
+        let output = Command::new("bash")
+            .args(["--noprofile", "--norc", "-c", script])
+            .current_dir(&self.work)
+            .env_clear()
+            .env("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+            .env("LC_ALL", "C")
+            .env("LANG", "C")
+            .env("TZ", "UTC")
+            .env("HOME", &self.work)
+            .output()
+            .expect("run host bash");
+        RunResult {
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+            status: output.status.code().unwrap_or(-1),
+        }
+    }
+
+    fn assert_parity(&mut self, script: &str) -> (RunResult, RunResult) {
+        let engine = self.run_engine(script);
+        let bash = self.run_bash(script);
+        assert_eq!(
+            engine.stdout, bash.stdout,
+            "stdout mismatch\nscript: {script}\nengine stderr: {:?}\nbash stderr: {:?}",
+            engine.stderr, bash.stderr
+        );
+        assert_eq!(
+            engine.status, bash.status,
+            "exit status mismatch\nscript: {script}\nengine: {:?}\nbash: {:?}",
+            engine, bash
+        );
+        (engine, bash)
+    }
+}
+
+impl Drop for Sandbox {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+#[test]
+fn redirection_digit_is_fd_only_when_adjacent() {
+    let mut sb = Sandbox::new(&[("a.log", "first\nsecond\nthird\n")]);
+    let script = concat!(
+        "head -n 1 < a.log\n",
+        "echo 2 > f\n",
+        "cat f\n",
+        "echo 3>g\n",
+        "cat g\n",
+        "echo 4 1>h\n",
+        "cat h\n",
+    );
+    let (engine, _bash) = sb.assert_parity(script);
+    assert_eq!(engine.stdout, "first\n2\n\n4\n");
+}
