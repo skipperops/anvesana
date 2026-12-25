@@ -439,3 +439,65 @@ fn cp_recursive_rejects_overwriting_file_with_directory() {
     let (engine, _bash) = sb.assert_parity(script);
     assert_eq!(engine.stdout, "status=1\nfile\n");
 }
+
+#[test]
+fn input_read_errors_are_reported_by_cat_and_filters() {
+    let mut sb = Sandbox::new(&[("ok", "one\ntwo\n")]);
+    let script = concat!(
+        "mkdir dir\n",
+        "cat ok missing_cat\n",
+        "echo cat_status=$?\n",
+        "cat ok dir\n",
+        "echo cat_dir_status=$?\n",
+        "sed 's/one/ONE/' ok missing_sed\n",
+        "echo sed_status=$?\n",
+        "wc -l ok missing_wc\n",
+        "echo wc_status=$?\n",
+        "cut -c1 ok missing_cut\n",
+        "echo cut_status=$?\n",
+        "sort ok missing_sort\n",
+        "echo sort_status=$?\n",
+        "uniq missing_uniq\n",
+        "echo uniq_status=$?\n",
+        "head -n 1 ok missing_head\n",
+        "echo head_status=$?\n",
+        "tail -n 1 ok missing_tail\n",
+        "echo tail_status=$?\n",
+    );
+    sb.assert_parity(script);
+    // Every utility must emit a diagnostic naming the unreadable operand.
+    for (cmd, prog) in [
+        ("cat missing\n", "cat"),
+        ("sed s/a/b/ missing\n", "sed"),
+        ("wc missing\n", "wc"),
+        ("cut -c1 missing\n", "cut"),
+        ("sort missing\n", "sort"),
+        ("uniq missing\n", "uniq"),
+        ("head missing\n", "head"),
+        ("tail missing\n", "tail"),
+    ] {
+        let out = sb.run_engine(&format!("{cmd}echo rc=$?\n"));
+        assert!(out.stdout.ends_with("rc=1\n") || out.stdout.ends_with("rc=2\n"), "unexpected stdout for {cmd}: {:?}", out.stdout);
+        let text = out.stderr;
+        assert!(
+            text.contains(prog) && text.contains("missing") && text.contains("No such file or directory"),
+            "missing diagnostic for {cmd}: {text:?}"
+        );
+    }
+}
+
+#[test]
+fn cat_reports_directory_operands_as_errors() {
+    let mut sb = Sandbox::new(&[("ok", "data\n")]);
+    let script = concat!(
+        "mkdir dir\n",
+        "cat ok dir\n",
+        "echo status=$?\n",
+    );
+    sb.assert_parity(script);
+    let out = sb.run_engine("mkdir dir\ncat dir\n");
+    assert!(out.stdout.is_empty());
+    assert_eq!(out.status, 1);
+    let text = out.stderr.as_str();
+    assert!(text.contains("cat") && text.contains("dir") && text.contains("Is a directory"), "got {text:?}");
+}

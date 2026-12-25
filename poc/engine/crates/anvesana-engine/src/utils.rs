@@ -5,7 +5,7 @@ use regex::{Regex, RegexBuilder};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
-use anvesana_vfs::Vfs;
+use anvesana_vfs::{Vfs, VfsError};
 
 pub type ExecCb<'a> = &'a mut dyn FnMut(&[String], &[u8]) -> (i32, Vec<u8>, Vec<u8>);
 
@@ -81,12 +81,25 @@ pub fn run_utility(name: &str, args: &[String], ctx: &mut UtilCtx) -> UtilOutput
     }
 }
 
-fn read_inputs(files: &[String], ctx: &mut UtilCtx) -> (Vec<(String, Vec<u8>)>, Option<String>, i32) {
+fn vfs_error_reason(e: &VfsError) -> String {
+    match e {
+        VfsError::NotFound(_) => "No such file or directory".to_string(),
+        VfsError::AlreadyExists(_) => "File exists".to_string(),
+        VfsError::NotDirectory(_) => "Not a directory".to_string(),
+        VfsError::IsDirectory(_) => "Is a directory".to_string(),
+        VfsError::NotEmpty(_) => "Directory not empty".to_string(),
+        VfsError::PermissionDenied(_) => "Permission denied".to_string(),
+        VfsError::InvalidPath(_) => "Invalid argument".to_string(),
+        _ => e.to_string(),
+    }
+}
+
+fn read_inputs(files: &[String], ctx: &mut UtilCtx) -> (Vec<(String, Vec<u8>)>, Vec<(String, String)>, i32) {
     if files.is_empty() {
-        return (vec![("-".to_string(), ctx.stdin.clone())], None, 0);
+        return (vec![("-".to_string(), ctx.stdin.clone())], Vec::new(), 0);
     }
     let mut out = Vec::new();
-    let mut first_err: Option<String> = None;
+    let mut errors = Vec::new();
     let mut status = 0;
     for f in files {
         if f == "-" {
@@ -96,12 +109,12 @@ fn read_inputs(files: &[String], ctx: &mut UtilCtx) -> (Vec<(String, Vec<u8>)>, 
         match ctx.vfs.borrow().read_file(f) {
             Ok(data) => out.push((f.clone(), data)),
             Err(e) => {
-                if first_err.is_none() { first_err = Some(e.to_string()); }
+                errors.push((f.clone(), vfs_error_reason(&e)));
                 status = 1;
             }
         }
     }
-    (out, first_err, status)
+    (out, errors, status)
 }
 
 // ===========================================================================
@@ -947,10 +960,13 @@ fn sed(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         Ok(c) => c,
         Err(e) => return UtilOutput::err(1, format!("sed: {e}\n")),
     };
-    let (inputs, _err, status) = read_inputs(&files, ctx);
+    let (inputs, read_errors, status) = read_inputs(&files, ctx);
     let mut out = String::new();
     let mut err = String::new();
-    let mut final_status = status;
+    for (f, msg) in &read_errors {
+        err.push_str(&format!("sed: can't read {f}: {msg}\n"));
+    }
+    let mut final_status = if status != 0 { 2 } else { 0 };
     let mut all_lines: Vec<(String, bool)> = Vec::new();
     if separate && inputs.len() > 1 {
         // process each file with independent line numbering
@@ -1091,7 +1107,11 @@ fn cat(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
             }
         } else { files.push(a.clone()); }
     }
-    let (inputs, _err, status) = read_inputs(&files, ctx);
+    let (inputs, read_errors, status) = read_inputs(&files, ctx);
+    let mut err = String::new();
+    for (f, msg) in &read_errors {
+        err.push_str(&format!("cat: {f}: {msg}\n"));
+    }
     let mut out = String::new();
     let mut line_no = 0usize;
     let mut prev_blank = false;
@@ -1119,7 +1139,7 @@ fn cat(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
             }
         }
     }
-    UtilOutput { stdout: out.into_bytes(), stderr: Vec::new(), status }
+    UtilOutput { stdout: out.into_bytes(), stderr: err.into_bytes(), status }
 }
 
 // ===========================================================================
@@ -1148,7 +1168,11 @@ fn wc(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     if !show_l && !show_w && !show_c && !show_m {
         show_l = true; show_w = true; show_c = true;
     }
-    let (inputs, _err, status) = read_inputs(&files, ctx);
+    let (inputs, read_errors, status) = read_inputs(&files, ctx);
+    let mut err = String::new();
+    for (f, msg) in &read_errors {
+        err.push_str(&format!("wc: {f}: {msg}\n"));
+    }
     let mut rows: Vec<(usize, usize, usize, usize, String)> = Vec::new();
     let mut total = (0usize, 0usize, 0usize, 0usize);
     for (name, data) in &inputs {
@@ -1162,6 +1186,7 @@ fn wc(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     }
     let counts_len = [show_l, show_w, show_m, show_c].iter().filter(|x| **x).count();
     let files_given = !files.is_empty();
+    let show_total = files_given && files.len() > 1;
     let width: usize = if !files_given && counts_len > 1 {
         7
     } else if rows.len() <= 1 && counts_len == 1 {
@@ -1171,7 +1196,7 @@ fn wc(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         for (l, w, ch, b, _) in &rows {
             for v in [*l, *w, *ch, *b] { maxv = maxv.max(v); }
         }
-        if rows.len() > 1 {
+        if show_total {
             for v in [total.0, total.1, total.2, total.3] { maxv = maxv.max(v); }
         }
         maxv.to_string().len()
@@ -1197,7 +1222,7 @@ fn wc(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         let name_opt = if name == "-" { None } else { Some(name.as_str()) };
         out.push_str(&fmt_row(&vals, name_opt));
     }
-    if rows.len() > 1 && files_given {
+    if show_total {
         let mut vals = Vec::new();
         if show_l { vals.push(total.0); }
         if show_w { vals.push(total.1); }
@@ -1205,7 +1230,7 @@ fn wc(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         if show_c { vals.push(total.3); }
         out.push_str(&fmt_row(&vals, Some("total")));
     }
-    UtilOutput { stdout: out.into_bytes(), stderr: Vec::new(), status }
+    UtilOutput { stdout: out.into_bytes(), stderr: err.into_bytes(), status }
 }
 
 // ===========================================================================
@@ -1274,7 +1299,11 @@ fn cut(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     }
     let Some(spec) = spec else { return UtilOutput::err(1, "cut: you must specify a list of bytes, characters, or fields\n"); };
     let specs = parse_cut_list(&spec);
-    let (inputs, _err, status) = read_inputs(&files, ctx);
+    let (inputs, read_errors, status) = read_inputs(&files, ctx);
+    let mut err = String::new();
+    for (f, msg) in &read_errors {
+        err.push_str(&format!("cut: {f}: {msg}\n"));
+    }
     let mut out = String::new();
     for (_name, data) in inputs {
         let text = String::from_utf8_lossy(&data);
@@ -1301,7 +1330,7 @@ fn cut(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
             }
         }
     }
-    UtilOutput { stdout: out.into_bytes(), stderr: Vec::new(), status }
+    UtilOutput { stdout: out.into_bytes(), stderr: err.into_bytes(), status }
 }
 
 // ===========================================================================
@@ -1471,7 +1500,15 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         files.push(a.clone());
         i += 1;
     }
-    let (inputs, _err, status) = read_inputs(&files, ctx);
+    let (inputs, read_errors, status) = read_inputs(&files, ctx);
+    let mut err = String::new();
+    for (f, msg) in &read_errors {
+        err.push_str(&format!("sort: cannot read: {f}: {msg}\n"));
+    }
+    let status = if status != 0 { 2 } else { 0 };
+    if !err.is_empty() {
+        return UtilOutput { stdout: Vec::new(), stderr: err.into_bytes(), status: 2 };
+    }
     let mut lines: Vec<String> = Vec::new();
     for (_name, data) in inputs {
         let text = String::from_utf8_lossy(&data);
@@ -1541,6 +1578,9 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         tail
     };
     if check {
+        if !err.is_empty() {
+            return UtilOutput { stdout: Vec::new(), stderr: err.into_bytes(), status: 2 };
+        }
         let sorted = lines.windows(2).all(|w| cmp(&w[0], &w[1]) != std::cmp::Ordering::Greater);
         return UtilOutput { stdout: Vec::new(), stderr: if sorted { Vec::new() } else { b"sort: disorder\n".to_vec() }, status: if sorted { 0 } else { 1 } };
     }
@@ -1557,7 +1597,7 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     }
     let mut out = String::new();
     for l in lines { out.push_str(&l); out.push('\n'); }
-    UtilOutput { stdout: out.into_bytes(), stderr: Vec::new(), status }
+    UtilOutput { stdout: out.into_bytes(), stderr: err.into_bytes(), status }
 }
 
 // ===========================================================================
@@ -1599,7 +1639,11 @@ fn uniq(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         files.push(a.clone());
         i += 1;
     }
-    let (inputs, _err, status) = read_inputs(&files, ctx);
+    let (inputs, read_errors, status) = read_inputs(&files, ctx);
+    let mut err = String::new();
+    for (f, msg) in &read_errors {
+        err.push_str(&format!("uniq: {f}: {msg}\n"));
+    }
     let mut lines: Vec<String> = Vec::new();
     for (_n, data) in inputs {
         let text = String::from_utf8_lossy(&data);
@@ -1639,7 +1683,7 @@ fn uniq(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         }
         idx = end;
     }
-    UtilOutput { stdout: out.into_bytes(), stderr: Vec::new(), status }
+    UtilOutput { stdout: out.into_bytes(), stderr: err.into_bytes(), status }
 }
 
 // ===========================================================================
@@ -1789,7 +1833,12 @@ fn head_tail(args: &[String], ctx: &mut UtilCtx, is_head: bool) -> UtilOutput {
         files.push(a.clone());
         i += 1;
     }
-    let (inputs, _err, status) = read_inputs(&files, ctx);
+    let (inputs, read_errors, status) = read_inputs(&files, ctx);
+    let prog = if is_head { "head" } else { "tail" };
+    let mut err = String::new();
+    for (f, msg) in &read_errors {
+        err.push_str(&format!("{prog}: cannot open '{f}' for reading: {msg}\n"));
+    }
     let mut out: Vec<u8> = Vec::new();
     let show_headers = !quiet && (verbose || files.len() > 1);
     let mut first = true;
@@ -1831,7 +1880,7 @@ fn head_tail(args: &[String], ctx: &mut UtilCtx, is_head: bool) -> UtilOutput {
             }
         }
     }
-    UtilOutput { stdout: out, stderr: Vec::new(), status }
+    UtilOutput { stdout: out, stderr: err.into_bytes(), status }
 }
 
 // ===========================================================================
