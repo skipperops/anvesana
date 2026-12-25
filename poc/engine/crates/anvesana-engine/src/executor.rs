@@ -57,6 +57,7 @@ fn run_script_inner(rt: &Runtime, script: &str, input: StdinBuf) -> ExecResult {
     // targets only the command that is currently executing.
     rt.cancel.store(false, std::sync::atomic::Ordering::Relaxed);
     *rt.last_pipeline_stats.borrow_mut() = None;
+    let _ = rt.take_nounset_error();
     let stmts = match parse_script(script) {
         Ok(s) => s,
         Err(e) => {
@@ -227,12 +228,19 @@ fn expand_inline(rt: &Runtime, s: &str) -> String {
                 name.push(cs[j]);
                 j += 1;
             }
+            if rt.options.borrow().nounset && !rt.var_is_set(&name) {
+                rt.nounset_violation(&name);
+            }
             out.push_str(&rt.get_var(&name));
             i = j;
             continue;
         }
         if n.is_ascii_digit() || matches!(n, '?' | '#' | '@' | '*' | '$' | '!' | '-') {
-            out.push_str(&rt.get_var(&n.to_string()));
+            let key = n.to_string();
+            if n.is_ascii_digit() && n != '0' && rt.options.borrow().nounset && !rt.var_is_set(&key) {
+                rt.nounset_violation(&format!("${key}"));
+            }
+            out.push_str(&rt.get_var(&key));
             i += 2;
             continue;
         }
@@ -371,6 +379,10 @@ fn expand_var(rt: &Runtime, inner: &str, _quoted: bool) -> (Vec<String>, bool) {
     let is_at = matches!(subscript.as_deref(), Some("@"));
     let is_star = matches!(subscript.as_deref(), Some("*"));
     if length_op && (is_at || is_star) {
+        if rt.options.borrow().nounset && !rt.var_is_set(&name) {
+            rt.nounset_violation(&name);
+            return (Vec::new(), false);
+        }
         return (vec![rt.array_keys(&name).len().to_string()], false);
     }
     if keys_op && (is_at || is_star) {
@@ -430,15 +442,18 @@ fn expand_var(rt: &Runtime, inner: &str, _quoted: bool) -> (Vec<String>, bool) {
                 } else if length_op {
                     if is_at || is_star {
                         values.push(rt.array_keys(&name).len().to_string());
+                        was_set = rt.var_is_set(&name);
                     } else if let Some(sub) = &subscript {
                         let key = expand_inline(rt, sub);
-                        let v = rt.array_get(&name, &key).unwrap_or_default();
-                        values.push(v.chars().count().to_string());
+                        match rt.array_get(&name, &key) {
+                            Some(v) => { values.push(v.chars().count().to_string()); was_set = true; }
+                            None => { values.push("0".to_string()); was_set = false; }
+                        }
                     } else {
                         let v = rt.get_var(&name);
                         values.push(v.chars().count().to_string());
+                        was_set = rt.var_is_set(&name);
                     }
-                    was_set = true;
                 } else {
                     match rt.get_var(&name) {
                         v if rt.var_is_set(&name) => { values.push(v); was_set = true; }
@@ -447,6 +462,24 @@ fn expand_var(rt: &Runtime, inner: &str, _quoted: bool) -> (Vec<String>, bool) {
                 }
             }
         }
+    }
+
+    let nounset_exempt = is_at || is_star || matches!(name.as_str(), "@" | "*");
+    let protects_unset = op.starts_with(":-")
+        || op.starts_with('-')
+        || op.starts_with(":+")
+        || op.starts_with('+')
+        || op.starts_with(":=")
+        || op.starts_with('=')
+        || op.starts_with('?')
+        || op.starts_with(":?");
+    if rt.options.borrow().nounset && !was_set && !nounset_exempt && !protects_unset {
+        let display = if let Some(sub) = &subscript {
+            format!("{}[{}]", name, expand_inline(rt, sub))
+        } else {
+            name.clone()
+        };
+        rt.nounset_violation(&display);
     }
 
     if length_op {
@@ -725,11 +758,13 @@ fn apply_redirs(rt: &Runtime, redirs: &[Redir], io: &Io) -> Result<(Io, Vec<OutS
         match r.kind {
             RedirKind::In => {
                 let target = expand_word_single(rt, r.target.as_ref().unwrap());
+                if rt.nounset_error_message().is_some() { return Err(String::new()); }
                 let data = rt.vfs.borrow().read_file(&target).map_err(|e| format!("{target}: {e}"))?;
                 new_io.input = StdinBuf::from_bytes(data);
             }
             RedirKind::Out | RedirKind::Append => {
                 let target = expand_word_single(rt, r.target.as_ref().unwrap());
+                if rt.nounset_error_message().is_some() { return Err(String::new()); }
                 let append = matches!(r.kind, RedirKind::Append);
                 let sink = OutSink::file(rt.vfs.clone(), &target, append, rt.limits.max_output_bytes)?;
                 if r.fd == 2 { new_io.err = sink.clone(); } else { new_io.out = sink.clone(); }
@@ -737,6 +772,7 @@ fn apply_redirs(rt: &Runtime, redirs: &[Redir], io: &Io) -> Result<(Io, Vec<OutS
             }
             RedirKind::DupOut => {
                 let target = expand_word_single(rt, r.target.as_ref().unwrap());
+                if rt.nounset_error_message().is_some() { return Err(String::new()); }
                 let dup = r.dup_fd.unwrap_or(-1);
                 if target == "-" || dup < 0 {
                     if r.fd == 1 { new_io.out = OutSink::null(rt.limits.max_output_bytes); }
@@ -751,10 +787,12 @@ fn apply_redirs(rt: &Runtime, redirs: &[Redir], io: &Io) -> Result<(Io, Vec<OutS
             RedirKind::HereDoc => {
                 let (body, expand) = r.heredoc.clone().unwrap_or_default();
                 let text = if expand { expand_inline(rt, &body) } else { body };
+                if rt.nounset_error_message().is_some() { return Err(String::new()); }
                 new_io.input = StdinBuf::from_bytes(text.into_bytes());
             }
             RedirKind::HereString => {
                 let mut text = expand_word_single(rt, r.target.as_ref().unwrap());
+                if rt.nounset_error_message().is_some() { return Err(String::new()); }
                 text.push('\n');
                 new_io.input = StdinBuf::from_bytes(text.into_bytes());
             }
@@ -768,6 +806,18 @@ fn flush_files(files: &[OutSink]) -> Result<(), String> {
         s.flush_to_vfs()?;
     }
     Ok(())
+}
+
+fn redir_error_flow(rt: &Runtime, io: &Io, e: String) -> crate::syntax::Flow {
+    use crate::syntax::Flow;
+    if let Some(msg) = rt.take_nounset_error() {
+        let _ = emit(&io.err, format!("{msg}\n").as_bytes());
+        rt.vars.borrow_mut().last_status = 1;
+        return Flow::Exit(1);
+    }
+    let _ = emit(&io.err, format!("{e}\n").as_bytes());
+    rt.vars.borrow_mut().last_status = 1;
+    Flow::Normal
 }
 
 // ---------------------------------------------------------------------------
@@ -799,6 +849,10 @@ pub fn exec_stmts(rt: &Runtime, stmts: &[Stmt], io: &Io) -> crate::syntax::Flow 
 
 /// Run a statement with errexit suppressed (used for non-final operands of
 /// &&/|| and pipeline stages under Bash's errexit rules).
+fn nounset_pending(rt: &Runtime) -> bool {
+    rt.nounset_error_message().is_some()
+}
+
 fn exec_stmt_suppressed(rt: &Runtime, stmt: &Stmt, io: &Io) -> crate::syntax::Flow {
     let prev = rt.push_errexit_suppression();
     let flow = exec_stmt(rt, stmt, io);
@@ -809,6 +863,18 @@ fn exec_stmt_suppressed(rt: &Runtime, stmt: &Stmt, io: &Io) -> crate::syntax::Fl
 fn exec_stmt(rt: &Runtime, stmt: &Stmt, io: &Io) -> crate::syntax::Flow {
     use crate::syntax::Flow;
     let _ = rt.take_errexit_exempt();
+    let _ = rt.take_nounset_error();
+    let flow = exec_stmt_inner(rt, stmt, io);
+    if let Some(msg) = rt.take_nounset_error() {
+        let _ = emit(&io.err, format!("{msg}\n").as_bytes());
+        rt.vars.borrow_mut().last_status = 1;
+        return Flow::Exit(1);
+    }
+    flow
+}
+
+fn exec_stmt_inner(rt: &Runtime, stmt: &Stmt, io: &Io) -> crate::syntax::Flow {
+    use crate::syntax::Flow;
     match stmt {
         Stmt::Simple(cmd) => exec_simple(rt, cmd, io),
         Stmt::Pipeline { negate, stages } => {
@@ -868,11 +934,7 @@ fn exec_stmt(rt: &Runtime, stmt: &Stmt, io: &Io) -> crate::syntax::Flow {
         Stmt::Group { body, subshell, redirs } => {
             let (new_io, files) = match apply_redirs(rt, redirs, io) {
                 Ok(x) => x,
-                Err(e) => {
-                    let _ = emit(&io.err, format!("{e}\n").as_bytes());
-                    rt.vars.borrow_mut().last_status = 1;
-                    return Flow::Normal;
-                }
+                Err(e) => return redir_error_flow(rt, io, e),
             };
             let flow = if *subshell {
                 let sub = rt.subshell();
@@ -904,7 +966,9 @@ fn exec_stmt(rt: &Runtime, stmt: &Stmt, io: &Io) -> crate::syntax::Flow {
             match eval_arith(expr, rt, &mut cb) {
                 Ok(v) => rt.vars.borrow_mut().last_status = if v != 0 { 0 } else { 1 },
                 Err(e) => {
-                    let _ = emit(&io.err, format!("arithmetic error: {e}\n").as_bytes());
+                    if !nounset_pending(rt) {
+                        let _ = emit(&io.err, format!("arithmetic error: {e}\n").as_bytes());
+                    }
                     rt.vars.borrow_mut().last_status = 1;
                 }
             }
@@ -933,6 +997,7 @@ fn streamable_pipeline_argvs(rt: &Runtime, stages: &[Stmt]) -> Option<Vec<Vec<St
     for stage in stages {
         if let Stmt::Simple(cmd) = stage {
             let argv = expand_command_words(rt, &cmd.words);
+            if rt.nounset_error_message().is_some() { return None; }
             if argv.is_empty() { return None; }
             argvs.push(argv);
         }
@@ -1044,6 +1109,7 @@ fn exec_for(rt: &Runtime, var: &str, words: Option<&[Word]>, arith: Option<&str>
         Some(ws) => expand_command_words(rt, ws),
         None => rt.positional_snapshot(),
     };
+    if nounset_pending(rt) { return Flow::Exit(1); }
     let mut last = 0;
     for item in items {
         rt.set_var(var, item);
@@ -1092,10 +1158,12 @@ fn exec_while(rt: &Runtime, until: bool, cond: &[Stmt], body: &[Stmt], io: &Io) 
 fn exec_case(rt: &Runtime, word: &Word, arms: &[(Vec<Word>, Vec<Stmt>)], io: &Io) -> crate::syntax::Flow {
     use crate::syntax::Flow;
     let value = expand_word_single(rt, word);
+    if nounset_pending(rt) { return Flow::Exit(1); }
     for (pats, body) in arms {
         let mut matched = false;
         for p in pats {
             let pat = expand_word_single(rt, p);
+            if nounset_pending(rt) { return Flow::Exit(1); }
             if glob_match(&pat, &value) || pat == value {
                 matched = true;
                 break;
@@ -1218,11 +1286,7 @@ fn exec_simple(rt: &Runtime, cmd: &SimpleCmd, io: &Io) -> crate::syntax::Flow {
     if words.is_empty() {
         let (new_io, files) = match apply_redirs(rt, &cmd.redirs, io) {
             Ok(x) => x,
-            Err(e) => {
-                let _ = emit(&io.err, format!("{e}\n").as_bytes());
-                rt.vars.borrow_mut().last_status = 1;
-                return Flow::Normal;
-            }
+            Err(e) => return redir_error_flow(rt, io, e),
         };
         let flush = flush_files(&files);
         let _ = new_io;
@@ -1242,11 +1306,7 @@ fn exec_simple(rt: &Runtime, cmd: &SimpleCmd, io: &Io) -> crate::syntax::Flow {
         if matches!(name, "declare" | "typeset" | "local" | "readonly" | "export") {
             let (new_io, files) = match apply_redirs(rt, &cmd.redirs, io) {
                 Ok(x) => x,
-                Err(e) => {
-                    let _ = emit(&io.err, format!("{e}\n").as_bytes());
-                    rt.vars.borrow_mut().last_status = 1;
-                    return Flow::Normal;
-                }
+                Err(e) => return redir_error_flow(rt, io, e),
             };
             let st = builtin_declare(rt, name, &words[1..], &new_io);
             let st = match flush_files(&files) {
@@ -1291,9 +1351,17 @@ fn exec_simple(rt: &Runtime, cmd: &SimpleCmd, io: &Io) -> crate::syntax::Flow {
         }
         break;
     }
+    if nounset_pending(rt) {
+        rt.vars.borrow_mut().last_status = 1;
+        return Flow::Exit(1);
+    }
     for w in array_assign_words {
         let assoc = rt.vars.borrow().arrays.get(w.array_target.as_ref().unwrap().0.as_str()).map(|_| false).unwrap_or(false);
         apply_array_word(rt, w, assoc);
+    }
+    if nounset_pending(rt) {
+        rt.vars.borrow_mut().last_status = 1;
+        return Flow::Exit(1);
     }
     if idx >= words.len() {
         // Assignment-only command: apply persistently.
@@ -1307,11 +1375,7 @@ fn exec_simple(rt: &Runtime, cmd: &SimpleCmd, io: &Io) -> crate::syntax::Flow {
         }
         let (_, files) = match apply_redirs(rt, &cmd.redirs, io) {
             Ok(x) => x,
-            Err(e) => {
-                let _ = emit(&io.err, format!("{e}\n").as_bytes());
-                rt.vars.borrow_mut().last_status = 1;
-                return Flow::Normal;
-            }
+            Err(e) => return redir_error_flow(rt, io, e),
         };
         match flush_files(&files) {
             Ok(()) => rt.vars.borrow_mut().last_status = 0,
@@ -1324,6 +1388,10 @@ fn exec_simple(rt: &Runtime, cmd: &SimpleCmd, io: &Io) -> crate::syntax::Flow {
     }
 
     let argv = expand_command_words(rt, &words[idx..]);
+    if nounset_pending(rt) {
+        rt.vars.borrow_mut().last_status = 1;
+        return Flow::Exit(1);
+    }
     if argv.is_empty() {
         rt.vars.borrow_mut().last_status = 0;
         return Flow::Normal;
@@ -1331,11 +1399,7 @@ fn exec_simple(rt: &Runtime, cmd: &SimpleCmd, io: &Io) -> crate::syntax::Flow {
 
     let (new_io, files) = match apply_redirs(rt, &cmd.redirs, io) {
         Ok(x) => x,
-        Err(e) => {
-            let _ = emit(&io.err, format!("{e}\n").as_bytes());
-            rt.vars.borrow_mut().last_status = 1;
-            return Flow::Normal;
-        }
+        Err(e) => return redir_error_flow(rt, io, e),
     };
 
     // Temporary assignments for the command environment.

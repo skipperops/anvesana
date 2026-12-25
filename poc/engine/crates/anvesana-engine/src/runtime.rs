@@ -70,6 +70,8 @@ pub struct Runtime {
     pub errexit_suppressed: Rc<Cell<u32>>,
     /// Set when a statement's non-zero status is exempt from errexit.
     pub errexit_exempt: Rc<Cell<bool>>,
+    /// First nounset violation encountered while expanding a word.
+    pub nounset_error: Rc<RefCell<Option<String>>>,
 }
 
 impl Runtime {
@@ -101,6 +103,7 @@ impl Runtime {
             last_pipeline_stats: Rc::new(RefCell::new(None)),
             errexit_suppressed: Rc::new(Cell::new(0)),
             errexit_exempt: Rc::new(Cell::new(false)),
+            nounset_error: Rc::new(RefCell::new(None)),
         }
     }
 
@@ -120,6 +123,7 @@ impl Runtime {
             last_pipeline_stats: self.last_pipeline_stats.clone(),
             errexit_suppressed: Rc::new(Cell::new(self.errexit_suppressed.get())),
             errexit_exempt: Rc::new(Cell::new(false)),
+            nounset_error: Rc::new(RefCell::new(None)),
         }
     }
 
@@ -143,6 +147,24 @@ impl Runtime {
 
     pub fn take_errexit_exempt(&self) -> bool {
         self.errexit_exempt.replace(false)
+    }
+
+    pub fn nounset_violation(&self, display: &str) {
+        if !self.options.borrow().nounset {
+            return;
+        }
+        let mut slot = self.nounset_error.borrow_mut();
+        if slot.is_none() {
+            *slot = Some(format!("{display}: unbound variable"));
+        }
+    }
+
+    pub fn nounset_error_message(&self) -> Option<String> {
+        self.nounset_error.borrow().clone()
+    }
+
+    pub fn take_nounset_error(&self) -> Option<String> {
+        self.nounset_error.borrow_mut().take()
     }
 
     pub fn tick(&self) -> Result<(), String> {
@@ -210,10 +232,10 @@ impl Runtime {
 
     pub fn var_is_set(&self, name: &str) -> bool {
         if let Ok(idx) = name.parse::<usize>() {
-            return idx > 0 && idx <= self.vars.borrow().positional.len();
+            return idx == 0 || idx <= self.vars.borrow().positional.len();
         }
         match name {
-            "?" | "#" | "PWD" | "FUNCNAME" => return true,
+            "?" | "#" | "$" | "!" | "-" | "@" | "*" | "PWD" | "FUNCNAME" => return true,
             _ => {}
         }
         let v = self.vars.borrow();

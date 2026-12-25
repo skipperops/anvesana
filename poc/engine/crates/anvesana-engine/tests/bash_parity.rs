@@ -238,3 +238,80 @@ fn errexit_in_pipeline_stages_and_negated_groups() {
     let (engine, _bash) = sb.assert_parity(script);
     assert_eq!(engine.stdout, "after\ninside\ndone\n");
 }
+
+fn assert_nounset_failure(sb: &mut Sandbox, script: &str, needle: &str) {
+    let engine = sb.run_engine(script);
+    let bash = sb.run_bash(script);
+    assert_eq!(engine.stdout, bash.stdout, "stdout mismatch for {script}");
+    assert_ne!(engine.status, 0, "engine should fail for {script}");
+    assert_ne!(bash.status, 0, "bash should fail for {script}");
+    assert!(
+        engine.stderr.contains(needle),
+        "engine stderr {:?} missing {needle:?}",
+        engine.stderr
+    );
+    assert!(
+        bash.stderr.contains(needle),
+        "bash stderr {:?} missing {needle:?}",
+        bash.stderr
+    );
+}
+
+#[test]
+fn nounset_unset_variables_abort_script() {
+    let mut sb = Sandbox::new(&[]);
+    assert_nounset_failure(
+        &mut sb,
+        "set -u\necho \"$missing\"\necho not-reached\n",
+        "unbound variable",
+    );
+    assert_nounset_failure(
+        &mut sb,
+        "set -u\necho ${missing}\necho not-reached\n",
+        "missing: unbound variable",
+    );
+    assert_nounset_failure(
+        &mut sb,
+        "set -u\necho ${#missing}\necho not-reached\n",
+        "missing: unbound variable",
+    );
+    assert_nounset_failure(
+        &mut sb,
+        "set -u\necho $1\necho not-reached\n",
+        "unbound variable",
+    );
+    assert_nounset_failure(
+        &mut sb,
+        "set -u\necho $((missing + 1))\necho not-reached\n",
+        "missing: unbound variable",
+    );
+    assert_nounset_failure(
+        &mut sb,
+        "set -u\necho \"${a[0]}\"\necho not-reached\n",
+        "a[0]: unbound variable",
+    );
+}
+
+#[test]
+fn nounset_permits_defaults_empty_specials_and_plus_u() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "set -u\n",
+        "printf 'd=%s\\n' \"${missing:-ok}\"\n",
+        "printf 'p=[%s]\\n' \"${missing+alt}\"\n",
+        "printf 'cp=[%s]\\n' \"${missing:+alt}\"\n",
+        "x=${missing:=assigned}\n",
+        "printf 'a=%s m=%s\\n' \"$x\" \"$missing\"\n",
+        "printf 'at=[%s]\\n' \"$@\"\n",
+        "printf 'arr=[%s]\\n' \"${a[@]}\"\n",
+        "y=$((z = 4))\n",
+        "printf 'y=%s z=%s\\n' \"$y\" \"$z\"\n",
+        "set +u\n",
+        "printf 'off=[%s]\\n' \"$now_missing\"\n",
+    );
+    let (engine, _bash) = sb.assert_parity(script);
+    assert_eq!(
+        engine.stdout,
+        "d=ok\np=[]\ncp=[]\na=assigned m=assigned\nat=[]\narr=[]\ny=4 z=4\noff=[]\n"
+    );
+}
