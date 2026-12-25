@@ -2,7 +2,7 @@ name: App MVP foundation
 
 on:
   push:
-    branches: [mvp/foundation, poc/phase2, main]
+    branches: [main]
     paths:
       - 'app/**'
       - 'poc/harness/engine.wasm'

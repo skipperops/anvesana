@@ -2,7 +2,7 @@ name: Engine and browser harness
 
 on:
   push:
-    branches: [poc/phase2]
+    branches: [main]
     paths:
       - 'poc/engine/**'
       - 'poc/harness/**'

@@ -1,6 +1,6 @@
 # Anvesana Phase 3 MVP Foundation (2026-12-24)
 
-Status: **Foundation slice implemented on branch `mvp/foundation`**, including the
+Status: **Foundation slice implemented on `main`**, including the
 architecture-review hardening pass. This starts the post-M5 roadmap item "repository
 foundation, engine MVP, lab UI, content, progress, hardening, and deployment" without
 changing the Phase 2 PoC acceptance record, the validated engine artifact, or the frozen

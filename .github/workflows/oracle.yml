@@ -2,7 +2,7 @@ name: Oracle container
 
 on:
   push:
-    branches: [poc/phase2]
+    branches: [main]
     paths:
       - 'poc/oracle/**'
       - '.github/workflows/oracle.yml'

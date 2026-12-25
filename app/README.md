@@ -6,7 +6,7 @@ Phase 3 MVP foundation: Astro static site + shared WebAssembly engine lab UI.
 
 - Node.js `>=22.23.4` (Astro 7)
 - Validated PoC engine files in `../poc/harness/` and vendored xterm assets in
-  `../poc/harness/vendor/xterm/` (present on this branch).
+  `../poc/harness/vendor/xterm/` (present in the repository).
 - Optional: Rust toolchain with the `wasm32-unknown-unknown` target for
   `npm run verify:engine-build`.
 
