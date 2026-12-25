@@ -211,7 +211,6 @@ impl<'a> Lexer<'a> {
                     self.bump();
                     raw.push('"');
                     flush!();
-                    cur_quoted = true;
                     has_content = true;
                     self.read_double_quoted(&mut parts, &mut raw);
                 }

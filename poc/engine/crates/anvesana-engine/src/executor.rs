@@ -617,6 +617,167 @@ fn expand_part(rt: &Runtime, part: &Part) -> ExpPiece {
     }
 }
 
+#[derive(Clone)]
+struct ExpField {
+    text: String,
+    /// Per-character quoting mask: true means the character was quoted and
+    /// must be treated literally during pathname expansion.
+    quoted: Vec<bool>,
+}
+
+impl ExpField {
+    fn new() -> Self {
+        Self { text: String::new(), quoted: Vec::new() }
+    }
+    fn push_str(&mut self, text: &str, quoted: bool) {
+        self.text.push_str(text);
+        self.quoted.extend(std::iter::repeat(quoted).take(text.chars().count()));
+    }
+    fn has_active_glob(&self) -> bool {
+        self.text
+            .chars()
+            .zip(self.quoted.iter().copied())
+            .any(|(c, q)| !q && matches!(c, '*' | '?' | '['))
+    }
+}
+
+fn glob_chars_for_match(component: &[(char, bool)]) -> String {
+    let mut pat = String::new();
+    for &(c, quoted) in component {
+        if quoted && matches!(c, '*' | '?' | '[' | ']' | '\\' | '@' | '!' | '+' | '(' | ')') {
+            pat.push('\\');
+        }
+        pat.push(c);
+    }
+    pat
+}
+
+fn glob_join(prefix: &str, name: &str) -> String {
+    if prefix.is_empty() {
+        name.to_string()
+    } else if prefix == "/" {
+        format!("/{name}")
+    } else if prefix.ends_with('/') {
+        format!("{prefix}{name}")
+    } else {
+        format!("{prefix}/{name}")
+    }
+}
+
+fn expand_glob_components(
+    rt: &Runtime,
+    comps: &[Vec<(char, bool)>],
+    idx: usize,
+    prefix: &str,
+    trailing_slash: bool,
+    out: &mut Vec<String>,
+) {
+    if idx >= comps.len() {
+        if trailing_slash {
+            out.push(format!("{prefix}/"));
+        } else {
+            out.push(prefix.to_string());
+        }
+        return;
+    }
+    let comp = &comps[idx];
+    let active = comp.iter().any(|(c, q)| !q && matches!(c, '*' | '?' | '['));
+    let text: String = comp.iter().map(|(c, _)| *c).collect();
+    let last = idx + 1 == comps.len();
+    if !active {
+        let path = glob_join(prefix, &text);
+        let meta = match rt.vfs.borrow().metadata(&path) {
+            Ok(m) => m,
+            Err(_) => return,
+        };
+        if last {
+            if trailing_slash && meta.kind != "dir" {
+                return;
+            }
+            expand_glob_components(rt, comps, idx + 1, &path, trailing_slash, out);
+        } else if meta.kind == "dir" {
+            expand_glob_components(rt, comps, idx + 1, &path, trailing_slash, out);
+        }
+        return;
+    }
+
+    let dir = if prefix.is_empty() { ".".to_string() } else { prefix.to_string() };
+    let entries = match rt.vfs.borrow().readdir(&dir) {
+        Ok(entries) => entries,
+        Err(_) => return,
+    };
+    let pattern = glob_chars_for_match(comp);
+    let allow_hidden = comp.first().map(|(c, _)| *c == '.').unwrap_or(false);
+    for e in entries {
+        if e.name == "." || e.name == ".." {
+            continue;
+        }
+        if e.name.starts_with('.') && !allow_hidden {
+            continue;
+        }
+        if !glob_match(&pattern, &e.name) {
+            continue;
+        }
+        let path = glob_join(prefix, &e.name);
+        if last {
+            if trailing_slash && e.kind != "dir" {
+                // Follow symlinks when deciding whether the operand is a directory.
+                let is_dir = rt.vfs.borrow().metadata(&path).map(|m| m.kind == "dir").unwrap_or(false);
+                if !is_dir {
+                    continue;
+                }
+            }
+            expand_glob_components(rt, comps, idx + 1, &path, trailing_slash, out);
+        } else {
+            let is_dir = rt.vfs.borrow().metadata(&path).map(|m| m.kind == "dir").unwrap_or(false);
+            if is_dir {
+                expand_glob_components(rt, comps, idx + 1, &path, trailing_slash, out);
+            }
+        }
+    }
+}
+
+fn pathname_expand(rt: &Runtime, field: &ExpField) -> Vec<String> {
+    if !field.has_active_glob() {
+        return vec![field.text.clone()];
+    }
+    let chars: Vec<(char, bool)> = field
+        .text
+        .chars()
+        .zip(field.quoted.iter().copied())
+        .collect();
+    let starts_abs = chars.first().map(|(c, _)| *c == '/').unwrap_or(false);
+    let trailing_slash = chars.last().map(|(c, _)| *c == '/').unwrap_or(false);
+    let mut comps: Vec<Vec<(char, bool)>> = Vec::new();
+    let mut cur: Vec<(char, bool)> = Vec::new();
+    let mut start = 0usize;
+    if starts_abs {
+        start = 1;
+    }
+    for &(c, q) in &chars[start..] {
+        if c == '/' {
+            comps.push(std::mem::take(&mut cur));
+        } else {
+            cur.push((c, q));
+        }
+    }
+    comps.push(cur);
+    if trailing_slash && comps.last().map(|c| c.is_empty()).unwrap_or(false) {
+        comps.pop();
+    }
+    if comps.is_empty() {
+        return vec![field.text.clone()];
+    }
+    let prefix = if starts_abs { "/" } else { "" };
+    let mut out = Vec::new();
+    expand_glob_components(rt, &comps, 0, prefix, trailing_slash, &mut out);
+    if out.is_empty() {
+        return vec![field.text.clone()];
+    }
+    out.sort();
+    out
+}
+
 pub fn expand_word(rt: &Runtime, w: &Word) -> Vec<String> {
     if let Some((name, append)) = &w.array_target {
         let _ = (name, append);
@@ -626,17 +787,25 @@ pub fn expand_word(rt: &Runtime, w: &Word) -> Vec<String> {
     if w.parts.len() == 1 {
         if let Part::Lit(s, false) = &w.parts[0] {
             if s.contains('{') && (s.contains(',') || s.contains("..")) {
-                return brace_expand(s);
+                let mut out = Vec::new();
+                for expanded in brace_expand(s) {
+                    let field = ExpField {
+                        quoted: vec![false; expanded.chars().count()],
+                        text: expanded,
+                    };
+                    out.extend(pathname_expand(rt, &field));
+                }
+                return out;
             }
         }
     }
-    let mut words: Vec<String> = Vec::new();
-    let mut current = String::new();
+    let mut fields: Vec<ExpField> = Vec::new();
+    let mut current = ExpField::new();
     let mut active = false;
     let ifs = rt.get_var("IFS");
 
-    let push_current = |words: &mut Vec<String>, current: &mut String, active: &mut bool| {
-        words.push(std::mem::take(current));
+    let push_current = |fields: &mut Vec<ExpField>, current: &mut ExpField, active: &mut bool| {
+        fields.push(std::mem::replace(current, ExpField::new()));
         *active = false;
     };
 
@@ -644,14 +813,13 @@ pub fn expand_word(rt: &Runtime, w: &Word) -> Vec<String> {
         match expand_part(rt, part) {
             ExpPiece::Text(text, quoted) => {
                 if quoted {
-                    current.push_str(&text);
+                    current.push_str(&text, true);
                     active = true;
                 } else if text.is_empty() {
                     // unquoted empty vanishes
                 } else {
-                    // no splitting for literal text? literal unquoted may contain no spaces
-                    // (spaces are lexer word separators), but expansions handled below.
-                    current.push_str(&text);
+                    // literal unquoted text is eligible for pathname expansion
+                    current.push_str(&text, false);
                     active = true;
                 }
             }
@@ -663,14 +831,14 @@ pub fn expand_word(rt: &Runtime, w: &Word) -> Vec<String> {
                 if quoted {
                     let n = vals.len();
                     for (i, v) in vals.into_iter().enumerate() {
-                        current.push_str(&v);
+                        current.push_str(&v, true);
                         active = true;
                         if i + 1 < n {
-                            push_current(&mut words, &mut current, &mut active);
+                            push_current(&mut fields, &mut current, &mut active);
                         }
                     }
                 } else {
-                    // unquoted: split each value on IFS
+                    // unquoted: split each value on IFS, then allow globbing
                     let mut pieces: Vec<String> = Vec::new();
                     for v in vals {
                         pieces.extend(split_ifs(&v, &ifs));
@@ -680,10 +848,10 @@ pub fn expand_word(rt: &Runtime, w: &Word) -> Vec<String> {
                     } else {
                         let n = pieces.len();
                         for (i, p) in pieces.into_iter().enumerate() {
-                            current.push_str(&p);
+                            current.push_str(&p, false);
                             active = true;
                             if i + 1 < n {
-                                push_current(&mut words, &mut current, &mut active);
+                                push_current(&mut fields, &mut current, &mut active);
                             }
                         }
                     }
@@ -691,10 +859,12 @@ pub fn expand_word(rt: &Runtime, w: &Word) -> Vec<String> {
             }
         }
     }
-    if active || !words.is_empty() {
-        if active {
-            words.push(current);
-        }
+    if active {
+        fields.push(current);
+    }
+    let mut words: Vec<String> = Vec::new();
+    for field in fields {
+        words.extend(pathname_expand(rt, &field));
     }
     words
 }

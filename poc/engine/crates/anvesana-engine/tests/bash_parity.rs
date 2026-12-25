@@ -541,3 +541,57 @@ fn ls_rejects_unknown_options_loudly() {
     }
     sb.assert_parity("ls -z\n");
 }
+
+#[test]
+fn glob_expansion_matches_bash_quoting_and_sorting_rules() {
+    let mut sb = Sandbox::new(&[
+        ("a.txt", "a"),
+        ("ab.txt", "ab"),
+        ("b.log", "b"),
+        ("c.txt", "c"),
+        ("a b.txt", "space"),
+        (".hidden", "h"),
+        ("sub/one.txt", "one"),
+        ("sub/two.log", "two"),
+        ("sub/deep/three.txt", "three"),
+    ]);
+    let script = concat!(
+        "printf '[%s]\\n' *\n",
+        "echo ---\n",
+        "printf '[%s]\\n' *.txt\n",
+        "echo ---\n",
+        "printf '[%s]\\n' ?.txt\n",
+        "echo ---\n",
+        "printf '[%s]\\n' [ac].txt\n",
+        "echo ---\n",
+        "printf '[%s]\\n' [a-b]*.txt\n",
+        "echo ---\n",
+        "printf '[%s]\\n' sub/*.txt\n",
+        "echo ---\n",
+        "printf '[%s]\\n' */*.log\n",
+        "echo ---\n",
+        "printf '[%s]\\n' */\n",
+        "echo ---\n",
+        "printf '[%s]\\n' nomatch*\n",
+        "echo ---\n",
+        "printf '[%s]\\n' '*'\n",
+        "echo ---\n",
+        "printf '[%s]\\n' *.txt \"*.txt\"\n",
+        "echo ---\n",
+        "printf '[%s]\\n' \\*.txt\n",
+        "echo ---\n",
+        "printf '[%s]\\n' .*\n",
+        "echo ---\n",
+        "printf '[%s]\\n' *\".txt\"\n",
+        "echo ---\n",
+        "printf '[%s]\\n' \"sub\"/*.txt\n",
+        "echo ---\n",
+        "pat='*.txt'\n",
+        "printf '[%s]\\n' $pat\n",
+        "echo ---\n",
+        "printf '[%s]\\n' \"$pat\"\n",
+        "echo ---\n",
+        "for f in *.txt; do echo \"f=$f\"; done\n",
+    );
+    sb.assert_parity(script);
+}
