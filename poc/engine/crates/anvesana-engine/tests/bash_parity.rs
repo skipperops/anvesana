@@ -379,3 +379,24 @@ fn sort_multiple_keys_and_key_from_field_to_line_end() {
     );
     sb.assert_parity(script);
 }
+
+#[test]
+fn rm_requires_recursive_for_directories_even_when_empty() {
+    let mut sb = Sandbox::new(&[("file", "x")]);
+    let script = concat!(
+        "mkdir emptydir\n",
+        "rm emptydir\n",
+        "echo status=$?\n",
+        "test -d emptydir && echo still-there\n",
+        "rm -f emptydir\n",
+        "echo f_status=$?\n",
+        "test -d emptydir && echo still-there\n",
+        "rm -r emptydir\n",
+        "echo r_status=$?\n",
+        "test -e emptydir || echo removed\n",
+    );
+    sb.assert_parity(script);
+    let engine = sb.run_engine("mkdir emptydir\nrm emptydir\necho rc=$?\n");
+    assert_eq!(engine.stdout, "rc=1\n");
+    assert!(engine.stderr.contains("Is a directory") || engine.stderr.contains("directory"));
+}

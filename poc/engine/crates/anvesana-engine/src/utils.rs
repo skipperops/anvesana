@@ -2118,6 +2118,12 @@ fn rm(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut err = Vec::new();
     let mut status = 0;
     for p in paths {
+        let is_dir = ctx.vfs.borrow().lstat(&p).map(|m| m.kind == "dir").unwrap_or(false);
+        if is_dir && !recursive {
+            err.extend_from_slice(format!("rm: cannot remove '{p}': Is a directory\n").as_bytes());
+            status = 1;
+            continue;
+        }
         match ctx.vfs.borrow_mut().remove(&p, recursive) {
             Ok(()) => {}
             Err(e) => {
