@@ -781,10 +781,14 @@ pub fn exec_stmts(rt: &Runtime, stmts: &[Stmt], io: &Io) -> crate::syntax::Flow 
             return Flow::Exit(124);
         }
         let flow = exec_stmt(rt, stmt, io);
+        let exempt = rt.take_errexit_exempt();
         match flow {
             Flow::Normal => {
-                if rt.options.borrow().errexit && rt.vars.borrow().last_status != 0 {
-                    return Flow::Exit(rt.vars.borrow().last_status);
+                if rt.options.borrow().errexit && !rt.errexit_is_suppressed() && !exempt {
+                    let status = rt.vars.borrow().last_status;
+                    if status != 0 {
+                        return Flow::Exit(status);
+                    }
                 }
             }
             other => return other,
@@ -793,28 +797,60 @@ pub fn exec_stmts(rt: &Runtime, stmts: &[Stmt], io: &Io) -> crate::syntax::Flow 
     Flow::Normal
 }
 
+/// Run a statement with errexit suppressed (used for non-final operands of
+/// &&/|| and pipeline stages under Bash's errexit rules).
+fn exec_stmt_suppressed(rt: &Runtime, stmt: &Stmt, io: &Io) -> crate::syntax::Flow {
+    let prev = rt.push_errexit_suppression();
+    let flow = exec_stmt(rt, stmt, io);
+    rt.set_errexit_suppression(prev);
+    flow
+}
+
 fn exec_stmt(rt: &Runtime, stmt: &Stmt, io: &Io) -> crate::syntax::Flow {
     use crate::syntax::Flow;
+    let _ = rt.take_errexit_exempt();
     match stmt {
         Stmt::Simple(cmd) => exec_simple(rt, cmd, io),
-        Stmt::Pipeline { negate, stages } => exec_pipeline(rt, *negate, stages, io),
+        Stmt::Pipeline { negate, stages } => {
+            let flow = exec_pipeline(rt, *negate, stages, io);
+            if *negate && matches!(flow, Flow::Normal) {
+                rt.mark_errexit_exempt();
+            }
+            flow
+        }
         Stmt::AndOr { first, rest } => {
-            let mut flow = exec_stmt(rt, first, io);
+            let total = rest.len();
+            let mut last_executed = 0usize;
+            let mut flow = exec_stmt_suppressed(rt, first, io);
             if !matches!(flow, Flow::Normal) { return flow; }
-            for (op, rhs) in rest {
+            for (i, (op, rhs)) in rest.iter().enumerate() {
+                let idx = i + 1;
                 let status = rt.vars.borrow().last_status;
                 let run = (op == "&&" && status == 0) || (op == "||" && status != 0);
                 if run {
-                    flow = exec_stmt(rt, rhs, io);
+                    let is_final = idx == total;
+                    flow = if is_final {
+                        exec_stmt(rt, rhs, io)
+                    } else {
+                        exec_stmt_suppressed(rt, rhs, io)
+                    };
                     if !matches!(flow, Flow::Normal) { return flow; }
+                    last_executed = idx;
                 }
+            }
+            let status = rt.vars.borrow().last_status;
+            let _ = rt.take_errexit_exempt();
+            if last_executed < total && status != 0 {
+                rt.mark_errexit_exempt();
             }
             Flow::Normal
         }
         Stmt::List(list) => exec_stmts(rt, list, io),
         Stmt::If { branches, else_body } => {
             for (cond, body) in branches {
+                let prev = rt.push_errexit_suppression();
                 let f = exec_stmts(rt, cond, io);
+                rt.set_errexit_suppression(prev);
                 if !matches!(f, Flow::Normal) { return f; }
                 if rt.vars.borrow().last_status == 0 {
                     return exec_stmts(rt, body, io);
@@ -930,6 +966,9 @@ fn exec_pipeline(rt: &Runtime, negate: bool, stages: &[Stmt], io: &Io) -> crate:
     let mut pipe_statuses: Vec<i32> = Vec::new();
     for (i, stage) in stages.iter().enumerate() {
         let sub = rt.subshell();
+        if negate {
+            sub.push_errexit_suppression();
+        }
         let stage_io = Io {
             out: OutSink::capture_simple(rt.limits.max_output_bytes),
             err: io.err.clone(),
@@ -1031,7 +1070,9 @@ fn exec_while(rt: &Runtime, until: bool, cond: &[Stmt], body: &[Stmt], io: &Io) 
             rt.vars.borrow_mut().last_status = 124;
             return Flow::Exit(124);
         }
+        let prev = rt.push_errexit_suppression();
         let f = exec_stmts(rt, cond, io);
+        rt.set_errexit_suppression(prev);
         if !matches!(f, Flow::Normal) { return f; }
         let c = rt.vars.borrow().last_status == 0;
         let ok = if until { !c } else { c };

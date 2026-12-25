@@ -156,3 +156,85 @@ fn subshell_writes_visible_after_command_substitution() {
     );
     sb.assert_parity(script);
 }
+
+#[test]
+fn errexit_ignores_condition_lists_and_negation() {
+    let mut sb = Sandbox::new(&[("a.log", "first\nsecond\n")]);
+    let script = concat!(
+        "set -e\n",
+        "if grep -q zz a.log; then :; fi\n",
+        "while false; do :; done\n",
+        "until true; do :; done\n",
+        "! true\n",
+        "! grep -q zz a.log\n",
+        "echo ok\n",
+    );
+    let (engine, _bash) = sb.assert_parity(script);
+    assert_eq!(engine.stdout, "ok\n");
+}
+
+#[test]
+fn errexit_ignores_non_final_and_or_operands() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "set -e\n",
+        "false && echo nope\n",
+        "true || echo nope\n",
+        "false && echo nope || true\n",
+        "echo ok\n",
+    );
+    let (engine, _bash) = sb.assert_parity(script);
+    assert_eq!(engine.stdout, "ok\n");
+}
+
+#[test]
+fn errexit_applies_to_final_and_or_operand_and_conditions_of_functions() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "f() { false; echo inside; }\n",
+        "set -e\n",
+        "if f; then echo yes; else echo no; fi\n",
+        "echo after\n",
+        "f || echo fallback\n",
+        "echo done\n",
+    );
+    let (engine, _bash) = sb.assert_parity(script);
+    assert_eq!(engine.stdout, "inside\nyes\nafter\ninside\ndone\n");
+}
+
+#[test]
+fn errexit_exits_on_final_failure_and_function_body_failure() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "f() { false; echo should-not-print; }\n",
+        "set -e\n",
+        "true && false\n",
+        "echo not-reached\n",
+    );
+    let res = sb.run_engine(script);
+    assert_eq!(res.status, 1);
+    assert_eq!(res.stdout, "");
+    let script2 = concat!(
+        "f() { echo before; false; echo after; }\n",
+        "set -e\n",
+        "f\n",
+        "echo not-reached\n",
+    );
+    let res2 = sb.run_engine(script2);
+    assert_eq!(res2.status, 1);
+    assert_eq!(res2.stdout, "before\n");
+}
+
+#[test]
+fn errexit_in_pipeline_stages_and_negated_groups() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "set -e\n",
+        "{ false; echo p; } | cat\n",
+        "echo after\n",
+        "! { false; echo inside; }\n",
+        "echo done\n",
+    );
+    let (engine, _bash) = sb.assert_parity(script);
+    assert_eq!(engine.stdout, "after\ninside\ndone\n");
+}

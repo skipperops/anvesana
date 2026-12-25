@@ -65,6 +65,11 @@ pub struct Runtime {
     pub cancel: Arc<AtomicBool>,
     pub limit_hit: Rc<Cell<bool>>,
     pub last_pipeline_stats: Rc<RefCell<Option<crate::stream::PipelineStats>>>,
+    /// Nesting count of contexts where errexit must not apply (if/while
+    /// conditions, non-final &&/|| operands, non-final pipeline stages).
+    pub errexit_suppressed: Rc<Cell<u32>>,
+    /// Set when a statement's non-zero status is exempt from errexit.
+    pub errexit_exempt: Rc<Cell<bool>>,
 }
 
 impl Runtime {
@@ -94,6 +99,8 @@ impl Runtime {
             cancel: Arc::new(AtomicBool::new(false)),
             limit_hit: Rc::new(Cell::new(false)),
             last_pipeline_stats: Rc::new(RefCell::new(None)),
+            errexit_suppressed: Rc::new(Cell::new(0)),
+            errexit_exempt: Rc::new(Cell::new(false)),
         }
     }
 
@@ -111,7 +118,31 @@ impl Runtime {
             cancel: self.cancel.clone(),
             limit_hit: self.limit_hit.clone(),
             last_pipeline_stats: self.last_pipeline_stats.clone(),
+            errexit_suppressed: Rc::new(Cell::new(self.errexit_suppressed.get())),
+            errexit_exempt: Rc::new(Cell::new(false)),
         }
+    }
+
+    pub fn push_errexit_suppression(&self) -> u32 {
+        let prev = self.errexit_suppressed.get();
+        self.errexit_suppressed.set(prev + 1);
+        prev
+    }
+
+    pub fn set_errexit_suppression(&self, value: u32) {
+        self.errexit_suppressed.set(value);
+    }
+
+    pub fn errexit_is_suppressed(&self) -> bool {
+        self.errexit_suppressed.get() > 0
+    }
+
+    pub fn mark_errexit_exempt(&self) {
+        self.errexit_exempt.set(true);
+    }
+
+    pub fn take_errexit_exempt(&self) -> bool {
+        self.errexit_exempt.replace(false)
     }
 
     pub fn tick(&self) -> Result<(), String> {
