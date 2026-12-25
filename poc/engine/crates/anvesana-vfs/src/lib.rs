@@ -277,6 +277,11 @@ impl Vfs {
         &self.cwd
     }
 
+    /// Current deterministic VFS timestamp.
+    pub fn now(&self) -> u64 {
+        self.state.borrow().clock
+    }
+
     pub fn set_cwd(&mut self, path: &str) -> Result<(), VfsError> {
         let resolved = self.resolve(path)?;
         let kind = {

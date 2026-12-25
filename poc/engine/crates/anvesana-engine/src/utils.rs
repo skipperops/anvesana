@@ -2071,11 +2071,49 @@ fn yes(_args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 // ===========================================================================
 
 #[derive(Clone, Debug)]
+enum FindCmp {
+    Exact(u64),
+    Greater(u64),
+    Less(u64),
+}
+
+impl FindCmp {
+    fn parse(spec: &str) -> Result<FindCmp, String> {
+        let (kind, rest) = if let Some(r) = spec.strip_prefix('+') {
+            (0, r)
+        } else if let Some(r) = spec.strip_prefix('-') {
+            (1, r)
+        } else {
+            (2, spec)
+        };
+        if rest.is_empty() || !rest.chars().all(|c| c.is_ascii_digit()) {
+            return Err(format!("invalid number `{spec}'"));
+        }
+        let n: u64 = rest.parse().map_err(|_| format!("invalid number `{spec}'"))?;
+        Ok(match kind {
+            0 => FindCmp::Greater(n),
+            1 => FindCmp::Less(n),
+            _ => FindCmp::Exact(n),
+        })
+    }
+
+    fn matches(&self, value: u64) -> bool {
+        match self {
+            FindCmp::Exact(n) => value == *n,
+            FindCmp::Greater(n) => value > *n,
+            FindCmp::Less(n) => value < *n,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
 enum FindExpr {
     Name(String, bool),
     Path(String),
     Type(char),
     Empty,
+    Size(FindCmp, u64),
+    Mtime(FindCmp),
     MaxDepth(usize),
     MinDepth(usize),
     Print,
@@ -2143,12 +2181,36 @@ impl<'a> FindParser<'a> {
                 Ok(FindExpr::Type(t.chars().next().unwrap_or('f')))
             }
             "-empty" => Ok(FindExpr::Empty),
+            "-size" => {
+                let spec = self.bump().ok_or("missing argument to -size")?;
+                let (cmp_spec, unit) = if let Some(last) = spec.chars().last() {
+                    match last {
+                        'c' => (&spec[..spec.len() - 1], 1u64),
+                        'b' => (&spec[..spec.len() - 1], 512u64),
+                        'w' => (&spec[..spec.len() - 1], 2u64),
+                        'k' | 'K' => (&spec[..spec.len() - 1], 1024u64),
+                        'M' => (&spec[..spec.len() - 1], 1024u64 * 1024),
+                        'G' => (&spec[..spec.len() - 1], 1024u64 * 1024 * 1024),
+                        _ => (spec.as_str(), 512u64),
+                    }
+                } else {
+                    (spec.as_str(), 512u64)
+                };
+                let cmp = FindCmp::parse(cmp_spec)?;
+                Ok(FindExpr::Size(cmp, unit))
+            }
+            "-mtime" => {
+                let spec = self.bump().ok_or("missing argument to -mtime")?;
+                Ok(FindExpr::Mtime(FindCmp::parse(&spec)?))
+            }
             "-maxdepth" => {
-                let n = self.bump().ok_or("missing maxdepth")?.parse().unwrap_or(usize::MAX);
+                let raw = self.bump().ok_or("missing maxdepth")?;
+                let n = raw.parse().map_err(|_| format!("invalid argument `{raw}' to -maxdepth"))?;
                 Ok(FindExpr::MaxDepth(n))
             }
             "-mindepth" => {
-                let n = self.bump().ok_or("missing mindepth")?.parse().unwrap_or(0);
+                let raw = self.bump().ok_or("missing mindepth")?;
+                let n = raw.parse().map_err(|_| format!("invalid argument `{raw}' to -mindepth"))?;
                 Ok(FindExpr::MinDepth(n))
             }
             "-print" => Ok(FindExpr::Print),
@@ -2170,7 +2232,8 @@ impl<'a> FindParser<'a> {
                 if self.peek() == Some(")") { self.pos += 1; }
                 Ok(e)
             }
-            _ => Ok(FindExpr::True),
+            "-a" | "-and" | ")" => Err(format!("unexpected token `{tok}'")),
+            _ => Err(format!("unknown predicate `{tok}'")),
         }
     }
 }
@@ -2181,6 +2244,7 @@ struct FindEntry {
     depth: usize,
     kind: char,
     size: usize,
+    mtime: u64,
 }
 
 fn find_has_action(e: &FindExpr) -> bool {
@@ -2206,6 +2270,19 @@ fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>
         FindExpr::Path(pat) => glob_match(pat, &ent.path),
         FindExpr::Type(t) => ent.kind == *t,
         FindExpr::Empty => ent.size == 0 && (ent.kind == 'f' || ent.kind == 'd'),
+        FindExpr::Size(cmp, unit) => {
+            let units = if ent.size == 0 {
+                0
+            } else {
+                ((ent.size as u64) + unit - 1) / unit
+            };
+            cmp.matches(units)
+        }
+        FindExpr::Mtime(cmp) => {
+            let now = ctx.vfs.borrow().now();
+            let age = now.saturating_sub(ent.mtime) / 86_400;
+            cmp.matches(age)
+        }
         FindExpr::MaxDepth(_) | FindExpr::MinDepth(_) => true,
         FindExpr::Print => {
             if ent.depth <= maxdepth && ent.depth >= mindepth {
@@ -2306,8 +2383,14 @@ fn find(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     for root in &roots {
         match ctx.vfs.borrow().metadata(root) {
             Ok(m) => {
-                let kind = if m.kind == "dir" { 'd' } else { 'f' };
-                entries.push(FindEntry { path: root.trim_end_matches('/').to_string(), depth: 0, kind, size: m.size });
+                let kind = if m.kind == "dir" { 'd' } else if m.kind == "symlink" { 'l' } else { 'f' };
+                entries.push(FindEntry {
+                    path: root.trim_end_matches('/').to_string(),
+                    depth: 0,
+                    kind,
+                    size: m.size,
+                    mtime: m.mtime,
+                });
                 if kind == 'd' && maxdepth > 0 {
                     collect_find(&ctx.vfs.borrow(), root.trim_end_matches('/'), 1, maxdepth, &mut entries);
                 }
@@ -2336,8 +2419,8 @@ fn collect_find(vfs: &Vfs, dir: &str, depth: usize, maxdepth: usize, out: &mut V
     if let Ok(entries) = vfs.readdir(dir) {
         for e in entries {
             let child = if dir == "/" { format!("/{}", e.name) } else { format!("{dir}/{}", e.name) };
-            let kind = if e.kind == "dir" { 'd' } else { 'f' };
-            out.push(FindEntry { path: child.clone(), depth, kind, size: e.size });
+            let kind = if e.kind == "dir" { 'd' } else if e.kind == "symlink" { 'l' } else { 'f' };
+            out.push(FindEntry { path: child.clone(), depth, kind, size: e.size, mtime: e.mtime });
             if kind == 'd' && depth < maxdepth {
                 collect_find(vfs, &child, depth + 1, maxdepth, out);
             }

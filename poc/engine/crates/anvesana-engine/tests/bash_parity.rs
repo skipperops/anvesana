@@ -315,3 +315,39 @@ fn nounset_permits_defaults_empty_specials_and_plus_u() {
         "d=ok\np=[]\ncp=[]\na=assigned m=assigned\nat=[]\narr=[]\ny=4 z=4\noff=[]\n"
     );
 }
+
+#[test]
+fn find_size_and_mtime_filters_match_gnu_find() {
+    let big = "x".repeat(2048);
+    let mut sb = Sandbox::new(&[("f1", "a"), ("f2", &big), ("f3", "hello"), ("empty", "")]);
+    let script = concat!(
+        "find . -type f -size 2k | sort\n",
+        "find . -type f -size +1k | sort\n",
+        "find . -type f -size -2k | sort\n",
+        "find . -type f -size 0 | sort\n",
+        "find . -type f -mtime -1 | sort\n",
+        "find . -type f -mtime 0 | sort\n",
+        "find . -type f -mtime +1 | sort\n",
+        "find . -type f -mtime -1 -name 'f*' | sort\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
+fn find_rejects_unknown_predicates_and_actions() {
+    let mut sb = Sandbox::new(&[("a", "1")]);
+    for script in ["find . -bogus\n", "find . -perm 644\n", "find . -delete\n"] {
+        let engine = sb.run_engine(script);
+        assert_ne!(engine.status, 0, "find should fail for {script}");
+        assert!(engine.stdout.is_empty(), "unexpected stdout for {script}: {:?}", engine.stdout);
+        assert!(
+            engine.stderr.contains("unknown predicate") || engine.stderr.contains("unsupported"),
+            "expected diagnostic for {script}, got {:?}",
+            engine.stderr
+        );
+    }
+    // The file must not have been deleted by an unsupported action.
+    let res = sb.run_engine("cat a\n");
+    assert_eq!(res.status, 0);
+    assert_eq!(res.stdout, "1");
+}
