@@ -1,74 +1,67 @@
 {
   "id": "awk-records-and-totals",
-  "title": "AWK records, fields, and totals",
+  "title": "Summarising operational data with awk",
   "track": "Text Processing",
-  "order": 4,
-  "minutes": 10,
-  "summary": "Use awk to read records, accumulate values, and print a summary after the input ends.",
+  "order": 9,
+  "minutes": 11,
+  "summary": "Filter by numeric thresholds, total columns, and group usage by team.",
   "objectives": [
-    "Access fields with $1, $2, and $NF",
-    "Accumulate a numeric total across records",
-    "Change the field separator with -F",
-    "Group totals with an associative array"
+    "Filter rows by value",
+    "Total a column",
+    "Group totals by key"
   ],
   "sections": [
     {
-      "heading": "Patterns and actions",
+      "heading": "Filter by value",
       "paragraphs": [
-        "An awk program is a list of pattern-action rules. With no pattern, the action runs for every input record. With default settings, a record is one line and fields are separated by whitespace.",
-        "For a space-separated file like sales.txt, $1 is the label and $3 is the numeric amount:"
+        "Here each line is a host, its CPU percentage, and memory in MB."
       ],
       "examples": [
         {
-          "command": "awk '{ print $1, $3 }' sales.txt",
-          "output": "widget 10\ngadget 15\ndoohickey 7"
+          "command": "printf 'web-1 35 2048\\nweb-2 91 4096\\ndb-1 78 8192\\n' > hosts.txt"
+        },
+        {
+          "command": "awk '$2 > 80 { print $1, $2 \"%\" }' hosts.txt",
+          "output": "web-2 91%"
         }
       ]
     },
     {
-      "heading": "Accumulate and finish",
+      "heading": "Total a column",
       "paragraphs": [
-        "Variables in awk start empty. Used in arithmetic, an empty variable behaves like zero. Add the third field on every record, then print the total once in the END block, which runs after all input has been read."
+        "Add on every line and print once in END."
       ],
       "examples": [
         {
-          "command": "awk '{ total += $3 } END { print total }' sales.txt",
-          "output": "32"
+          "command": "awk '{ mem += $3 } END { print mem \" MB\" }' hosts.txt",
+          "output": "14336 MB"
         }
       ]
     },
     {
-      "heading": "Change the field separator",
+      "heading": "Group by key",
       "paragraphs": [
-        "Use -F to set the input field separator. For colon-separated records, -F: makes $1 the department and $2 the amount. If your data is already split into fields, you do not need to parse it again with cut or sed.",
-        "The data below has two departments, and the totals are keyed by the first field:"
+        "An associative array keeps one total per team, useful for cost reports. Sort the result because awk does not guarantee array order."
       ],
       "examples": [
         {
-          "command": "awk -F: '{ totals[$1] += $2 } END { for (d in totals) print d, totals[d] }' data.txt",
-          "output": "eng 30\nops 12"
-        }
-      ],
-      "note": "The output order of for (d in totals) is not guaranteed. The department-report challenge accepts any line order, but sorting the output is a good habit when order matters."
-    },
-    {
-      "heading": "Preserve or sort the output",
-      "paragraphs": [
-        "When one line per key is enough, pipe the summary through sort to make the output stable:"
-      ],
-      "examples": [
+          "command": "printf 'eng:120\\nops:45\\neng:200\\nops:70\\n' > cost.txt"
+        },
         {
-          "command": "awk -F: '{ totals[$1] += $2 } END { for (d in totals) print d, totals[d] }' data.txt | sort",
-          "output": "eng 30\nops 12"
+          "command": "awk -F: '{ t[$1] += $2 } END { for (k in t) print k, t[k] }' cost.txt | sort",
+          "output": "eng 320\nops 115"
         }
       ]
     }
   ],
   "keyPoints": [
-    "Every input line is a record; fields are $1, $2, ... with $0 holding the whole record.",
-    "Actions run for matching records; END runs once after the last record.",
-    "awk -F sets the field separator, and associative arrays group values by key.",
-    "Array iteration order is not guaranteed; sort when the learner-facing order matters."
+    "Conditions select rows; braces act on them.",
+    "END prints the summary.",
+    "Arrays group values by key."
   ],
-  "practiceChallenges": ["sum-column", "department-report"]
+  "practiceChallenges": [
+    "sum-column",
+    "department-report"
+  ],
+  "practiceTerminal": true
 }

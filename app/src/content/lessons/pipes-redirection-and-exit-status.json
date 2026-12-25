@@ -1,82 +1,80 @@
 {
   "id": "pipes-redirection-and-exit-status",
-  "title": "Pipes, redirection, and exit status",
+  "title": "Streams and exit codes in automation",
   "track": "Linux CLI Fundamentals",
   "order": 1,
-  "minutes": 8,
-  "summary": "Connect small commands together and understand where output goes and what the shell reports.",
+  "minutes": 9,
+  "summary": "Capture errors, keep evidence, and make pipelines report failure the way CI and cron need.",
   "objectives": [
-    "Connect commands with a pipe",
-    "Write and append output with > and >>",
-    "Read exit status with $? and combine commands safely"
+    "Separate stdout from stderr",
+    "Save output while still seeing it with tee",
+    "Detect failures inside a pipeline"
   ],
   "sections": [
     {
-      "heading": "Standard input and output",
+      "heading": "Errors travel separately",
       "paragraphs": [
-        "Most Unix commands read from standard input, write results to standard output, and write errors to standard error. The shell wires those streams together. In this browser lab, a command starts in /work and can read files from the in-memory virtual filesystem.",
-        "A command with no file operand often reads standard input instead:"
+        "Cron jobs and CI runners collect two streams. Redirecting > captures only standard output, so errors need 2>. Use 2>&1 after the file redirect to capture both."
       ],
       "examples": [
         {
-          "command": "cat < notes.txt"
+          "command": "ls /etc/myapp > out.log 2> err.log; echo \"status=$?\"",
+          "output": "status=2"
+        },
+        {
+          "command": "cat err.log",
+          "output": "ls: cannot access '/etc/myapp': No such file or directory: /etc/myapp"
+        },
+        {
+          "command": "ls /etc/myapp > all.log 2>&1; cat all.log",
+          "output": "ls: cannot access '/etc/myapp': No such file or directory: /etc/myapp"
         }
       ]
     },
     {
-      "heading": "Pipes connect two commands",
+      "heading": "Keep evidence with tee",
       "paragraphs": [
-        "The pipe operator | sends the left command's standard output into the right command's standard input. Each side stays a small, focused tool, and the data flows without a temporary file.",
-        "This is the core idea behind the pipeline challenges:"
+        "During an incident you often want to read output and save it for the timeline. tee writes to a file and passes the same data on."
       ],
       "examples": [
         {
-          "command": "grep ERROR app.log | wc -l",
+          "command": "printf '09:00:01 INFO api started\\n09:02:13 WARN db pool at 90%%\\n09:02:40 ERROR db connection timeout\\n09:02:41 ERROR request failed id=7f3a\\n09:03:02 INFO retrying\\n09:03:05 ERROR db connection timeout\\n09:04:10 INFO db recovered\\n' > app.log"
+        },
+        {
+          "command": "grep ERROR app.log | tee errors.txt | wc -l",
           "output": "3"
         },
         {
-          "command": "cut -d: -f1 users.txt | sort",
-          "output": "alice\nbob\ncarol\ndave"
+          "command": "cat errors.txt",
+          "output": "09:02:40 ERROR db connection timeout\n09:02:41 ERROR request failed id=7f3a\n09:03:05 ERROR db connection timeout"
         }
       ]
     },
     {
-      "heading": "Write, append, and overwrite",
+      "heading": "Pipelines hide failures",
       "paragraphs": [
-        "A single > redirects standard output to a file and overwrites existing content. Double >> appends instead. If you want to keep an earlier result, check before you overwrite it.",
-        "Redirection creates files in the workspace, so avoid it inside guided challenges unless the task asks for it."
+        "By default a pipeline returns the status of its last command, so a failed step can look like success. set -o pipefail makes the pipeline fail if any step fails."
       ],
       "examples": [
         {
-          "command": "echo first > notes.txt; echo second >> notes.txt; cat notes.txt",
-          "output": "first\nsecond"
-        }
-      ]
-    },
-    {
-      "heading": "Read exit status",
-      "paragraphs": [
-        "A command reports success or failure with an exit status. The shell stores the last status in $?. Zero means success; non-zero usually means the command failed or found nothing. grep, for example, returns 1 when no line matches.",
-        "Use && to run a second command only after success, and || to handle a failure. Guided challenges compare both normalized stdout and exit status, not just the text you see."
-      ],
-      "examples": [
-        {
-          "command": "grep -c ERROR app.log; echo \"status=$?\"",
-          "output": "3\nstatus=0"
+          "command": "grep FATAL app.log | wc -l; echo \"status=$?\"",
+          "output": "0\nstatus=0"
         },
         {
-          "command": "grep -c error app.log; echo \"status=$?\"",
+          "command": "set -o pipefail; grep FATAL app.log | wc -l; echo \"status=$?\"",
           "output": "0\nstatus=1"
         }
       ],
-      "note": "Use the Full Terminal to experiment freely with redirection and pipelines. Workspace files are saved in this browser's IndexedDB."
+      "note": "grep also returns 1 when nothing matches. Decide whether that is a failure before you gate a deployment on it."
     }
   ],
   "keyPoints": [
-    "A pipe sends standard output to the next command's standard input.",
-    "> overwrites a file; >> appends to it.",
-    "Exit status 0 means success; non-zero reports failure or a no-match result."
+    "2> captures errors; 2>&1 sends them where stdout goes.",
+    "tee saves a copy without breaking the pipeline.",
+    "Use pipefail when any failed step should fail the job."
   ],
-  "practiceChallenges": ["count-errors"],
+  "practiceChallenges": [
+    "count-errors"
+  ],
   "practiceTerminal": true
 }

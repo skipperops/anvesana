@@ -1,0 +1,61 @@
+{
+  "id": "pre-deploy-config-checks",
+  "title": "Catching risky config before deploy",
+  "track": "Shell Workflows",
+  "order": 14,
+  "minutes": 9,
+  "summary": "Build a small release gate that rejects missing settings and unsafe values.",
+  "objectives": [
+    "Loop over required keys",
+    "Detect unsafe values",
+    "Combine checks into one result"
+  ],
+  "sections": [
+    {
+      "heading": "Required keys",
+      "paragraphs": [
+        "Check that every setting the service needs is present."
+      ],
+      "examples": [
+        {
+          "command": "printf 'DB_HOST=db.internal\\nLOG_LEVEL=debug\\nREPLICAS=1\\n' > prod.env"
+        },
+        {
+          "command": "for k in DB_HOST REPLICAS TIMEOUT; do if grep -q \"^$k=\" prod.env; then echo \"OK $k\"; else echo \"MISSING $k\"; fi; done",
+          "output": "OK DB_HOST\nOK REPLICAS\nMISSING TIMEOUT"
+        }
+      ]
+    },
+    {
+      "heading": "Unsafe values",
+      "paragraphs": [
+        "Debug logging or a single replica may be fine in development but risky in production."
+      ],
+      "examples": [
+        {
+          "command": "grep -nE '^(LOG_LEVEL=debug|REPLICAS=1)$' prod.env",
+          "output": "2:LOG_LEVEL=debug\n3:REPLICAS=1"
+        }
+      ]
+    },
+    {
+      "heading": "One verdict",
+      "paragraphs": [
+        "Collect problems in a flag and report once, so the author sees every issue in a single run."
+      ],
+      "examples": [
+        {
+          "command": "fail=0; for k in DB_HOST REPLICAS TIMEOUT; do grep -q \"^$k=\" prod.env || fail=1; done; grep -q \"^LOG_LEVEL=debug\" prod.env && fail=1; if [ \"$fail\" -eq 1 ]; then echo \"BLOCKED\"; exit 1; fi; echo \"PASS\"",
+          "output": "BLOCKED"
+        }
+      ]
+    }
+  ],
+  "keyPoints": [
+    "A release gate should fail loudly and early.",
+    "Check for missing and unsafe values.",
+    "Exit non-zero to block the pipeline."
+  ],
+  "practiceChallenges": [],
+  "practiceTerminal": true
+}

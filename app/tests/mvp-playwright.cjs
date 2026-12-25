@@ -95,7 +95,7 @@ async function runBrowser(name, browserType, url) {
     check('no CSP violations on home', (await page.evaluate(() => window.__cspViolations.length)) === 0, await page.evaluate(() => window.__cspViolations));
     check('home title', (await page.title()).includes('Anvesana'), await page.title());
     check('home hero heading', await page.locator('h1').first().isVisible());
-    check('home shows 0/5 progress', (await page.locator('[data-progress-summary]').first().innerText()).includes('0 / 5'));
+    check('home shows 0/5 progress', (await page.locator('[data-progress-summary]').first().innerText()).includes('0 / 14'));
     check('home lists lessons and labs', (await page.locator('.curriculum-row').count()) >= 10);
     check(
       'home has linked lessons and challenges',
@@ -120,8 +120,8 @@ async function runBrowser(name, browserType, url) {
 
     // Lessons index + reader + local lesson completion persistence.
     await page.goto(url + '/lessons/', { waitUntil: 'load' });
-    check('lessons index lists five lessons', (await page.locator('[data-lesson-progress]').count()) === 5);
-    check('lessons index progress summary', (await page.locator('[data-progress-summary]').innerText()).includes('0 / 5'));
+    check('lessons index lists fourteen lessons', (await page.locator('[data-lesson-progress]').count()) === 14);
+    check('lessons index progress summary', (await page.locator('[data-progress-summary]').innerText()).includes('0 / 14'));
 
     await page.goto(url + '/lessons/reading-logs-with-grep/', { waitUntil: 'load' });
     check('lesson page title', (await page.locator('h1').innerText()).includes('Reading logs with grep'));
@@ -143,7 +143,7 @@ async function runBrowser(name, browserType, url) {
       (await page.locator('#lesson-status-badge').innerText()).trim().toLowerCase() === 'read',
     );
     await page.goto(url + '/', { waitUntil: 'load' });
-    check('home reflects lesson progress', (await page.locator('[data-progress-summary]').first().innerText()).includes('1 / 5 lessons'));
+    check('home reflects lesson progress', (await page.locator('[data-progress-summary]').first().innerText()).includes('1 / 14 lessons'));
 
     // Lesson persistence failure is surfaced and does not flip local state.
     await page.goto(url + '/lessons/reading-logs-with-grep/', { waitUntil: 'load' });
@@ -167,8 +167,8 @@ async function runBrowser(name, browserType, url) {
 
     // Challenge list + export control
     await page.goto(url + '/challenges/', { waitUntil: 'load' });
-    check('challenge list has five challenges', (await page.locator('.challenge-card').count()) === 5);
-    check('challenge list progress', (await page.locator('[data-progress-summary]').innerText()).includes('0 / 5'));
+    check('challenge list has five challenges', (await page.locator('.challenge-card').count()) === 14);
+    check('challenge list progress', (await page.locator('[data-progress-summary]').innerText()).includes('0 / 14'));
     check('challenge list export control', await page.locator('#export-progress').isVisible());
 
     // Challenge lab: run, reject hard-coded visible answer, accept valid answer, persist.

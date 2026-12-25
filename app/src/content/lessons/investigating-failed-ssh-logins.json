@@ -1,0 +1,62 @@
+{
+  "id": "investigating-failed-ssh-logins",
+  "title": "Investigating failed SSH logins",
+  "track": "Log Analysis",
+  "order": 6,
+  "minutes": 9,
+  "summary": "Spot a brute-force attempt and check whether it succeeded.",
+  "objectives": [
+    "Extract IP addresses with grep -o",
+    "Rank sources of failed logins",
+    "Check for a success from the same source"
+  ],
+  "sections": [
+    {
+      "heading": "Failed attempts",
+      "paragraphs": [
+        "These are shortened sshd messages. Real lines also carry a time, host name, and port."
+      ],
+      "examples": [
+        {
+          "command": "printf 'Failed password for root from 203.0.113.7\\nFailed password for admin from 203.0.113.7\\nAccepted publickey for deploy from 10.0.0.4\\nFailed password for root from 203.0.113.7\\nFailed password for test from 198.51.100.2\\nAccepted password for root from 203.0.113.7\\n' > auth.log"
+        },
+        {
+          "command": "grep -c 'Failed password' auth.log",
+          "output": "4"
+        }
+      ]
+    },
+    {
+      "heading": "Rank the sources",
+      "paragraphs": [
+        "-o prints only the matched text, and -E lets you describe an IP address."
+      ],
+      "examples": [
+        {
+          "command": "grep 'Failed password' auth.log | grep -oE '([0-9]+\\.){3}[0-9]+' | sort | uniq -c | sort -rn",
+          "output": "      3 203.0.113.7\n      1 198.51.100.2"
+        }
+      ]
+    },
+    {
+      "heading": "Did they get in?",
+      "paragraphs": [
+        "The important question is whether a noisy address also logged in successfully. If it did, treat it as a security incident and follow your escalation process."
+      ],
+      "examples": [
+        {
+          "command": "grep Accepted auth.log | grep '203\\.0\\.113\\.7'",
+          "output": "Accepted password for root from 203.0.113.7"
+        }
+      ],
+      "note": "On a server the source is usually /var/log/auth.log, /var/log/secure, or the journal for the SSH unit."
+    }
+  ],
+  "keyPoints": [
+    "grep -o extracts just the matching part.",
+    "Rank sources to separate attacks from typos.",
+    "Always check for a successful login."
+  ],
+  "practiceChallenges": [],
+  "practiceTerminal": true
+}

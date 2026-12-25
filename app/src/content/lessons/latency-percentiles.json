@@ -1,0 +1,61 @@
+{
+  "id": "latency-percentiles",
+  "title": "Latency percentiles from raw timings",
+  "track": "Log Analysis",
+  "order": 5,
+  "minutes": 9,
+  "summary": "See why averages hide slow requests, and compute p50 and p95 for an SLO check.",
+  "objectives": [
+    "Compare an average with percentiles",
+    "Calculate a nearest-rank percentile",
+    "Check timings against a threshold"
+  ],
+  "sections": [
+    {
+      "heading": "The average misleads",
+      "paragraphs": [
+        "These twenty response times contain two very slow requests. The average matches almost no real request."
+      ],
+      "examples": [
+        {
+          "command": "printf '120\\n95\\n110\\n130\\n105\\n98\\n102\\n115\\n125\\n99\\n101\\n108\\n112\\n118\\n122\\n97\\n103\\n109\\n2400\\n3100\\n' > latency.txt"
+        },
+        {
+          "command": "awk '{ s += $1 } END { print s/NR }' latency.txt",
+          "output": "373.45"
+        }
+      ]
+    },
+    {
+      "heading": "Percentiles",
+      "paragraphs": [
+        "Sort the values numerically, then pick by position. p50 is the typical request and p95 shows the slow tail."
+      ],
+      "examples": [
+        {
+          "command": "sort -n latency.txt | awk '{ v[NR]=$1 } END { print \"p50=\" v[int(NR*0.50+0.999)], \"p95=\" v[int(NR*0.95+0.999)], \"max=\" v[NR] }'",
+          "output": "p50=109 p95=2400 max=3100"
+        }
+      ]
+    },
+    {
+      "heading": "Check an SLO",
+      "paragraphs": [
+        "Suppose the objective is that 95% of requests finish within 300 ms. Count how many did."
+      ],
+      "examples": [
+        {
+          "command": "awk '$1 <= 300 { ok++ } END { printf \"%.1f%% within 300ms\\n\", ok*100/NR }' latency.txt",
+          "output": "90.0% within 300ms"
+        }
+      ]
+    }
+  ],
+  "keyPoints": [
+    "Report percentiles as well as averages.",
+    "Sort numerically before picking a percentile.",
+    "Compare the share of good requests with the objective."
+  ],
+  "practiceChallenges": [],
+  "practiceTerminal": true
+}

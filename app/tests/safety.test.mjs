@@ -26,7 +26,7 @@ function jsonFiles(dir) {
 const challenges = jsonFiles('challenges');
 const lessons = jsonFiles('lessons');
 check('five challenge fixtures validate at runtime', challenges.length === 5 && challenges.every(({ value }) => validateChallenge(value).length === 0), challenges.map(({ name, value }) => ({ name, errors: validateChallenge(value) })));
-check('five lesson fixtures validate at runtime', lessons.length === 5 && lessons.every(({ value }) => validateLesson(value).length === 0), lessons.map(({ name, value }) => ({ name, errors: validateLesson(value) })));
+check('fourteen lesson fixtures validate at runtime', lessons.length === 14 && lessons.every(({ value }) => validateLesson(value).length === 0), lessons.map(({ name, value }) => ({ name, errors: validateLesson(value) })));
 
 const badTrackChallenge = structuredClone(challenges[0].value);
 badTrackChallenge.track = 'Invented Track';
@@ -52,7 +52,7 @@ check(
 const curriculumModule = await loadTsModule('src/content/curriculum.ts');
 check(
   'authored curriculum passes integrity checks',
-  curriculumModule.totalLessons === 5 &&
+  curriculumModule.totalLessons === 14 &&
     curriculumModule.totalChallenges === 5 &&
     curriculumModule.curriculumTracks.length === 4 &&
     curriculumModule.collectCurriculumErrors(

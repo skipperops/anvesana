@@ -1,0 +1,66 @@
+{
+  "id": "safer-deploy-scripts",
+  "title": "Writing safer deploy scripts",
+  "track": "Shell Workflows",
+  "order": 13,
+  "minutes": 11,
+  "summary": "Stop on errors, organise checks into functions, and handle environments explicitly.",
+  "objectives": [
+    "Stop a script at the first failure",
+    "Write a reusable check function",
+    "Branch on an environment with case"
+  ],
+  "sections": [
+    {
+      "heading": "Stop early",
+      "paragraphs": [
+        "set -e ends the script when a command fails, so later steps do not run against a broken state."
+      ],
+      "examples": [
+        {
+          "command": "set -e; echo \"building\"; false; echo \"deploying\"",
+          "output": "building"
+        }
+      ],
+      "note": "Bash scripts commonly start with set -euo pipefail. This lab does not enforce -u or support trap, so practise those on a real shell."
+    },
+    {
+      "heading": "Name your checks",
+      "paragraphs": [
+        "A function keeps each precondition readable and reusable."
+      ],
+      "examples": [
+        {
+          "command": "printf 'image=api:1.4.2\\nreplicas=3\\n' > release.conf"
+        },
+        {
+          "command": "require(){ grep -q \"^$1=\" release.conf || { echo \"missing $1\"; return 1; }; }; require image && require replicas && echo \"config ok\"",
+          "output": "config ok"
+        },
+        {
+          "command": "require(){ grep -q \"^$1=\" release.conf || { echo \"missing $1\"; return 1; }; }; require owner; echo \"status=$?\"",
+          "output": "missing owner"
+        }
+      ]
+    },
+    {
+      "heading": "Be explicit about environments",
+      "paragraphs": [
+        "case makes each environment visible, and the fallback rejects typos."
+      ],
+      "examples": [
+        {
+          "command": "env=prdo; case \"$env\" in prod) echo \"needs approval\";; staging) echo \"auto deploy\";; *) echo \"unknown env: $env\"; exit 2;; esac",
+          "output": "unknown env: prdo"
+        }
+      ]
+    }
+  ],
+  "keyPoints": [
+    "set -e prevents running on after a failure.",
+    "Small check functions make preconditions clear.",
+    "Always handle the unexpected value."
+  ],
+  "practiceChallenges": [],
+  "practiceTerminal": true
+}

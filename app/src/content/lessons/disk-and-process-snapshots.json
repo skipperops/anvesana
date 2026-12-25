@@ -1,0 +1,65 @@
+{
+  "id": "disk-and-process-snapshots",
+  "title": "Reading disk and process snapshots",
+  "track": "Text Processing",
+  "order": 11,
+  "minutes": 10,
+  "summary": "Pick out full filesystems and heavy processes from captured command output.",
+  "objectives": [
+    "Skip a header line",
+    "Compare percentages numerically",
+    "Rank processes by a column"
+  ],
+  "sections": [
+    {
+      "heading": "Which disk is filling?",
+      "paragraphs": [
+        "Runbooks often capture df output for later review. Adding 0 to 93% makes awk use the number. NR > 1 skips the header."
+      ],
+      "examples": [
+        {
+          "command": "printf 'Filesystem Use%% Mounted\\n/dev/sda1 62%% /\\n/dev/sdb1 93%% /var\\n/dev/sdc1 88%% /data\\n' > df.txt"
+        },
+        {
+          "command": "awk 'NR > 1 && $2+0 >= 85 { print $3, $2 }' df.txt",
+          "output": "/var 93%\n/data 88%"
+        }
+      ]
+    },
+    {
+      "heading": "What is using memory?",
+      "paragraphs": [
+        "This snapshot holds process ID, CPU percentage, memory in MB, and command name."
+      ],
+      "examples": [
+        {
+          "command": "printf '1201 2.0 512 nginx\\n1450 85.5 2100 java\\n1622 0.3 90 sshd\\n1700 12.0 3900 postgres\\n' > ps.txt"
+        },
+        {
+          "command": "sort -k3 -n -r ps.txt | head -n 2",
+          "output": "1700 12.0 3900 postgres\n1450 85.5 2100 java"
+        }
+      ]
+    },
+    {
+      "heading": "What is using CPU?",
+      "paragraphs": [
+        "Change the key to ask a different question."
+      ],
+      "examples": [
+        {
+          "command": "sort -k2 -n -r ps.txt | head -n 1",
+          "output": "1450 85.5 2100 java"
+        }
+      ],
+      "note": "On a live host, start with df -h, df -i, du, and ps aux. This lab has no live processes or disks, so you work on saved output."
+    }
+  ],
+  "keyPoints": [
+    "Snapshots preserve evidence from the time of the problem.",
+    "NR > 1 skips headers.",
+    "sort -k chooses the column; -n -r ranks high to low."
+  ],
+  "practiceChallenges": [],
+  "practiceTerminal": true
+}

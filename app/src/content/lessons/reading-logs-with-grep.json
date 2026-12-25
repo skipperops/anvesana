@@ -1,77 +1,76 @@
 {
   "id": "reading-logs-with-grep",
-  "title": "Reading logs with grep",
+  "title": "Incident log search with grep",
   "track": "Log Analysis",
-  "order": 2,
-  "minutes": 7,
-  "summary": "Find the lines that matter in a log file without reading every line.",
+  "order": 3,
+  "minutes": 9,
+  "summary": "Move from a noisy application log to the first failure and its context.",
   "objectives": [
-    "Search a file with grep and a literal pattern",
-    "Count matching lines without printing them",
-    "Understand case sensitivity and grep's exit status"
+    "Filter and count with regular expressions",
+    "Show the lines around a match",
+    "Remove noise with -v"
   ],
   "sections": [
     {
-      "heading": "Search before you count",
+      "heading": "Size the problem",
       "paragraphs": [
-        "Operations work starts with narrowing a noisy log down to the lines that matter. grep prints every line that matches a pattern, which makes it a quick way to inspect a file before you aggregate anything.",
-        "Given a file named app.log, pass the pattern first and the file second:"
+        "An alert says the API is failing. Start by counting errors and warnings."
       ],
       "examples": [
         {
-          "command": "grep ERROR app.log",
-          "output": "ERROR disk full\nERROR timeout\nERROR auth failed"
-        }
-      ]
-    },
-    {
-      "heading": "Count matching lines",
-      "paragraphs": [
-        "When you only need a number, add -c. It suppresses the matching text and prints the count of matching lines. A line counts once even if the pattern appears more than once on it.",
-        "In the example log, three lines contain ERROR:"
-      ],
-      "examples": [
+          "command": "printf '09:00:01 INFO api started\\n09:02:13 WARN db pool at 90%%\\n09:02:40 ERROR db connection timeout\\n09:02:41 ERROR request failed id=7f3a\\n09:03:02 INFO retrying\\n09:03:05 ERROR db connection timeout\\n09:04:10 INFO db recovered\\n' > app.log"
+        },
         {
           "command": "grep -c ERROR app.log",
           "output": "3"
-        }
-      ]
-    },
-    {
-      "heading": "Watch the exact pattern",
-      "paragraphs": [
-        "grep is case-sensitive by default. The pattern error does not match ERROR, and the pattern WARN counts only the warning line.",
-        "A zero count does not mean grep crashed. grep exits with status 1 when no line matched, so a script may need to treat 'no matches' as a valid empty result."
-      ],
-      "examples": [
-        {
-          "command": "grep -c error app.log",
-          "output": "0"
         },
         {
-          "command": "grep -c WARN app.log",
-          "output": "1"
+          "command": "grep -E 'ERROR|WARN' app.log",
+          "output": "09:02:13 WARN db pool at 90%\n09:02:40 ERROR db connection timeout\n09:02:41 ERROR request failed id=7f3a\n09:03:05 ERROR db connection timeout"
         }
-      ],
-      "note": "If you need case-insensitive matching, use grep -i. For this lab, the task asks for the exact uppercase token ERROR."
+      ]
     },
     {
-      "heading": "The same result with a pipeline",
+      "heading": "Find the first failure",
       "paragraphs": [
-        "grep can also feed another command through a pipe. Piping matches to wc -l counts the lines that survived the filter:"
+        "The first error is usually more useful than the latest. -n adds line numbers, and -B and -A show lines before and after a match. A pool warning just before a timeout is a lead."
       ],
       "examples": [
         {
-          "command": "grep ERROR app.log | wc -l",
-          "output": "3"
+          "command": "grep -n ERROR app.log | head -n 1",
+          "output": "1:09:02:40 ERROR db connection timeout"
+        },
+        {
+          "command": "grep -B1 -A1 'request failed' app.log",
+          "output": "09:02:40 ERROR db connection timeout\n09:02:41 ERROR request failed id=7f3a\n09:03:02 INFO retrying"
         }
       ]
+    },
+    {
+      "heading": "Remove noise",
+      "paragraphs": [
+        "-v prints the lines that do not match. -i ignores case."
+      ],
+      "examples": [
+        {
+          "command": "grep -v INFO app.log",
+          "output": "09:02:13 WARN db pool at 90%\n09:02:40 ERROR db connection timeout\n09:02:41 ERROR request failed id=7f3a\n09:03:05 ERROR db connection timeout"
+        },
+        {
+          "command": "grep -ic error app.log",
+          "output": "3"
+        }
+      ],
+      "note": "On a systemd host, pipe the journal into the same filters: journalctl -u myapp --since \"1 hour ago\" | grep ERROR."
     }
   ],
   "keyPoints": [
-    "grep PATTERN FILE prints matching lines; -c prints the count of matching lines.",
-    "Patterns are case-sensitive unless you ask for -i.",
-    "Exit status 1 from grep can simply mean that no lines matched."
+    "-c counts, -n numbers, -E enables alternation and repetition.",
+    "-A and -B give context around a match.",
+    "Look for what happened just before the first error."
   ],
-  "practiceChallenges": ["count-errors"]
+  "practiceChallenges": [
+    "count-errors"
+  ],
+  "practiceTerminal": true
 }

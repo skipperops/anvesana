@@ -112,7 +112,7 @@ for (const challenge of challenges) {
 
 const lessonDir = path.join(appRoot, 'src', 'content', 'lessons');
 const lessonFiles = fs.readdirSync(lessonDir).filter((f) => f.endsWith('.json')).sort();
-check('five seed lessons present', lessonFiles.length === 5, lessonFiles);
+check('fourteen lessons present', lessonFiles.length === 14, lessonFiles);
 const lessons = lessonFiles.map((f) => JSON.parse(fs.readFileSync(path.join(lessonDir, f), 'utf8')));
 const lessonIds = new Set();
 const lessonOrders = new Set();

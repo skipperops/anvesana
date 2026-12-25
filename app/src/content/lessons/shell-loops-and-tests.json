@@ -1,65 +1,64 @@
 {
   "id": "shell-loops-and-tests",
-  "title": "Shell loops, tests, and branches",
+  "title": "Health check loops and alerts",
   "track": "Shell Workflows",
-  "order": 5,
-  "minutes": 9,
-  "summary": "Read a file line by line, compare values numerically, and branch with if.",
+  "order": 12,
+  "minutes": 10,
+  "summary": "Loop over results, flag unhealthy hosts, and exit non-zero so a scheduler notices.",
   "objectives": [
-    "Read a file line by line with while read",
-    "Use numeric test operators inside [ ... ]",
-    "Branch with if, then, else, and continue"
+    "Read records with while read",
+    "Test values with [ ... ]",
+    "Return a failing exit status"
   ],
   "sections": [
     {
-      "heading": "Read a file line by line",
+      "heading": "Read the results",
       "paragraphs": [
-        "A while loop can read one line per iteration from a file redirected into the loop. IFS= keeps leading and trailing whitespace intact, and read -r stops backslashes from being treated as escapes.",
-        "The loop body can inspect the variable n on each line:"
+        "Each line holds a host and the HTTP status its health check returned. read splits the line into two variables."
       ],
       "examples": [
         {
-          "command": "while IFS= read -r n; do echo \"read: $n\"; done < numbers.txt",
-          "output": "read: 5\nread: 12\nread: 8\nread: 20\nread: 3"
+          "command": "printf 'web-1 200\\nweb-2 503\\napi-1 200\\napi-2 000\\n' > targets.txt"
+        },
+        {
+          "command": "while read -r host code; do echo \"$host returned $code\"; done < targets.txt",
+          "output": "web-1 returned 200\nweb-2 returned 503\napi-1 returned 200\napi-2 returned 000"
         }
       ]
     },
     {
-      "heading": "Numeric tests",
+      "heading": "Flag failures",
       "paragraphs": [
-        "The test command, written as [ ... ], checks a condition and sets an exit status. Numeric comparisons need the integer operators -gt, -ge, -lt, and -le; string operators such as > compare text instead.",
-        "Quote the variable so an empty value does not break the test syntax:"
+        "Compare the status and print only the hosts that need attention."
       ],
       "examples": [
         {
-          "command": "if [ \"$n\" -gt 10 ]; then echo \"$n is greater than 10\"; fi"
+          "command": "while read -r host code; do if [ \"$code\" != 200 ]; then echo \"ALERT $host $code\"; fi; done < targets.txt",
+          "output": "ALERT web-2 503\nALERT api-2 000"
         }
       ]
     },
     {
-      "heading": "Branch and filter",
+      "heading": "Fail the job",
       "paragraphs": [
-        "Combine the loop with if. Only the lines above 10 are printed in the requested format, and the original line order is preserved."
+        "Count failures and exit with status 1 so cron or CI can react."
       ],
       "examples": [
         {
-          "command": "while IFS= read -r n; do if [ \"$n\" -gt 10 ]; then echo \"N:$n\"; fi; done < numbers.txt",
-          "output": "N:12\nN:20"
+          "command": "bad=0; while read -r host code; do [ \"$code\" = 200 ] || bad=$((bad+1)); done < targets.txt; echo \"$bad unhealthy\"; [ \"$bad\" -eq 0 ]",
+          "output": "2 unhealthy"
         }
       ],
-      "note": "For early exits inside a loop, use continue to skip the rest of the current iteration or break to leave the loop entirely."
-    },
-    {
-      "heading": "Keep the pipeline simple",
-      "paragraphs": [
-        "You may also see the data fed through a pipe, as in cat numbers.txt | while read -r n; do ... done. Both forms work; redirecting the file into the loop avoids an extra process and makes the data flow easier to read."
-      ]
+      "note": "Redirect the file into the loop. In Bash, a loop fed by a pipe runs in a subshell, so the counter would be lost."
     }
   ],
   "keyPoints": [
-    "while IFS= read -r line; do ... done < file reads one record per iteration.",
-    "Use -gt, -ge, -lt, and -le for integer comparisons; quote variables in tests.",
-    "if ... then ... fi chooses a branch based on a command's exit status."
+    "while read handles one record at a time.",
+    "Use = and != for text, -eq and -gt for integers.",
+    "Exit status is how automation learns of a failure."
   ],
-  "practiceChallenges": ["shell-threshold"]
+  "practiceChallenges": [
+    "shell-threshold"
+  ],
+  "practiceTerminal": true
 }

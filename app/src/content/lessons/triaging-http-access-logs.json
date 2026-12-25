@@ -1,0 +1,73 @@
+{
+  "id": "triaging-http-access-logs",
+  "title": "Triaging HTTP errors in access logs",
+  "track": "Log Analysis",
+  "order": 4,
+  "minutes": 11,
+  "summary": "Work out how bad a 5xx spike is, which endpoint it hits, and who is sending the traffic.",
+  "objectives": [
+    "Calculate an error rate",
+    "Group failures by endpoint",
+    "Find the busiest clients"
+  ],
+  "sections": [
+    {
+      "heading": "The log",
+      "paragraphs": [
+        "Each line here holds client IP, method, path, status, and response time in milliseconds. Real formats differ, so check the column positions first."
+      ],
+      "examples": [
+        {
+          "command": "printf '10.0.0.5 GET /health 200 3\\n10.0.0.9 GET /api/orders 200 120\\n10.0.0.9 POST /api/pay 502 3010\\n10.0.0.7 GET /api/orders 200 98\\n10.0.0.9 POST /api/pay 502 2995\\n10.0.0.7 POST /api/pay 500 870\\n10.0.0.5 GET /health 200 2\\n10.0.0.9 GET /api/users 404 15\\n' > access.log"
+        },
+        {
+          "command": "head -n 3 access.log",
+          "output": "10.0.0.5 GET /health 200 3\n10.0.0.9 GET /api/orders 200 120\n10.0.0.9 POST /api/pay 502 3010"
+        }
+      ]
+    },
+    {
+      "heading": "How bad is it?",
+      "paragraphs": [
+        "Count server errors and divide by all requests."
+      ],
+      "examples": [
+        {
+          "command": "awk '$4 >= 500 { e++ } END { printf \"%d of %d (%.1f%%)\\n\", e, NR, e*100/NR }' access.log",
+          "output": "3 of 8 (37.5%)"
+        }
+      ]
+    },
+    {
+      "heading": "Where is it?",
+      "paragraphs": [
+        "Group the failures by path to see whether the whole service or one dependency is affected."
+      ],
+      "examples": [
+        {
+          "command": "awk '$4 >= 500 { print $3, $4 }' access.log | sort | uniq -c | sort -rn",
+          "output": "      2 /api/pay 502\n      1 /api/pay 500"
+        }
+      ]
+    },
+    {
+      "heading": "Who is calling?",
+      "paragraphs": [
+        "A single client with a retry storm looks very different from a general outage."
+      ],
+      "examples": [
+        {
+          "command": "awk '{ print $1 }' access.log | sort | uniq -c | sort -rn | head -n 3",
+          "output": "      4 10.0.0.9\n      2 10.0.0.5\n      2 10.0.0.7"
+        }
+      ]
+    }
+  ],
+  "keyPoints": [
+    "Measure the error rate before choosing a severity.",
+    "Group by path and status to narrow the cause.",
+    "sort | uniq -c | sort -rn ranks anything."
+  ],
+  "practiceChallenges": [],
+  "practiceTerminal": true
+}

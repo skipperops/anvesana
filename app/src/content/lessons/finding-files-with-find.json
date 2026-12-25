@@ -1,0 +1,75 @@
+{
+  "id": "finding-files-with-find",
+  "title": "Finding logs and configs with find",
+  "track": "Linux CLI Fundamentals",
+  "order": 2,
+  "minutes": 8,
+  "summary": "Locate files by name and age before you read, archive, or clean them.",
+  "objectives": [
+    "Search a tree by name and type",
+    "Filter by modification time",
+    "Act on results with xargs"
+  ],
+  "sections": [
+    {
+      "heading": "Search a tree",
+      "paragraphs": [
+        "On an unfamiliar host, find answers where the logs and configs are. Build a small service directory to search."
+      ],
+      "examples": [
+        {
+          "command": "mkdir -p svc/logs svc/conf"
+        },
+        {
+          "command": "printf 'ERROR timeout\\nINFO ok\\n' > svc/logs/api.log"
+        },
+        {
+          "command": "printf 'INFO ok\\n' > svc/logs/worker.log"
+        },
+        {
+          "command": "printf 'port=8080\\n' > svc/conf/api.conf"
+        },
+        {
+          "command": "find svc -type f -name '*.log' | sort",
+          "output": "svc/logs/api.log\nsvc/logs/worker.log"
+        }
+      ]
+    },
+    {
+      "heading": "Recently changed files",
+      "paragraphs": [
+        "During an incident, ask what changed. -mtime filters by days since the last change: -mtime -1 means within the last 24 hours, and +7 means older than about a week."
+      ],
+      "examples": [
+        {
+          "command": "find svc -type f -mtime -1 -name '*.conf'",
+          "output": "svc/conf/api.conf"
+        }
+      ],
+      "note": "On a real server, find also filters by size, for example find /var/log -type f -size +100M when a disk fills up. Size filtering is not reliable in this lab."
+    },
+    {
+      "heading": "Act on the results",
+      "paragraphs": [
+        "xargs turns a list of names into arguments for another command. Preview the list before you pipe it into anything that deletes."
+      ],
+      "examples": [
+        {
+          "command": "find svc -name '*.log' | xargs grep -l ERROR",
+          "output": "svc/logs/api.log"
+        },
+        {
+          "command": "find svc -name '*.log' | sort | xargs wc -l",
+          "output": " 2 svc/logs/api.log\n 1 svc/logs/worker.log\n 3 total"
+        }
+      ]
+    }
+  ],
+  "keyPoints": [
+    "find searches a whole tree.",
+    "-mtime -N is recent; -mtime +N is old.",
+    "Preview matches before acting on them."
+  ],
+  "practiceChallenges": [],
+  "practiceTerminal": true
+}

@@ -1,0 +1,62 @@
+{
+  "id": "sorting-and-counting-with-sort-and-uniq",
+  "title": "Finding repeat offenders with sort and uniq",
+  "track": "Text Processing",
+  "order": 8,
+  "minutes": 8,
+  "summary": "Turn a stream of events into a ranked list of what keeps breaking.",
+  "objectives": [
+    "Count repeated lines",
+    "Rank counts",
+    "Aggregate by one column"
+  ],
+  "sections": [
+    {
+      "heading": "Count events",
+      "paragraphs": [
+        "This is a simplified export of pod events. uniq only merges neighbouring lines, so sort first."
+      ],
+      "examples": [
+        {
+          "command": "printf 'web-1 CrashLoopBackOff\\nweb-2 Running\\napi-1 OOMKilled\\nweb-1 CrashLoopBackOff\\napi-1 OOMKilled\\nweb-1 CrashLoopBackOff\\n' > events.txt"
+        },
+        {
+          "command": "sort events.txt | uniq -c",
+          "output": "      2 api-1 OOMKilled\n      3 web-1 CrashLoopBackOff\n      1 web-2 Running"
+        }
+      ]
+    },
+    {
+      "heading": "Rank them",
+      "paragraphs": [
+        "Sort the counts numerically and in reverse to see the worst first."
+      ],
+      "examples": [
+        {
+          "command": "sort events.txt | uniq -c | sort -rn",
+          "output": "      3 web-1 CrashLoopBackOff\n      2 api-1 OOMKilled\n      1 web-2 Running"
+        }
+      ]
+    },
+    {
+      "heading": "Aggregate one column",
+      "paragraphs": [
+        "Cut out the column you care about before counting."
+      ],
+      "examples": [
+        {
+          "command": "cut -d' ' -f2 events.txt | sort | uniq -c | sort -rn",
+          "output": "      3 CrashLoopBackOff\n      2 OOMKilled\n      1 Running"
+        }
+      ],
+      "note": "On a cluster, kubectl get pods and kubectl get events are typical sources for this kind of list."
+    }
+  ],
+  "keyPoints": [
+    "Sort before uniq.",
+    "sort -rn ranks the counts.",
+    "Change the column to change the question."
+  ],
+  "practiceChallenges": [],
+  "practiceTerminal": true
+}

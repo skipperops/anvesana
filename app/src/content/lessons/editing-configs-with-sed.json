@@ -1,0 +1,72 @@
+{
+  "id": "editing-configs-with-sed",
+  "title": "Changing configuration safely with sed",
+  "track": "Text Processing",
+  "order": 10,
+  "minutes": 9,
+  "summary": "Preview a config change, write it to a new file, and verify before replacing the original.",
+  "objectives": [
+    "Substitute values",
+    "Remove comments for review",
+    "Apply a change with a backup"
+  ],
+  "sections": [
+    {
+      "heading": "Read the live settings",
+      "paragraphs": [
+        "Strip comments to see only what is in effect."
+      ],
+      "examples": [
+        {
+          "command": "printf '# service settings\\nenv=staging\\nlog_level=debug\\nworkers=2\\n' > app.conf"
+        },
+        {
+          "command": "sed '/^#/d' app.conf",
+          "output": "env=staging\nlog_level=debug\nworkers=2"
+        }
+      ]
+    },
+    {
+      "heading": "Preview a change",
+      "paragraphs": [
+        "sed prints the result and leaves the file alone. Anchoring with ^ stops it matching inside other keys."
+      ],
+      "examples": [
+        {
+          "command": "sed 's/^log_level=.*/log_level=info/' app.conf",
+          "output": "# service settings\nenv=staging\nlog_level=info\nworkers=2"
+        }
+      ]
+    },
+    {
+      "heading": "Apply with a way back",
+      "paragraphs": [
+        "Keep a copy, write the new version, check it, then move it into place."
+      ],
+      "examples": [
+        {
+          "command": "cp app.conf app.conf.bak"
+        },
+        {
+          "command": "sed 's/^log_level=.*/log_level=info/' app.conf > app.conf.new"
+        },
+        {
+          "command": "grep '^log_level=' app.conf.new",
+          "output": "log_level=info"
+        },
+        {
+          "command": "mv app.conf.new app.conf; grep log_level app.conf app.conf.bak",
+          "output": "app.conf:log_level=info\napp.conf.bak:log_level=debug"
+        }
+      ],
+      "note": "Linux sed can edit in place with -i.bak. This lab does not support -i."
+    }
+  ],
+  "keyPoints": [
+    "Preview before writing.",
+    "Anchor patterns to the key you mean.",
+    "Keep a backup for rollback."
+  ],
+  "practiceChallenges": [],
+  "practiceTerminal": true
+}
