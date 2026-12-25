@@ -2,7 +2,7 @@
 
 Prepared by Claude (Architect and Technical Lead) for the Product Owner. Date: 2026-12-12. Status: **APPROVED WITH EXCEPTIONS (D-0); D-6 CONFIRMED; T01 AUTHORIZED; T02–T22 EXECUTED UNDER PRODUCT OWNER INSTRUCTION (2026-12-22); D2 PIPELINE FOLLOW-UP 2026-12-23**. The v3.1 baseline criteria and decisions are preserved. Execution evidence is in `docs/evidence/final-evidence-report.md`; remaining deviations and open items are in `docs/failure-ledger.md` and section 15. **Open for Product Owner decision: ratify C1/TA topology, ratify ADRs and performance thresholds.** Pipeline criteria S-B1–S-B10 pass under D2 bounded streaming. This version addresses the eight review findings on v3.0.
 
-> **Implementation status note (updated 2026-12-23):** T01–T22 Phase 2 P0 PoC tasks were executed on `poc/phase2` under the Product Owner's instruction to finish end to end and change the project name to Anvesana. Evidence is committed under `docs/evidence/`, `docs/failure-ledger.md`, `docs/dependency-license-audit.md`, and `docs/adr/`. The D2 bounded-streaming follow-up passes all pipeline criteria S-B1–S-B10 (10/10; historical D1 failures are preserved in the ledger). The C1 custom interpreter/TA topology still require explicit Product Owner ratification (section 15). Remaining recorded gaps are `uu_cat` TA compile failure, `awk-rs` gates (eawk selected), TB partial browser shim, Safari untested, and uncalibrated performance thresholds. The post-M5 Phase 3 MVP foundation has since started on branch `mvp/foundation` (see `docs/phase-3-mvp-foundation.md`); it does not change the Phase 2 acceptance record or open items below.
+> **Implementation status note (updated 2026-12-23):** T01–T22 Phase 2 P0 PoC tasks were executed on `poc/phase2` under the Product Owner's instruction to finish end to end and change the project name to Anvesana. Evidence is committed under `docs/evidence/`, `docs/failure-ledger.md`, `docs/dependency-license-audit.md`, and `docs/adr/`. The D2 bounded-streaming follow-up passes all pipeline criteria S-B1–S-B10 (10/10; historical D1 failures are preserved in the ledger). The C1 custom interpreter/TA topology still require explicit Product Owner ratification (section 15). Remaining recorded gaps are `uu_cat` TA compile failure, `awk-rs` gates (eawk selected), TB partial browser shim, Safari untested, and uncalibrated performance thresholds. The post-M5 Phase 3 MVP foundation has since been implemented (see `docs/architecture.md`); it does not change the Phase 2 acceptance record or open items below.
 
 **Legend.** APPROVED = a Product Owner decision. RECOMMENDED = my technical proposal, not yet approved. OPEN = needs a PO decision. \[V\] = verified from a source listed in section 13. \[A\] = assumption or background knowledge that a test must confirm. A feature counts as supported only when an executable test passes. Documentation alone is never evidence.
 
@@ -749,7 +749,7 @@ because Docker daemon was unavailable; CI runs the pinned Docker oracle.
 ### 15.2 Phase 3 MVP foundation start (2026-12-23)
 
 After the M5 PoC close-out, the Product Owner selected "Start Phase 3 MVP foundation."
-Work began on branch `mvp/foundation` without altering the frozen catalogs, the
+Phase 3 MVP foundation work began without altering the frozen catalogs, the
 validated engine artifact, or the Phase 2 evidence. The first slice is an `app/` Astro
 project using the unchanged TA artifact (synced from `poc/harness/` at dev/build) and
 xterm.js: landing page, five seed guided challenges, challenge lab with Run/Check/Stop/
@@ -757,6 +757,6 @@ Reset and Local Storage progress written only on validated pass, Full Terminal w
 IndexedDB workspace persistence and single-writer two-tab behavior, progress
 export/import with preview validation, and an app CI workflow. Browser smoke results
 are 24/24 Chromium and 24/24 Firefox with zero console errors; unit checks are assets
-7/7, content+engine 97/97, persistence 33/33. See `docs/phase-3-mvp-foundation.md` for
+7/7, content+engine 97/97, persistence 33/33. See `docs/architecture.md` for
 scope, commands, and remaining gaps (engine build promotion, more content, workspace
 backup/restore UI, deployment, and inherited Phase 2 open items).

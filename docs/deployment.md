@@ -1,4 +1,4 @@
-# Anvesana Deployment Runbook (2026-12-24)
+# Anvesana Deployment Runbook
 
 Status: **deployment configuration and production-header verification are implemented.
 No live Cloudflare deployment has been made yet** because this environment has no
@@ -7,8 +7,7 @@ Cloudflare credentials. The first deployment must run the post-deploy checklist 
 ## Target
 
 - Hosting: **Cloudflare Workers static assets** (assets-only Worker; no request-time
-  Worker script, no server, no database). This matches the Phase 2 A7 zero recurring
-  infrastructure cost constraint and the free `*.workers.dev` subdomain plan.
+  Worker script, no server, no database), using the free `*.workers.dev` subdomain.
 - Build output: `app/dist/` from `npm run build` (Astro static output, 15 pages including
   `404.html`, engine/xterm assets, fingerprinted `/_astro/*`, and generated `_headers`).
 - Wrangler configuration: `app/wrangler.jsonc` (`name: "anvesana"`,
@@ -17,9 +16,9 @@ Cloudflare credentials. The first deployment must run the post-deploy checklist 
   request-time Worker script; the browser engine worker is a static asset. Wrangler is
   pinned in `app/package.json` / `package-lock.json` (`wrangler` `4.177.0`).
 - Engine assets come from `app/engine.lock.json`: `engine.wasm`/`engine.js` are verified
-  against the frozen PoC hashes, while `worker.js` is the app-owned hardened supervisor
-  at `app/engine/worker.js`. `npm run sync:assets` populates `dist/` inputs from these
-  sources during `npm run build`.
+  against the pinned hashes, while `worker.js` is the app-owned supervisor at
+  `app/engine/worker.js`. `npm run sync:assets` populates the build inputs during
+  `npm run build`.
 
 ## Security headers and CSP
 
@@ -62,8 +61,8 @@ Notes:
   paths without a slash. Missing routes serve `dist/404.html` with status `404`.
 - Optional subpath builds are supported locally with `ANVESANA_BASE_PATH=/subpath`
   (links, assets, worker/WASM URLs, and progress/terminal scripts use `withBase()`).
-  The committed Cloudflare config and `_headers` target the root path; a subpath deploy
-  would also need its own header matching prefix and Worker route configuration.
+  The Cloudflare config and `_headers` target the root path; a subpath deploy would also
+  need its own header matching prefix and Worker route configuration.
 
 ## Local production preview
 
@@ -85,20 +84,17 @@ config, base-path helper/config/template checks, `dist/_headers`, meta/header CS
 bundle isolation (each lazy challenge payload is in its own chunk, hidden fixtures never
 appear in static HTML or eager scripts), security and cache headers, ETag revalidation,
 WASM/xterm MIME types, route serving, custom 404 behavior, trailing-slash redirects,
-traversal rejection, HEAD/405 handling, and that `_headers` is not exposed (114/114
-checks).
+traversal rejection, HEAD/405 handling, and that `_headers` is not exposed.
 
 `npm run test:subpath` builds into a temporary directory with `ANVESANA_BASE_PATH=/sub`,
 serves the prefixed preview with `static-server.mjs --base /sub`, checks prefixed
 routes/assets/headers/404/redirects, and runs Chromium through the challenge lab to prove
 the engine loads from `/sub/engine/worker.js` + `/sub/engine/engine.wasm` and runs a
-command (35/35 checks).
+command.
 
 `npm run test:browser` also runs Playwright Chromium and Firefox against this
 production-style server, asserts the CSP/security headers are received, and fails on any
-console error or `securitypolicyviolation` event (71/71 checks per browser, including
-persisted command history, incremental workspace sync retry, failed-command workspace
-sync, and storage-failure notices).
+console error or `securitypolicyviolation` event.
 
 ## Cloudflare credentials and secrets
 
@@ -146,8 +142,7 @@ Run this on the first live deployment (and after any header/config change):
    after reload, and DevTools shows no CSP violations or console errors.
 6. Verify `/challenges/count-errors/` on a narrow mobile viewport has no horizontal
    overflow.
-7. Safari remains an inherited unverified browser gap (Phase 2 Q-4); do not mark it
-   verified from this deployment work.
+7. Safari remains unverified; do not mark it verified from this deployment work.
 
 ## Rollback
 
@@ -163,9 +158,9 @@ versioned per deployment, so rollback restores the prior asset set and headers t
 - No custom domain, WAF/rate-limiting rules, or uptime monitoring are configured.
 - Cloudflare's `_headers` behavior is emulated locally by `scripts/static-server.mjs`;
   `wrangler deploy --dry-run` validates the bundle/config, not live response headers.
-- The committed deployment targets the site root. `ANVESANA_BASE_PATH` supports local
-  subpath builds and is verified end-to-end by `npm run test:subpath`, but subpath hosting
-  on Cloudflare would require matching route and header path configuration that is not
-  part of this deployment.
+- The deployment targets the site root. `ANVESANA_BASE_PATH` supports local subpath
+  builds and is verified by `npm run test:subpath`, but subpath hosting on Cloudflare
+  would require matching route and header path configuration that is not part of this
+  deployment.
 - The app remains anonymous and local-first; there is no server-side telemetry,
   authentication, or remote command execution.
