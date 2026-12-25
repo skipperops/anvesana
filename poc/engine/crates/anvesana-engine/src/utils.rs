@@ -2136,15 +2136,100 @@ fn rm(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     UtilOutput { stdout: Vec::new(), stderr: err, status }
 }
 
-fn cp(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
-    let paths: Vec<String> = args.iter().filter(|a| !(a.starts_with('-') && a.len() > 1)).cloned().collect();
-    if paths.len() < 2 { return UtilOutput::err(1, "cp: missing file operand\n"); }
-    let src = &paths[0];
-    let dst = &paths[1];
-    match ctx.vfs.borrow_mut().copy(src, dst) {
-        Ok(()) => UtilOutput::ok(),
-        Err(e) => UtilOutput::err(1, format!("cp: cannot stat '{src}': {e}\n")),
+fn join_path(base: &str, name: &str) -> String {
+    if base.ends_with('/') {
+        format!("{base}{name}")
+    } else {
+        format!("{base}/{name}")
     }
+}
+
+fn copy_entry(vfs: &mut Vfs, src: &str, dst: &str, recursive: bool) -> Result<(), String> {
+    let meta = vfs.metadata(src).map_err(|e| e.to_string())?;
+    if meta.kind == "dir" {
+        if !recursive {
+            return Err(format!("-r not specified; omitting directory '{src}'"));
+        }
+        let src_abs = vfs.resolve(src).map_err(|e| e.to_string())?;
+        let dst_abs = vfs.resolve_nofollow(dst).map_err(|e| e.to_string())?;
+        let src_prefix = format!("{src_abs}/");
+        if dst_abs == src_abs || dst_abs.starts_with(&src_prefix) {
+            return Err(format!("cannot copy a directory, '{src}', into itself, '{dst}'"));
+        }
+        if let Ok(dm) = vfs.metadata(dst) {
+            if dm.kind != "dir" {
+                return Err(format!("cannot overwrite non-directory '{dst}' with directory '{src}'"));
+            }
+        }
+        vfs.mkdir(dst, true).map_err(|e| e.to_string())?;
+        for entry in vfs.readdir(src).map_err(|e| e.to_string())? {
+            copy_entry(vfs, &join_path(src, &entry.name), &join_path(dst, &entry.name), true)?;
+        }
+        Ok(())
+    } else if meta.kind == "file" {
+        let data = vfs.read_file(src).map_err(|e| e.to_string())?;
+        vfs.write_file(dst, &data, false).map_err(|e| e.to_string())
+    } else {
+        Err(format!("cannot copy '{src}': unsupported file type"))
+    }
+}
+
+fn cp(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
+    let mut recursive = false;
+    let mut paths = Vec::new();
+    for a in args {
+        if a == "--" {
+            continue;
+        }
+        if a.starts_with('-') && a.len() > 1 {
+            for c in a[1..].chars() {
+                match c {
+                    'r' | 'R' => recursive = true,
+                    _ => return UtilOutput::err(2, format!("cp: invalid option -- '{c}'\n")),
+                }
+            }
+        } else {
+            paths.push(a.clone());
+        }
+    }
+    if paths.len() < 2 { return UtilOutput::err(1, "cp: missing file operand\n"); }
+    let dest = paths.pop().unwrap();
+    let dest_is_dir = ctx.vfs.borrow().metadata(&dest).map(|m| m.kind == "dir").unwrap_or(false);
+    if paths.len() > 1 && !dest_is_dir {
+        return UtilOutput::err(1, format!("cp: target '{dest}' is not a directory\n"));
+    }
+    let mut err = Vec::new();
+    let mut status = 0;
+    for src in paths {
+        let src_meta = match ctx.vfs.borrow().metadata(&src) {
+            Ok(m) => m,
+            Err(e) => {
+                err.extend_from_slice(format!("cp: cannot stat '{src}': {e}\n").as_bytes());
+                status = 1;
+                continue;
+            }
+        };
+        let target = if dest_is_dir {
+            let base = src_meta.path.rsplit('/').next().unwrap_or("");
+            if base.is_empty() {
+                err.extend_from_slice(format!("cp: cannot copy '{src}' to '{dest}'\n").as_bytes());
+                status = 1;
+                continue;
+            }
+            join_path(&dest, base)
+        } else {
+            dest.clone()
+        };
+        let result = {
+            let mut vfs = ctx.vfs.borrow_mut();
+            copy_entry(&mut vfs, &src, &target, recursive)
+        };
+        if let Err(e) = result {
+            err.extend_from_slice(format!("cp: {e}\n").as_bytes());
+            status = 1;
+        }
+    }
+    UtilOutput { stdout: Vec::new(), stderr: err, status }
 }
 
 fn mv(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {

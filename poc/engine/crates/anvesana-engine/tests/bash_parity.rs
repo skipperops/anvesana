@@ -400,3 +400,42 @@ fn rm_requires_recursive_for_directories_even_when_empty() {
     assert_eq!(engine.stdout, "rc=1\n");
     assert!(engine.stderr.contains("Is a directory") || engine.stderr.contains("directory"));
 }
+
+#[test]
+fn cp_recursive_copies_trees_and_files() {
+    let mut sb = Sandbox::new(&[("plain.txt", "plain\n")]);
+    let script = concat!(
+        "mkdir -p tree/sub tree/empty\n",
+        "printf 'top\\n' > tree/top.txt\n",
+        "printf 'nested\\n' > tree/sub/nested.txt\n",
+        "cp -r tree copy\n",
+        "cat copy/top.txt copy/sub/nested.txt\n",
+        "test -d copy/empty && echo empty-copied\n",
+        "mkdir existing\n",
+        "cp -r tree existing\n",
+        "cat existing/tree/top.txt\n",
+        "cp -r plain.txt copy/plain.txt\n",
+        "cat copy/plain.txt\n",
+        "cp tree nope\n",
+        "echo dir_without_r=$?\n",
+        "test -e nope || echo no-nope\n",
+        "cp -r missing missing-copy\n",
+        "echo missing_status=$?\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
+fn cp_recursive_rejects_overwriting_file_with_directory() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "mkdir src\n",
+        "printf 'x\\n' > src/x\n",
+        "printf 'file\\n' > target\n",
+        "cp -r src target\n",
+        "echo status=$?\n",
+        "cat target\n",
+    );
+    let (engine, _bash) = sb.assert_parity(script);
+    assert_eq!(engine.stdout, "status=1\nfile\n");
+}
