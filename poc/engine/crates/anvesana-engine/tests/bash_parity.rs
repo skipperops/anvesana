@@ -501,3 +501,43 @@ fn cat_reports_directory_operands_as_errors() {
     let text = out.stderr.as_str();
     assert!(text.contains("cat") && text.contains("dir") && text.contains("Is a directory"), "got {text:?}");
 }
+
+#[test]
+fn ls_supports_all_long_and_single_column_options() {
+    let mut sb = Sandbox::new(&[("file.txt", "hello\n"), (".hidden", "h\n"), ("other", "xy")]);
+    let script = concat!(
+        "mkdir sub\n",
+        "printf 'x\\n' > sub/inner\n",
+        "ls\n",
+        "echo ---\n",
+        "ls -1\n",
+        "echo ---\n",
+        "ls -a\n",
+        "echo ---\n",
+        "ls -1a sub\n",
+        "echo ---\n",
+        "ls -l file.txt | awk '{print $1, $5, $NF}'\n",
+        "echo ---\n",
+        "ls -l sub | tail -n +2 | awk '{print $1, $5, $NF}'\n",
+        "echo ---\n",
+        "ls other file.txt\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
+fn ls_rejects_unknown_options_loudly() {
+    let mut sb = Sandbox::new(&[("a", "1")]);
+    for opt in ["-z", "--color", "-lhq"] {
+        let script = format!("ls {opt}\n");
+        let result = sb.run_engine(&script);
+        assert_eq!(result.stdout, "", "ls {opt} should not print entries");
+        assert_ne!(result.status, 0, "ls {opt} should fail");
+        assert!(
+            result.stderr.contains("invalid option") || result.stderr.contains("unrecognized option"),
+            "ls {opt} stderr: {:?}",
+            result.stderr
+        );
+    }
+    sb.assert_parity("ls -z\n");
+}

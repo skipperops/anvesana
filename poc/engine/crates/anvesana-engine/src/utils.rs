@@ -2065,32 +2065,230 @@ fn dirname(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 // ls / filesystem utilities
 // ===========================================================================
 
-fn ls(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
-    let mut paths = Vec::new();
-    for a in args {
-        if a.starts_with('-') && a.len() > 1 && a != "-" { continue; }
-        paths.push(a.clone());
+fn ls_mode_string(kind: &str, mode: u32) -> String {
+    let mut out = String::with_capacity(10);
+    out.push(match kind {
+        "dir" => 'd',
+        "symlink" => 'l',
+        _ => '-',
+    });
+    for shift in [6u32, 3, 0] {
+        out.push(if mode & (4 << shift) != 0 { 'r' } else { '-' });
+        out.push(if mode & (2 << shift) != 0 { 'w' } else { '-' });
+        out.push(if mode & (1 << shift) != 0 { 'x' } else { '-' });
     }
-    if paths.is_empty() { paths.push(".".to_string()); }
-    let mut out = String::new();
-    let mut err = Vec::new();
-    let mut status = 0;
-    for p in paths {
-        match ctx.vfs.borrow().metadata(&p) {
-            Ok(m) if m.kind == "dir" => {
-                if let Ok(entries) = ctx.vfs.borrow().readdir(&p) {
-                    for e in entries { out.push_str(&e.name); out.push('\n'); }
+    out
+}
+
+fn ls_epoch_parts(secs: u64) -> (i64, u32, u32, u32, u32) {
+    let days = (secs / 86_400) as i64;
+    let rem = secs % 86_400;
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = mp + if mp < 10 { 3 } else { -9 };
+    let y = y + if m <= 2 { 1 } else { 0 };
+    (y, m as u32, d as u32, (rem / 3_600) as u32, ((rem % 3_600) / 60) as u32)
+}
+
+fn ls_format_time(secs: u64, now: u64) -> String {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let (y, m, d, hh, mm) = ls_epoch_parts(secs);
+    let (now_y, _, _, _, _) = ls_epoch_parts(now);
+    let mon = MONTHS[(m.saturating_sub(1) as usize).min(11)];
+    if y == now_y {
+        format!("{mon} {d:>2} {hh:02}:{mm:02}")
+    } else {
+        format!("{mon} {d:>2}  {y}")
+    }
+}
+
+#[derive(Clone)]
+struct LsRow {
+    name: String,
+    kind: String,
+    mode: u32,
+    size: usize,
+    mtime: u64,
+}
+
+fn ls_long_lines(rows: &[LsRow], now: u64) -> Vec<String> {
+    let width = rows.iter().map(|r| r.size.to_string().len()).max().unwrap_or(1);
+    rows.iter()
+        .map(|r| {
+            format!(
+                "{} 1 user user {:>width$} {} {}",
+                ls_mode_string(&r.kind, r.mode),
+                r.size,
+                ls_format_time(r.mtime, now),
+                r.name,
+                width = width
+            )
+        })
+        .collect()
+}
+
+fn ls(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
+    let mut show_all = false;
+    let mut long = false;
+    let mut one_per_line = false;
+    let mut operands = Vec::new();
+    let mut end_opts = false;
+    for a in args {
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    'a' => show_all = true,
+                    'l' => long = true,
+                    '1' => one_per_line = true,
+                    _ => return UtilOutput::err(2, format!("ls: invalid option -- '{c}'\n")),
                 }
             }
-            Ok(_) => {
-                out.push_str(p.rsplit('/').next().unwrap_or(&p));
-                out.push('\n');
+        } else {
+            operands.push(a.clone());
+        }
+    }
+    let _ = one_per_line;
+    if operands.is_empty() {
+        operands.push(".".to_string());
+    }
+
+    let mut err = Vec::new();
+    let mut status = 0;
+    let mut file_operands: Vec<(String, LsRow)> = Vec::new();
+    let mut dir_operands: Vec<(String, Vec<LsRow>)> = Vec::new();
+    for p in &operands {
+        match ctx.vfs.borrow().metadata(p) {
+            Ok(m) if m.kind == "dir" => {
+                let mut rows: Vec<LsRow> = Vec::new();
+                if show_all {
+                    for name in [".", ".."] {
+                        let child = join_path(p, name);
+                        let meta = ctx.vfs.borrow().metadata(&child).ok();
+                        rows.push(LsRow {
+                            name: name.to_string(),
+                            kind: "dir".to_string(),
+                            mode: meta.as_ref().map(|m| m.mode).unwrap_or(0o755),
+                            size: meta.as_ref().map(|m| m.size).unwrap_or(0),
+                            mtime: meta.as_ref().map(|m| m.mtime).unwrap_or(0),
+                        });
+                    }
+                }
+                match ctx.vfs.borrow().readdir(p) {
+                    Ok(entries) => {
+                        for e in entries {
+                            if !show_all && e.name.starts_with('.') {
+                                continue;
+                            }
+                            let child = join_path(p, &e.name);
+                            let meta = ctx.vfs.borrow().lstat(&child).ok();
+                            rows.push(LsRow {
+                                name: e.name.clone(),
+                                kind: meta.as_ref().map(|m| m.kind.to_string()).unwrap_or_else(|| e.kind.to_string()),
+                                mode: meta.as_ref().map(|m| m.mode).unwrap_or(if e.kind == "dir" { 0o755 } else { 0o644 }),
+                                size: meta.as_ref().map(|m| m.size).unwrap_or(e.size),
+                                mtime: meta.as_ref().map(|m| m.mtime).unwrap_or(e.mtime),
+                            });
+                        }
+                    }
+                    Err(e) => {
+                        err.extend_from_slice(format!("ls: cannot access '{p}': {e}\n").as_bytes());
+                        status = 2;
+                        continue;
+                    }
+                }
+                dir_operands.push((p.clone(), rows));
+            }
+            Ok(m) => {
+                let lm = ctx.vfs.borrow().lstat(p).ok();
+                file_operands.push((
+                    p.clone(),
+                    LsRow {
+                        name: p.clone(),
+                        kind: lm.as_ref().map(|x| x.kind.to_string()).unwrap_or_else(|| m.kind.to_string()),
+                        mode: lm.as_ref().map(|x| x.mode).unwrap_or(m.mode),
+                        size: lm.as_ref().map(|x| x.size).unwrap_or(m.size),
+                        mtime: lm.as_ref().map(|x| x.mtime).unwrap_or(m.mtime),
+                    },
+                ));
             }
             Err(e) => {
                 err.extend_from_slice(format!("ls: cannot access '{p}': {e}\n").as_bytes());
                 status = 2;
             }
         }
+    }
+
+    file_operands.sort_by(|a, b| a.0.cmp(&b.0));
+    dir_operands.sort_by(|a, b| a.0.cmp(&b.0));
+    let valid_count = file_operands.len() + dir_operands.len();
+    let show_headers = valid_count > 1;
+    let now = ctx.vfs.borrow().now();
+    let mut sections: Vec<String> = Vec::new();
+
+    if !file_operands.is_empty() {
+        let rows: Vec<LsRow> = file_operands.into_iter().map(|(_, r)| r).collect();
+        let mut section = String::new();
+        if long {
+            for line in ls_long_lines(&rows, now) {
+                section.push_str(&line);
+                section.push('\n');
+            }
+        } else {
+            for r in rows {
+                section.push_str(&r.name);
+                section.push('\n');
+            }
+        }
+        sections.push(section);
+    }
+    for (p, mut rows) in dir_operands {
+        rows.sort_by(|a, b| {
+            if a.name == "." {
+                std::cmp::Ordering::Less
+            } else if b.name == "." {
+                std::cmp::Ordering::Greater
+            } else if a.name == ".." {
+                std::cmp::Ordering::Less
+            } else if b.name == ".." {
+                std::cmp::Ordering::Greater
+            } else {
+                a.name.cmp(&b.name)
+            }
+        });
+        let mut section = String::new();
+        if show_headers {
+            section.push_str(&format!("{p}:\n"));
+        }
+        if long {
+            let total: usize = rows.iter().map(|r| (r.size + 1023) / 1024).sum();
+            section.push_str(&format!("total {total}\n"));
+            for line in ls_long_lines(&rows, now) {
+                section.push_str(&line);
+                section.push('\n');
+            }
+        } else {
+            for r in rows {
+                section.push_str(&r.name);
+                section.push('\n');
+            }
+        }
+        sections.push(section);
+    }
+    let mut out = sections.join("\n");
+    if !out.is_empty() && !out.ends_with('\n') {
+        out.push('\n');
     }
     UtilOutput { stdout: out.into_bytes(), stderr: err, status }
 }
