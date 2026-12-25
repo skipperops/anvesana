@@ -351,3 +351,31 @@ fn find_rejects_unknown_predicates_and_actions() {
     assert_eq!(res.status, 0);
     assert_eq!(res.stdout, "1");
 }
+
+#[test]
+fn sort_key_specific_numeric_and_reverse_modifiers() {
+    let mut sb = Sandbox::new(&[("data", "a 10\nb 2\nc 33\nd 2\nalpha 1\n")]);
+    let script = concat!(
+        "sort -k2,2nr data\n",
+        "echo ---\n",
+        "sort -k2,2n data\n",
+        "echo ---\n",
+        "sort -k2,2r data\n",
+        "echo ---\n",
+        "sort -k2,2 -n -r data\n",
+        "echo ---\n",
+        "printf 'b:2\\na:10\\nc:33\\n' | sort -t: -k2,2nr\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
+fn sort_multiple_keys_and_key_from_field_to_line_end() {
+    let mut sb = Sandbox::new(&[("rows", "b 2 z\na 2 q\nc 10 y\nd 10 x\ne 3 m\n")]);
+    let script = concat!(
+        "sort -k2,2n -k1,1 rows\n",
+        "echo ---\n",
+        "printf 'x 10 tail\\ny 2 tail\\nz 33 tail\\n' | sort -k2 -n -r\n",
+    );
+    sb.assert_parity(script);
+}

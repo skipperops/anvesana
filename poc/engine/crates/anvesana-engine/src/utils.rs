@@ -1309,17 +1309,18 @@ fn cut(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 // ===========================================================================
 
 fn sort_key_fields<'a>(line: &'a str, delim: Option<char>, start: usize, end: Option<usize>) -> String {
+    let s = start.saturating_sub(1);
     if let Some(d) = delim {
         let fields: Vec<&str> = line.split(d).collect();
-        let s = start.saturating_sub(1);
-        let e = end.unwrap_or(start).min(fields.len());
         if s >= fields.len() { return String::new(); }
+        let e = end.unwrap_or(fields.len()).min(fields.len());
+        if s >= e { return String::new(); }
         return fields[s..e].join(&d.to_string());
     }
     let fields: Vec<&str> = line.split_whitespace().collect();
-    let s = start.saturating_sub(1);
-    let e = end.unwrap_or(start).min(fields.len());
     if s >= fields.len() { return String::new(); }
+    let e = end.unwrap_or(fields.len()).min(fields.len());
+    if s >= e { return String::new(); }
     fields[s..e].join(" ")
 }
 
@@ -1339,6 +1340,75 @@ fn leading_number(s: &str) -> f64 {
     t[..end].parse::<f64>().unwrap_or(0.0)
 }
 
+#[derive(Clone, Debug)]
+struct SortKey {
+    start: usize,
+    end: Option<usize>,
+    numeric: bool,
+    reverse: Option<bool>,
+    fold: bool,
+    ignore_blanks: bool,
+}
+
+fn parse_sort_pos(spec: &str) -> Result<(usize, String), String> {
+    let bytes = spec.as_bytes();
+    let mut i = 0usize;
+    while i < bytes.len() && bytes[i].is_ascii_digit() { i += 1; }
+    if i == 0 {
+        return Err(format!("invalid field specification `{spec}'"));
+    }
+    let field: usize = spec[..i].parse().map_err(|_| format!("invalid field specification `{spec}'"))?;
+    if field == 0 {
+        return Err(format!("invalid field specification `{spec}'"));
+    }
+    if i < bytes.len() && bytes[i] == b'.' {
+        let dot = i;
+        i += 1;
+        let digits_start = i;
+        while i < bytes.len() && bytes[i].is_ascii_digit() { i += 1; }
+        if i == digits_start {
+            return Err(format!("invalid field specification `{spec}'"));
+        }
+        let _ = dot;
+    }
+    Ok((field, spec[i..].to_string()))
+}
+
+fn parse_sort_key(s: &str) -> Result<SortKey, String> {
+    let mut parts = s.split(',');
+    let first = parts.next().unwrap_or("");
+    let second = parts.next();
+    if parts.next().is_some() {
+        return Err(format!("invalid field specification `{s}'"));
+    }
+    let (start, mut opts) = parse_sort_pos(first)?;
+    let end = if let Some(espec) = second {
+        let (e, eopts) = parse_sort_pos(espec)?;
+        opts.push_str(&eopts);
+        Some(e)
+    } else {
+        None
+    };
+    let mut key = SortKey {
+        start,
+        end,
+        numeric: false,
+        reverse: None,
+        fold: false,
+        ignore_blanks: false,
+    };
+    for c in opts.chars() {
+        match c {
+            'n' | 'g' | 'h' => key.numeric = true,
+            'r' => key.reverse = Some(true),
+            'f' => key.fold = true,
+            'b' => key.ignore_blanks = true,
+            _ => return Err(format!("invalid field specification `{s}'")),
+        }
+    }
+    Ok(key)
+}
+
 fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut reverse = false;
     let mut numeric = false;
@@ -1346,8 +1416,9 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut check = false;
     let mut fold = false;
     let mut ignore_blanks = false;
+    let mut stable = false;
     let mut delim: Option<char> = None;
-    let mut key: Option<(usize, Option<usize>, bool)> = None;
+    let mut keys: Vec<SortKey> = Vec::new();
     let mut files = Vec::new();
     let mut i = 0usize;
     while i < args.len() {
@@ -1358,14 +1429,28 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
             let val = if i < args.len() { args[i].clone() } else { String::new() };
             match opt.as_str() {
                 "-t" => delim = val.chars().next(),
-                "-k" => key = parse_sort_key(&val),
-                _ => {}
+                "-k" => match parse_sort_key(&val) {
+                    Ok(k) => keys.push(k),
+                    Err(e) => return UtilOutput::err(2, format!("sort: {e}\n")),
+                },
+                _ => return UtilOutput::err(2, format!("sort: option requires an argument -- '{opt}'\n")),
             }
             i += 1;
             continue;
         }
-        if a.starts_with("-k") && a.len() > 2 { key = parse_sort_key(&a[2..]); i += 1; continue; }
-        if a.starts_with("-t") && a.len() > 2 { delim = a[2..].chars().next(); i += 1; continue; }
+        if a.starts_with("-k") && a.len() > 2 {
+            match parse_sort_key(&a[2..]) {
+                Ok(k) => keys.push(k),
+                Err(e) => return UtilOutput::err(2, format!("sort: {e}\n")),
+            }
+            i += 1;
+            continue;
+        }
+        if a.starts_with("-t") && a.len() > 2 {
+            delim = a[2..].chars().next();
+            i += 1;
+            continue;
+        }
         if a.starts_with('-') && a.len() > 1 && a != "-" {
             for c in a[1..].chars() {
                 match c {
@@ -1375,6 +1460,7 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
                     'c' => check = true,
                     'f' => fold = true,
                     'b' => ignore_blanks = true,
+                    's' => stable = true,
                     'g' | 'h' => numeric = true,
                     _ => return UtilOutput::err(2, format!("sort: invalid option -- '{c}'\n")),
                 }
@@ -1395,44 +1481,75 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         if text.is_empty() { parts.clear(); }
         for p in parts { lines.push(p.to_string()); }
     }
-    let key_numeric = key.map(|(_, _, n)| n).unwrap_or(false);
-    let use_num = numeric || key_numeric;
-    let key_of = |line: &str| -> String {
-        let k = if let Some((s, e, _n)) = key {
-            sort_key_fields(line, delim, s, e)
-        } else {
-            line.to_string()
-        };
-        let mut k = k;
-        if ignore_blanks { k = k.trim_start().to_string(); }
-        if fold { k = k.to_lowercase(); }
+
+    let transform = |k: &str, fold_key: bool, blanks_key: bool| -> String {
+        let mut k = k.to_string();
+        if blanks_key { k = k.trim_start().to_string(); }
+        if fold_key { k = k.to_lowercase(); }
         k
     };
-    let cmp = |a: &String, b: &String| -> std::cmp::Ordering {
-        let mut ord = if use_num {
-            let sa = if key.is_some() { sort_key_fields(a, delim, key.unwrap().0, key.unwrap().1) } else { a.clone() };
-            let sb = if key.is_some() { sort_key_fields(b, delim, key.unwrap().0, key.unwrap().1) } else { b.clone() };
+    let key_text = |line: &str, key: &SortKey| -> String {
+        sort_key_fields(line, delim, key.start, key.end)
+    };
+    let compare_key = |a: &str, b: &str, key: &SortKey| -> std::cmp::Ordering {
+        let sa = transform(&key_text(a, key), key.fold || fold, key.ignore_blanks || ignore_blanks);
+        let sb = transform(&key_text(b, key), key.fold || fold, key.ignore_blanks || ignore_blanks);
+        let mut ord = if key.numeric || numeric {
             let na = leading_number(&sa);
             let nb = leading_number(&sb);
             na.partial_cmp(&nb).unwrap_or(std::cmp::Ordering::Equal)
         } else {
-            key_of(a).cmp(&key_of(b))
+            sa.cmp(&sb)
         };
-        if ord == std::cmp::Ordering::Equal && (fold || key.is_some()) {
-            ord = a.cmp(b);
+        if key.reverse.unwrap_or(reverse) {
+            ord = ord.reverse();
         }
-        if reverse { ord.reverse() } else { ord }
+        ord
+    };
+    let compare_primary = |a: &str, b: &str| -> std::cmp::Ordering {
+        if keys.is_empty() {
+            let sa = transform(a, fold, ignore_blanks);
+            let sb = transform(b, fold, ignore_blanks);
+            let mut ord = if numeric {
+                let na = leading_number(&sa);
+                let nb = leading_number(&sb);
+                na.partial_cmp(&nb).unwrap_or(std::cmp::Ordering::Equal)
+            } else {
+                sa.cmp(&sb)
+            };
+            if reverse { ord = ord.reverse(); }
+            return ord;
+        }
+        for key in &keys {
+            let ord = compare_key(a, b, key);
+            if ord != std::cmp::Ordering::Equal {
+                return ord;
+            }
+        }
+        std::cmp::Ordering::Equal
+    };
+    let cmp = |a: &str, b: &str| -> std::cmp::Ordering {
+        let ord = compare_primary(a, b);
+        if ord != std::cmp::Ordering::Equal {
+            return ord;
+        }
+        if keys.is_empty() || stable {
+            return std::cmp::Ordering::Equal;
+        }
+        let mut tail = a.cmp(b);
+        if reverse { tail = tail.reverse(); }
+        tail
     };
     if check {
         let sorted = lines.windows(2).all(|w| cmp(&w[0], &w[1]) != std::cmp::Ordering::Greater);
         return UtilOutput { stdout: Vec::new(), stderr: if sorted { Vec::new() } else { b"sort: disorder\n".to_vec() }, status: if sorted { 0 } else { 1 } };
     }
-    lines.sort_by(cmp);
+    lines.sort_by(|a, b| cmp(a, b));
     if unique {
         let mut out: Vec<String> = Vec::new();
         for l in lines {
             if let Some(last) = out.last() {
-                if cmp(last, &l) == std::cmp::Ordering::Equal { continue; }
+                if compare_primary(last, &l) == std::cmp::Ordering::Equal { continue; }
             }
             out.push(l);
         }
@@ -1441,16 +1558,6 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut out = String::new();
     for l in lines { out.push_str(&l); out.push('\n'); }
     UtilOutput { stdout: out.into_bytes(), stderr: Vec::new(), status }
-}
-
-fn parse_sort_key(s: &str) -> Option<(usize, Option<usize>, bool)> {
-    let mut numeric = false;
-    let mut base = s.to_string();
-    if base.ends_with('n') { numeric = true; base.pop(); }
-    let mut parts = base.split(',');
-    let start: usize = parts.next()?.split('.').next()?.parse().ok()?;
-    let end: Option<usize> = parts.next().and_then(|e| e.split('.').next().and_then(|x| x.parse().ok()));
-    Some((start, end, numeric))
 }
 
 // ===========================================================================
