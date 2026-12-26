@@ -596,6 +596,35 @@ fn glob_expansion_matches_bash_quoting_and_sorting_rules() {
     sb.assert_parity(script);
 }
 
+#[test]
+fn sed_range_addresses_match_gnu_sed() {
+    let mut sb = Sandbox::new(&[("r.txt", "a\nb\nc\nd\ne\nb\nc\n")]);
+    let script = concat!(
+        "sed -n '/b/,/c/p' r.txt\n",
+        "echo ---\n",
+        "sed -n '/b/,/b/p' r.txt\n",
+        "echo ---\n",
+        "sed -n '/b/,/d/p' r.txt\n",
+        "echo ---\n",
+        "sed -n '/b/,$p' r.txt\n",
+        "echo ---\n",
+        "sed -n '2,4p' r.txt\n",
+        "echo ---\n",
+        "sed -n '2,$p' r.txt\n",
+        "echo ---\n",
+        "sed -n '3,/d/p' r.txt\n",
+        "echo ---\n",
+        "sed -n '/b/,2p' r.txt\n",
+        "echo ---\n",
+        "sed -n '4,2p' r.txt\n",
+        "echo ---\n",
+        "sed -n '/b/,/c/!p' r.txt\n",
+        "echo ---\n",
+        "sed -n '/b/,/d/{p;}' r.txt\n",
+    );
+    sb.assert_parity(script);
+}
+
 impl Sandbox {
     fn assert_failure_parity(&mut self, script: &str, program: &str) -> (RunResult, RunResult) {
         let engine = self.run_engine(script);

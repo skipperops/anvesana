@@ -3,7 +3,7 @@
 use crate::expr::{decode_escapes, glob_match, shell_printf};
 use regex::{Regex, RegexBuilder};
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 use anvesana_vfs::{Vfs, VfsError};
 
@@ -577,6 +577,7 @@ enum SedAddr {
 
 #[derive(Clone, Debug)]
 struct SedCmd {
+    id: usize,
     addr1: SedAddr,
     addr2: Option<SedAddr>,
     negate: bool,
@@ -623,7 +624,8 @@ fn split_sed_parts(s: &str) -> Vec<String> {
 fn parse_sed_script(script: &str) -> Result<Vec<SedCmd>, String> {
     let cs: Vec<char> = script.chars().collect();
     let mut pos = 0usize;
-    let cmds = parse_sed_block(&cs, &mut pos, false)?;
+    let mut next_id = 0usize;
+    let cmds = parse_sed_block(&cs, &mut pos, false, &mut next_id)?;
     Ok(cmds)
 }
 
@@ -662,7 +664,7 @@ fn parse_addr(cs: &[char], pos: &mut usize) -> SedAddr {
     SedAddr::None
 }
 
-fn parse_sed_block(cs: &[char], pos: &mut usize, in_brace: bool) -> Result<Vec<SedCmd>, String> {
+fn parse_sed_block(cs: &[char], pos: &mut usize, in_brace: bool, next_id: &mut usize) -> Result<Vec<SedCmd>, String> {
     let mut cmds = Vec::new();
     loop {
         skip_ws(cs, pos);
@@ -674,8 +676,15 @@ fn parse_sed_block(cs: &[char], pos: &mut usize, in_brace: bool) -> Result<Vec<S
         let addr1 = parse_addr(cs, pos);
         let mut addr2 = None;
         if *pos < cs.len() && cs[*pos] == ',' {
+            if matches!(addr1, SedAddr::None) {
+                return Err("unexpected `,'".into());
+            }
             *pos += 1;
-            addr2 = Some(parse_addr(cs, pos));
+            let second = parse_addr(cs, pos);
+            if matches!(second, SedAddr::None) {
+                return Err("missing address after `,'".into());
+            }
+            addr2 = Some(second);
         }
         let mut negate = false;
         if *pos < cs.len() && cs[*pos] == '!' {
@@ -706,7 +715,7 @@ fn parse_sed_block(cs: &[char], pos: &mut usize, in_brace: bool) -> Result<Vec<S
                 }
             }
             '{' => {
-                let inner = parse_sed_block(cs, pos, true)?;
+                let inner = parse_sed_block(cs, pos, true, next_id)?;
                 SedKind::Block(inner)
             }
             's' => {
@@ -783,7 +792,9 @@ fn parse_sed_block(cs: &[char], pos: &mut usize, in_brace: bool) -> Result<Vec<S
             }
             _ => return Err(format!("unknown sed command: {cmd}")),
         };
-        cmds.push(SedCmd { addr1, addr2, negate, kind });
+        let id = *next_id;
+        *next_id += 1;
+        cmds.push(SedCmd { id, addr1, addr2, negate, kind });
     }
     Ok(cmds)
 }
@@ -800,30 +811,41 @@ fn sed_addr_matches(addr: &SedAddr, line: &str, idx: usize, total: usize) -> boo
     }
 }
 
-fn sed_cmd_selected(cmd: &SedCmd, line: &str, idx: usize, total: usize, range_active: &mut Vec<Option<usize>>) -> bool {
-    // Range handling is stateful per command; we pass a per-command state
-    // vector indexed by command order in the caller (not used for nested
-    // blocks). For simplicity, ranges are evaluated statelessly for the
-    // corpus patterns, except numeric ranges which use idx.
+fn sed_cmd_selected(cmd: &SedCmd, line: &str, idx: usize, total: usize, range_active: &mut HashMap<usize, bool>) -> bool {
     let mut sel = match (&cmd.addr1, &cmd.addr2) {
         (SedAddr::None, _) => true,
         (a1, None) => sed_addr_matches(a1, line, idx, total),
         (a1, Some(a2)) => {
-            let in_range = match (a1, a2) {
-                (SedAddr::Line(s), SedAddr::Line(e)) => idx >= *s && idx <= *e,
-                (SedAddr::Line(s), SedAddr::Last) => idx >= *s,
-                (SedAddr::Line(s), SedAddr::Regex(p)) => {
-                    idx >= *s && Regex::new(&sed_bre_to_regex(p, false)).map(|r| r.is_match(line)).unwrap_or(false)
+            let active = *range_active.get(&cmd.id).unwrap_or(&false);
+            if !active {
+                if !sed_addr_matches(a1, line, idx, total) {
+                    false
+                } else {
+                    // A range starts here. GNU sed does not test a regex
+                    // ending address on the line that started the range, but a
+                    // numeric or `$` address at or before this line closes it
+                    // immediately.
+                    let ends_same_line = match a2 {
+                        SedAddr::Line(e) => idx >= *e,
+                        SedAddr::Last => idx == total,
+                        SedAddr::Regex(_) => false,
+                        SedAddr::None => true,
+                    };
+                    if !ends_same_line {
+                        range_active.insert(cmd.id, true);
+                    }
+                    true
                 }
-                (SedAddr::Regex(p), SedAddr::Line(e)) => {
-                    idx <= *e && Regex::new(&sed_bre_to_regex(p, false)).map(|r| r.is_match(line)).unwrap_or(false)
+            } else {
+                // Active range: every line is selected until the ending
+                // address matches (inclusive).
+                if sed_addr_matches(a2, line, idx, total) {
+                    range_active.insert(cmd.id, false);
                 }
-                _ => sed_addr_matches(a1, line, idx, total) || sed_addr_matches(a2, line, idx, total),
-            };
-            in_range
+                true
+            }
         }
     };
-    let _ = range_active;
     if cmd.negate { sel = !sel; }
     sel
 }
@@ -1004,10 +1026,10 @@ fn sed(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn sed_run_cmds(ctx: &mut UtilCtx, cmds: &[SedCmd], line_idx: usize, total: usize, extended: bool, out: &mut String, pattern: &mut String, deleted: &mut bool, printed_manual: &mut bool, changed: &mut bool, extra_after: &mut Vec<String>, extra_before: &mut Vec<String>, quit: &mut bool) {
+fn sed_run_cmds(ctx: &mut UtilCtx, cmds: &[SedCmd], line_idx: usize, total: usize, extended: bool, out: &mut String, pattern: &mut String, deleted: &mut bool, printed_manual: &mut bool, changed: &mut bool, extra_after: &mut Vec<String>, extra_before: &mut Vec<String>, quit: &mut bool, range_active: &mut HashMap<usize, bool>) {
     for cmd in cmds {
         if *quit || *deleted { break; }
-        if !sed_cmd_selected(cmd, pattern, line_idx, total, &mut Vec::new()) { continue; }
+        if !sed_cmd_selected(cmd, pattern, line_idx, total, range_active) { continue; }
         match &cmd.kind {
             SedKind::Print => { out.push_str(pattern); out.push('\n'); *printed_manual = true; }
             SedKind::Delete => { *deleted = true; }
@@ -1044,7 +1066,7 @@ fn sed_run_cmds(ctx: &mut UtilCtx, cmds: &[SedCmd], line_idx: usize, total: usiz
                 let mut inner_changed = false;
                 let mut inner_after = Vec::new();
                 let mut inner_before = Vec::new();
-                sed_run_cmds(ctx, inner, line_idx, total, extended, out, pattern, &mut inner_deleted, &mut inner_printed, &mut inner_changed, &mut inner_after, &mut inner_before, quit);
+                sed_run_cmds(ctx, inner, line_idx, total, extended, out, pattern, &mut inner_deleted, &mut inner_printed, &mut inner_changed, &mut inner_after, &mut inner_before, quit, range_active);
                 if inner_deleted { *deleted = true; }
                 if inner_printed { *printed_manual = true; }
                 if inner_changed { *changed = true; }
@@ -1063,6 +1085,7 @@ fn sed_process(cmds: &[SedCmd], text: &str, quiet: bool, extended: bool, ctx: &m
     let mut out = String::new();
     let mut err = String::new();
     let mut quit = false;
+    let mut range_active: HashMap<usize, bool> = HashMap::new();
     for (i, line) in lines.iter().enumerate() {
         let idx = i + 1;
         let mut pattern = line.clone();
@@ -1071,7 +1094,7 @@ fn sed_process(cmds: &[SedCmd], text: &str, quiet: bool, extended: bool, ctx: &m
         let mut changed = false;
         let mut extra_after: Vec<String> = Vec::new();
         let mut extra_before: Vec<String> = Vec::new();
-        sed_run_cmds(ctx, cmds, idx, total, extended, &mut out, &mut pattern, &mut deleted, &mut printed_manual, &mut changed, &mut extra_after, &mut extra_before, &mut quit);
+        sed_run_cmds(ctx, cmds, idx, total, extended, &mut out, &mut pattern, &mut deleted, &mut printed_manual, &mut changed, &mut extra_after, &mut extra_before, &mut quit, &mut range_active);
 
         let _ = changed;
         let is_unterminated_last = idx == total && !trailing_nl;
