@@ -671,6 +671,60 @@ fn glob_expansion_matches_bash_quoting_and_sorting_rules() {
 }
 
 #[test]
+fn expr_arithmetic_strings_comparisons_and_regex_match_gnu_expr() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "expr 1 + 2\n",
+        "echo rc=$?\n",
+        "expr 2 + 3 '*' 4\n",
+        "expr '(' 1 + 2 ')' '*' 3\n",
+        "expr 7 / 2\n",
+        "expr 7 '%' 3\n",
+        "expr abc\n",
+        "expr 0\n",
+        "echo rc=$?\n",
+        "expr ''\n",
+        "echo rc=$?\n",
+        "expr 01 = 1\n",
+        "expr 2 '<' 10\n",
+        "expr abc '<' abd\n",
+        "expr 0 '|' 5\n",
+        "expr 3 '|' 5\n",
+        "expr 3 '&' 5\n",
+        "expr 0 '&' 5\n",
+        "expr abc : a.c\n",
+        "expr abc : a.c + 1\n",
+        "expr abc : '\\(a.*\\)'\n",
+        "expr abc : '\\(x\\)'\n",
+        "echo rc=$?\n",
+        "expr match abc a.c\n",
+        "expr length abcde\n",
+        "expr length + 5\n",
+        "expr + length\n",
+        "expr substr abcde 2 3\n",
+        "expr substr abcde 0 2\n",
+        "echo rc=$?\n",
+        "expr index abcde cd\n",
+        "expr index abcde x\n",
+        "expr -Q\n",
+    );
+    sb.assert_parity(script);
+    let failures: &[(&str, &str)] = &[
+        ("expr", "expr"),
+        ("expr 1 +", "expr"),
+        ("expr 1 2", "expr"),
+        ("expr 1 / 0", "expr"),
+        ("expr abc + 1", "expr"),
+        ("expr '(' 1 + 2", "expr"),
+        ("expr 1 + 2 ')'", "expr"),
+        ("expr abc : '['", "expr"),
+    ];
+    for (cmd, prog) in failures {
+        sb.assert_failure_parity(&format!("{cmd}\n"), prog);
+    }
+}
+
+#[test]
 fn sed_range_addresses_match_gnu_sed() {
     let mut sb = Sandbox::new(&[("r.txt", "a\nb\nc\nd\ne\nb\nc\n")]);
     let script = concat!(

@@ -77,6 +77,7 @@ pub fn run_utility(name: &str, args: &[String], ctx: &mut UtilCtx) -> UtilOutput
         "ln" => ln(args, ctx),
         "yes" => yes(args, ctx),
         "sleep" => sleep(args),
+        "expr" => expr_cmd(args),
         _ => UtilOutput::err(127, format!("{name}: command not found\n")),
     }
 }
@@ -3643,6 +3644,328 @@ fn collect_find(vfs: &Vfs, dir: &str, depth: usize, maxdepth: usize, out: &mut V
 // ===========================================================================
 // xargs
 // ===========================================================================
+
+
+// ---------------------------------------------------------------------------
+// expr
+// ---------------------------------------------------------------------------
+
+#[derive(Debug)]
+struct ExprError {
+    msg: String,
+}
+
+impl ExprError {
+    fn new(msg: impl Into<String>) -> Self {
+        Self { msg: msg.into() }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct ExprValue {
+    text: String,
+    int: Option<i64>,
+}
+
+impl ExprValue {
+    fn new(text: String) -> Self {
+        let int = parse_expr_int(&text);
+        Self { text, int }
+    }
+
+    fn int(n: i64) -> Self {
+        Self { text: n.to_string(), int: Some(n) }
+    }
+
+    fn truthy(&self) -> bool {
+        !self.text.is_empty() && self.int != Some(0)
+    }
+
+    fn require_int(&self) -> Result<i64, ExprError> {
+        self.int.ok_or_else(|| ExprError::new("non-integer argument"))
+    }
+}
+
+fn parse_expr_int(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    if b.is_empty() {
+        return None;
+    }
+    let start = if b[0] == b'+' || b[0] == b'-' { 1 } else { 0 };
+    if start == b.len() || !b[start..].iter().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    s.parse::<i64>().ok()
+}
+
+fn expr_match_value(text: &str, pattern: &str) -> Result<ExprValue, ExprError> {
+    let body = bre_to_regex(pattern);
+    let re = RegexBuilder::new(&format!("^(?:{body})"))
+        .size_limit(10 * 1024 * 1024)
+        .build()
+        .map_err(|_| ExprError::new("Invalid regular expression"))?;
+    let has_capture = re.captures_len() > 1;
+    if let Some(caps) = re.captures(text) {
+        if has_capture {
+            let captured = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+            Ok(ExprValue::new(captured.to_string()))
+        } else {
+            let len = caps.get(0).map(|m| m.len()).unwrap_or(0);
+            Ok(ExprValue::int(len as i64))
+        }
+    } else if has_capture {
+        Ok(ExprValue::new(String::new()))
+    } else {
+        Ok(ExprValue::int(0))
+    }
+}
+
+struct ExprParser<'a> {
+    toks: &'a [String],
+    pos: usize,
+}
+
+impl<'a> ExprParser<'a> {
+    fn peek(&self) -> Option<&'a str> {
+        self.toks.get(self.pos).map(|s| s.as_str())
+    }
+
+    fn bump(&mut self) -> Option<&'a str> {
+        let t = self.toks.get(self.pos).map(|s| s.as_str());
+        if t.is_some() {
+            self.pos += 1;
+        }
+        t
+    }
+
+    fn parse_or(&mut self) -> Result<ExprValue, ExprError> {
+        let mut lhs = self.parse_and()?;
+        while self.peek() == Some("|") {
+            self.pos += 1;
+            let rhs = self.parse_and()?;
+            if !lhs.truthy() {
+                lhs = rhs;
+            }
+        }
+        Ok(lhs)
+    }
+
+    fn parse_and(&mut self) -> Result<ExprValue, ExprError> {
+        let mut lhs = self.parse_cmp()?;
+        while self.peek() == Some("&") {
+            self.pos += 1;
+            let rhs = self.parse_cmp()?;
+            let keep = lhs.truthy() && rhs.truthy();
+            lhs = if keep { lhs } else { ExprValue::int(0) };
+        }
+        Ok(lhs)
+    }
+
+    fn parse_cmp(&mut self) -> Result<ExprValue, ExprError> {
+        let mut lhs = self.parse_add()?;
+        loop {
+            let op = match self.peek() {
+                Some(o @ ("<" | "<=" | "=" | "==" | "!=" | ">=" | ">")) => o.to_string(),
+                _ => break,
+            };
+            self.pos += 1;
+            let rhs = self.parse_add()?;
+            let ord = match (lhs.int, rhs.int) {
+                (Some(a), Some(b)) => a.cmp(&b),
+                _ => lhs.text.as_bytes().cmp(rhs.text.as_bytes()),
+            };
+            let result = match op.as_str() {
+                "<" => ord.is_lt(),
+                "<=" => ord.is_le(),
+                "=" | "==" => ord.is_eq(),
+                "!=" => ord.is_ne(),
+                ">=" => ord.is_ge(),
+                ">" => ord.is_gt(),
+                _ => false,
+            };
+            lhs = ExprValue::int(if result { 1 } else { 0 });
+        }
+        Ok(lhs)
+    }
+
+    fn parse_add(&mut self) -> Result<ExprValue, ExprError> {
+        let mut lhs = self.parse_mul()?;
+        loop {
+            let op = match self.peek() {
+                Some(o @ ("+" | "-")) => o.to_string(),
+                _ => break,
+            };
+            self.pos += 1;
+            let rhs = self.parse_mul()?;
+            let a = lhs.require_int()?;
+            let b = rhs.require_int()?;
+            let n = if op == "+" {
+                a.checked_add(b).ok_or_else(|| ExprError::new("integer overflow"))?
+            } else {
+                a.checked_sub(b).ok_or_else(|| ExprError::new("integer overflow"))?
+            };
+            lhs = ExprValue::int(n);
+        }
+        Ok(lhs)
+    }
+
+    fn parse_mul(&mut self) -> Result<ExprValue, ExprError> {
+        let mut lhs = self.parse_colon()?;
+        loop {
+            let op = match self.peek() {
+                Some(o @ ("*" | "/" | "%")) => o.to_string(),
+                _ => break,
+            };
+            self.pos += 1;
+            let rhs = self.parse_colon()?;
+            let a = lhs.require_int()?;
+            let b = rhs.require_int()?;
+            let n = match op.as_str() {
+                "*" => a.checked_mul(b).ok_or_else(|| ExprError::new("integer overflow"))?,
+                "/" => {
+                    if b == 0 {
+                        return Err(ExprError::new("division by zero"));
+                    }
+                    a.checked_div(b).ok_or_else(|| ExprError::new("integer overflow"))?
+                }
+                _ => {
+                    if b == 0 {
+                        return Err(ExprError::new("division by zero"));
+                    }
+                    a.checked_rem(b).ok_or_else(|| ExprError::new("integer overflow"))?
+                }
+            };
+            lhs = ExprValue::int(n);
+        }
+        Ok(lhs)
+    }
+
+    fn parse_colon(&mut self) -> Result<ExprValue, ExprError> {
+        let mut lhs = self.parse_primary()?;
+        while self.peek() == Some(":") {
+            self.pos += 1;
+            let rhs = self.parse_primary()?;
+            lhs = expr_match_value(&lhs.text, &rhs.text)?;
+        }
+        Ok(lhs)
+    }
+
+    fn parse_primary(&mut self) -> Result<ExprValue, ExprError> {
+        let tok = self
+            .peek()
+            .ok_or_else(|| ExprError::new("syntax error: missing operand"))?;
+        match tok {
+            "(" => {
+                self.pos += 1;
+                let value = self.parse_or()?;
+                if self.peek() != Some(")") {
+                    return Err(ExprError::new("syntax error: missing ')'"));
+                }
+                self.pos += 1;
+                Ok(value)
+            }
+            ")" => Err(ExprError::new("syntax error: unexpected argument ')'")),
+            "+" => {
+                self.pos += 1;
+                let raw = self
+                    .bump()
+                    .ok_or_else(|| ExprError::new("syntax error: missing argument after '+'"))?;
+                Ok(ExprValue::new(raw.to_string()))
+            }
+            "length" => {
+                self.pos += 1;
+                let value = self.parse_primary()?;
+                Ok(ExprValue::int(value.text.len() as i64))
+            }
+            "match" => {
+                self.pos += 1;
+                let text = self.parse_primary()?;
+                let pattern = self.parse_primary()?;
+                expr_match_value(&text.text, &pattern.text)
+            }
+            "substr" => {
+                self.pos += 1;
+                let text = self.parse_primary()?;
+                let pos = self.parse_primary()?.require_int()?;
+                let len = self.parse_primary()?.require_int()?;
+                let bytes = text.text.as_bytes();
+                let piece = if pos <= 0 || len <= 0 || pos as usize > bytes.len() {
+                    String::new()
+                } else {
+                    let start = (pos - 1) as usize;
+                    let end = start.saturating_add(len as usize).min(bytes.len());
+                    String::from_utf8_lossy(&bytes[start..end]).into_owned()
+                };
+                Ok(ExprValue::new(piece))
+            }
+            "index" => {
+                self.pos += 1;
+                let text = self.parse_primary()?;
+                let chars = self.parse_primary()?;
+                let set = chars.text.as_bytes();
+                let mut found = 0i64;
+                if !set.is_empty() {
+                    for (i, b) in text.text.as_bytes().iter().enumerate() {
+                        if set.contains(b) {
+                            found = (i + 1) as i64;
+                            break;
+                        }
+                    }
+                }
+                Ok(ExprValue::int(found))
+            }
+            _ => {
+                let raw = self.bump().unwrap();
+                Ok(ExprValue::new(raw.to_string()))
+            }
+        }
+    }
+}
+
+fn expr_cmd(args: &[String]) -> UtilOutput {
+    let toks: &[String] = if args.first().map(|s| s.as_str()) == Some("--") {
+        &args[1..]
+    } else {
+        if args.len() == 1 {
+            match args[0].as_str() {
+                "--help" => {
+                    return UtilOutput {
+                        stdout: b"Usage: expr EXPRESSION\n  or:  expr OPTION\n\n      --help\n         display this help and exit\n      --version\n         output version information and exit\n".to_vec(),
+                        stderr: Vec::new(),
+                        status: 0,
+                    };
+                }
+                "--version" => {
+                    return UtilOutput {
+                        stdout: b"expr (GNU coreutils)\n".to_vec(),
+                        stderr: Vec::new(),
+                        status: 0,
+                    };
+                }
+                _ => {}
+            }
+        }
+        args
+    };
+    if toks.is_empty() {
+        return UtilOutput::err(2, "expr: missing operand\n");
+    }
+    let mut parser = ExprParser { toks, pos: 0 };
+    let value = match parser.parse_or() {
+        Ok(v) => v,
+        Err(e) => return UtilOutput::err(2, format!("expr: {}\n", e.msg)),
+    };
+    if let Some(extra) = toks.get(parser.pos) {
+        return UtilOutput::err(
+            2,
+            format!("expr: syntax error: unexpected argument '{extra}'\n"),
+        );
+    }
+    let status = if value.truthy() { 0 } else { 1 };
+    let mut stdout = value.text.into_bytes();
+    stdout.push(b'\n');
+    UtilOutput { stdout, stderr: Vec::new(), status }
+}
 
 fn xargs(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut max_args: Option<usize> = None;
