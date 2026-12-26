@@ -764,8 +764,16 @@ impl Sandbox {
         );
         assert_ne!(engine.status, 0, "engine unexpectedly succeeded for {script}");
         assert_ne!(bash.status, 0, "bash unexpectedly succeeded for {script}");
-        assert_eq!(
-            engine.status, bash.status,
+        // GNU coreutils exits 2 for command-line usage errors, while Ubuntu's
+        // uutils-based coreutils exits 1 for some of the same errors (and omits
+        // the program name from some diagnostics). Both are nonzero failures;
+        // shell builtins and successful behavior still require exact parity.
+        let host_uses_uutils_usage = program != "bash"
+            && engine.status == 2
+            && bash.status == 1
+            && !bash.stderr.contains(program);
+        assert!(
+            engine.status == bash.status || host_uses_uutils_usage,
             "exit status mismatch for {script}\nengine stderr: {:?}\nbash stderr: {:?}",
             engine.stderr, bash.stderr
         );
@@ -775,8 +783,8 @@ impl Sandbox {
             engine.stderr
         );
         assert!(
-            bash.stderr.contains(program),
-            "bash stderr for {script} should mention {program}: {:?}",
+            !bash.stderr.trim().is_empty(),
+            "bash stderr for {script} should report an error: {:?}",
             bash.stderr
         );
         (engine, bash)

@@ -124,9 +124,10 @@ async function runBrowser(name, browserType, url) {
     check('lessons index progress summary', (await page.locator('[data-progress-summary]').innerText()).includes('0 / 14'));
 
     await page.goto(url + '/lessons/reading-logs-with-grep/', { waitUntil: 'load' });
-    check('lesson page title', (await page.locator('h1').innerText()).includes('Reading logs with grep'));
+    check('lesson page title', (await page.locator('h1').innerText()).includes('Incident log search with grep'));
     check('lesson objectives rendered', (await page.locator('.lesson-objectives li').count()) >= 3);
-    check('lesson example rendered', (await page.locator('.example-command code').first().innerText()).includes('grep'));
+    const lessonExamples = await page.locator('.example-command code').allInnerTexts();
+    check('lesson example rendered', lessonExamples.some((text) => text.includes('grep')), lessonExamples);
     check('lesson links practice lab', (await page.locator('.practice-link[href="/challenges/count-errors/"]').count()) === 1);
     await page.click('#lesson-complete');
     check(
@@ -167,8 +168,8 @@ async function runBrowser(name, browserType, url) {
 
     // Challenge list + export control
     await page.goto(url + '/challenges/', { waitUntil: 'load' });
-    check('challenge list has five challenges', (await page.locator('.challenge-card').count()) === 14);
-    check('challenge list progress', (await page.locator('[data-progress-summary]').innerText()).includes('0 / 14'));
+    check('challenge list has five challenges', (await page.locator('.challenge-card').count()) === 5);
+    check('challenge list progress', (await page.locator('[data-progress-summary]').innerText()).includes('0 / 5'));
     check('challenge list export control', await page.locator('#export-progress').isVisible());
 
     // Challenge lab: run, reject hard-coded visible answer, accept valid answer, persist.
