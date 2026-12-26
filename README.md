@@ -14,6 +14,7 @@ Anvesana is an interactive, browser-based Linux CLI learning and practice platfo
 ## Architecture
 
 - **Engine:** Rust workspace (`anvesana-vfs`, `anvesana-engine`, `anvesana-wasm`, `anvesana-cli`) compiled to a single-threaded `wasm32-unknown-unknown` module with zero host imports.
+- **Shell dialect:** `sh`, `bash`, and executable script files all run in the engine's single Bash-compatible teaching dialect (a practical POSIX/GNU subset, not full Bash). Supported script shebangs are `sh`, `bash`, `dash`, and `/usr/bin/env` forms of those shells; other interpreters fail loudly.
 - **Isolation:** commands run inside a browser Web Worker against an in-memory Rust VFS with quotas, symlinks, and snapshot/restore.
 - **Shared runtime:** guided challenges and Full Terminal use the same engine; modes differ only in configuration.
 - **Supervisor:** a worker supervisor handles active-command limits, timeout interruption, snapshot restore, and fail-closed crash handling.

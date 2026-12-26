@@ -57,6 +57,9 @@ fn run_script_inner(rt: &Runtime, script: &str, input: StdinBuf) -> ExecResult {
     // targets only the command that is currently executing.
     rt.cancel.store(false, std::sync::atomic::Ordering::Relaxed);
     *rt.last_pipeline_stats.borrow_mut() = None;
+    if rt.script_depth.get() == 0 {
+        rt.script_recursion_hit.set(false);
+    }
     let _ = rt.take_nounset_error();
     let stmts = match parse_script(script) {
         Ok(s) => s,
@@ -1611,6 +1614,276 @@ fn exec_simple(rt: &Runtime, cmd: &SimpleCmd, io: &Io) -> crate::syntax::Flow {
     }
 }
 
+#[derive(Debug, Default, Clone)]
+struct ShellFlags {
+    errexit: bool,
+    nounset: bool,
+}
+
+struct ShellInvocation {
+    command: Option<String>,
+    file: Option<String>,
+    arg0: String,
+    positional: Vec<String>,
+    flags: ShellFlags,
+}
+
+fn parse_shell_invocation(shell: &str, args: &[String]) -> Result<ShellInvocation, String> {
+    let mut flags = ShellFlags::default();
+    let mut i = 0usize;
+    let mut command_mode = false;
+    while i < args.len() {
+        let a = &args[i];
+        if a == "--" {
+            i += 1;
+            break;
+        }
+        if a == "-" {
+            break;
+        }
+        if a.starts_with('-') && a.len() > 1 {
+            for c in a[1..].chars() {
+                match c {
+                    'c' => command_mode = true,
+                    'e' => flags.errexit = true,
+                    'u' => flags.nounset = true,
+                    'x' | 'v' | 'f' | 'n' | 's' => {}
+                    _ => return Err(format!("{shell}: {a}: invalid option")),
+                }
+            }
+            i += 1;
+            if command_mode {
+                break;
+            }
+            continue;
+        }
+        break;
+    }
+    if command_mode {
+        if i >= args.len() {
+            return Err(format!("{shell}: -c: option requires an argument"));
+        }
+        let command = args[i].clone();
+        i += 1;
+        let arg0 = if i < args.len() {
+            let v = args[i].clone();
+            i += 1;
+            v
+        } else {
+            shell.to_string()
+        };
+        return Ok(ShellInvocation {
+            command: Some(command),
+            file: None,
+            arg0,
+            positional: args[i..].to_vec(),
+            flags,
+        });
+    }
+    if i < args.len() && args[i] != "-" {
+        let file = args[i].clone();
+        i += 1;
+        return Ok(ShellInvocation {
+            command: None,
+            file: Some(file.clone()),
+            arg0: file,
+            positional: args[i..].to_vec(),
+            flags,
+        });
+    }
+    if i < args.len() && args[i] == "-" {
+        i += 1;
+    }
+    Ok(ShellInvocation {
+        command: None,
+        file: None,
+        arg0: shell.to_string(),
+        positional: args[i..].to_vec(),
+        flags,
+    })
+}
+
+fn parse_shebang(script: &str) -> Result<Option<ShellFlags>, String> {
+    if !script.starts_with("#!") {
+        return Ok(None);
+    }
+    let first = script.lines().next().unwrap_or("");
+    let line = first.trim_end_matches('\r');
+    let rest = line[2..].trim();
+    let tokens: Vec<&str> = rest.split_whitespace().collect();
+    if tokens.is_empty() {
+        return Err("unsupported interpreter: empty shebang".to_string());
+    }
+    let mut interp = tokens[0];
+    let mut extra: Vec<&str> = tokens[1..].to_vec();
+    if interp.rsplit('/').next().unwrap_or(interp) == "env" {
+        let mut idx = 0usize;
+        while idx < extra.len() && (extra[idx].starts_with('-') || extra[idx].contains('=')) {
+            idx += 1;
+        }
+        if idx >= extra.len() {
+            return Err(format!("unsupported interpreter '{interp}'"));
+        }
+        interp = extra[idx];
+        idx += 1;
+        extra = extra[idx..].to_vec();
+    }
+    let base = interp.rsplit('/').next().unwrap_or(interp);
+    if !matches!(base, "sh" | "bash" | "dash") {
+        return Err(format!("unsupported interpreter '{interp}'"));
+    }
+    let mut flags = ShellFlags::default();
+    for tok in extra {
+        if !tok.starts_with('-') || tok == "-" {
+            continue;
+        }
+        for c in tok[1..].chars() {
+            match c {
+                'e' => flags.errexit = true,
+                'u' => flags.nounset = true,
+                'x' | 'v' | 'f' | 'n' | 's' => {}
+                'c' => return Err(format!("unsupported shebang option '{tok}'")),
+                _ => return Err(format!("unsupported shebang option '{tok}'")),
+            }
+        }
+    }
+    Ok(Some(flags))
+}
+
+/// Run a shell/script body in an isolated subshell. The engine has one
+/// Bash-compatible teaching dialect; `sh`, `bash`, `dash`, `/bin/sh`, and
+/// `/usr/bin/env bash` script entry points all execute in that dialect.
+fn execute_script_text(
+    rt: &Runtime,
+    script: &str,
+    arg0: String,
+    positional: Vec<String>,
+    flags: ShellFlags,
+    io: &Io,
+) -> crate::syntax::Flow {
+    use crate::syntax::Flow;
+    let depth = rt.script_depth.get();
+    if depth >= rt.limits.max_depth {
+        rt.limit_hit.set(true);
+        rt.script_recursion_hit.set(true);
+        let _ = emit(
+            &io.err,
+            format!("{arg0}: maximum script recursion depth exceeded\n").as_bytes(),
+        );
+        rt.vars.borrow_mut().last_status = 1;
+        return Flow::Exit(1);
+    }
+    rt.script_depth.set(depth + 1);
+    let sub = rt.subshell();
+    sub.set_arg0(arg0);
+    sub.set_positional(positional);
+    {
+        let mut opts = sub.options.borrow_mut();
+        if flags.errexit {
+            opts.errexit = true;
+        }
+        if flags.nounset {
+            opts.nounset = true;
+        }
+    }
+    let res = run_script(&sub, script, io.input.remaining());
+    rt.script_depth.set(depth);
+    let _ = emit(&io.out, &res.stdout);
+    let _ = emit(&io.err, &res.stderr);
+    rt.vars.borrow_mut().last_status = res.status;
+    if rt.script_recursion_hit.get() {
+        Flow::Exit(if res.status == 0 { 1 } else { res.status })
+    } else {
+        Flow::Normal
+    }
+}
+
+fn dispatch_shell(rt: &Runtime, shell: &str, args: &[String], io: &Io) -> crate::syntax::Flow {
+    use crate::syntax::Flow;
+    let inv = match parse_shell_invocation(shell, args) {
+        Ok(inv) => inv,
+        Err(msg) => {
+            let _ = emit(&io.err, format!("{msg}\n").as_bytes());
+            rt.vars.borrow_mut().last_status = 2;
+            return Flow::Normal;
+        }
+    };
+    if let Some(command) = inv.command {
+        return execute_script_text(rt, &command, inv.arg0, inv.positional, inv.flags, io);
+    }
+    if let Some(path) = inv.file {
+        let data = if path == "-" {
+            Ok(io.input.remaining())
+        } else {
+            rt.vfs.borrow().read_file(&path)
+        };
+        match data {
+            Ok(bytes) => {
+                let script = String::from_utf8_lossy(&bytes).into_owned();
+                return execute_script_text(rt, &script, inv.arg0, inv.positional, inv.flags, io);
+            }
+            Err(e) => {
+                let _ = emit(&io.err, format!("{shell}: {path}: {e}\n").as_bytes());
+                rt.vars.borrow_mut().last_status = if matches!(e, anvesana_vfs::VfsError::NotFound(_)) {
+                    127
+                } else {
+                    1
+                };
+                return Flow::Normal;
+            }
+        }
+    }
+    let bytes = io.input.remaining();
+    let script = String::from_utf8_lossy(&bytes).into_owned();
+    execute_script_text(rt, &script, inv.arg0, inv.positional, inv.flags, io)
+}
+
+fn dispatch_path_command(rt: &Runtime, name: &str, args: &[String], io: &Io) -> crate::syntax::Flow {
+    use crate::syntax::Flow;
+    let meta = match rt.vfs.borrow().metadata(name) {
+        Ok(m) => m,
+        Err(e) => {
+            let _ = emit(&io.err, format!("{name}: {e}\n").as_bytes());
+            rt.vars.borrow_mut().last_status = 127;
+            return Flow::Normal;
+        }
+    };
+    if meta.kind == "dir" {
+        let _ = emit(&io.err, format!("{name}: Is a directory\n").as_bytes());
+        rt.vars.borrow_mut().last_status = 126;
+        return Flow::Normal;
+    }
+    if meta.mode & 0o111 == 0 {
+        let _ = emit(&io.err, format!("{name}: Permission denied\n").as_bytes());
+        rt.vars.borrow_mut().last_status = 126;
+        return Flow::Normal;
+    }
+    let data = match rt.vfs.borrow().read_file(name) {
+        Ok(d) => d,
+        Err(e) => {
+            let _ = emit(&io.err, format!("{name}: {e}\n").as_bytes());
+            rt.vars.borrow_mut().last_status = 126;
+            return Flow::Normal;
+        }
+    };
+    let script = String::from_utf8_lossy(&data).into_owned();
+    match parse_shebang(&script) {
+        Ok(flags) => execute_script_text(
+            rt,
+            &script,
+            name.to_string(),
+            args.to_vec(),
+            flags.unwrap_or_default(),
+            io,
+        ),
+        Err(msg) => {
+            let _ = emit(&io.err, format!("{name}: {msg}\n").as_bytes());
+            rt.vars.borrow_mut().last_status = 126;
+            Flow::Normal
+        }
+    }
+}
+
 fn dispatch_command(rt: &Runtime, name: &str, args: &[String], io: &Io) -> crate::syntax::Flow {
     use crate::syntax::Flow;
     // functions
@@ -1641,23 +1914,10 @@ fn dispatch_command(rt: &Runtime, name: &str, args: &[String], io: &Io) -> crate
         return Flow::Normal;
     }
     if name == "sh" || name == "bash" {
-        let mut script = None;
-        let mut i = 0usize;
-        while i < args.len() {
-            if args[i] == "-c" {
-                if i + 1 < args.len() { script = Some(args[i + 1].clone()); }
-                break;
-            }
-            i += 1;
-        }
-        if let Some(sc) = script {
-            let sub = rt.subshell();
-            let res = run_script(&sub, &sc, io.input.remaining());
-            let _ = emit(&io.out, &res.stdout);
-            let _ = emit(&io.err, &res.stderr);
-            rt.vars.borrow_mut().last_status = res.status;
-            return Flow::Normal;
-        }
+        return dispatch_shell(rt, name, args, io);
+    }
+    if name.contains('/') {
+        return dispatch_path_command(rt, name, args, io);
     }
     if utils::is_utility(name) {
         let res = run_utility_in_shell(rt, name, args, io);
@@ -1744,6 +2004,10 @@ pub fn exec_argv_capture(rt: &Runtime, argv: &[String], stdin: Vec<u8>) -> UtilO
             }
             BuiltinResult::Flow(f) => f,
         }
+    } else if name == "sh" || name == "bash" {
+        dispatch_shell(&sub, name, args, &io)
+    } else if name.contains('/') {
+        dispatch_path_command(&sub, name, args, &io)
     } else if utils::is_utility(name) {
         let res = run_utility_in_shell(&sub, name, args, &io);
         let _ = emit(&io.out, &res.stdout);
