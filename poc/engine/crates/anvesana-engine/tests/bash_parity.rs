@@ -107,6 +107,28 @@ impl Drop for Sandbox {
 }
 
 #[test]
+fn source_arguments_and_heredoc_dash_strip_tabs_like_bash() {
+    let mut sb = Sandbox::new(&[(
+        "s.sh",
+        "printf 'argc=%s one=%s all=%s\\n' \"$#\" \"$1\" \"$*\"\nreturn 7\n",
+    )]);
+    let script = concat!(
+        "set -- outer1 outer2\n",
+        ". ./s.sh a 'b c'\n",
+        "echo status=$?\n",
+        "printf 'after argc=%s one=%s all=%s\\n' \"$#\" \"$1\" \"$*\"\n",
+        "cat <<-EOF\n",
+        "\thello there\n",
+        "\t\tindented\n",
+        "\tEOF\n",
+        "cat <<-'Q'\n",
+        "\tliteral $HOME\n",
+        "\tQ\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
 fn redirection_digit_is_fd_only_when_adjacent() {
     let mut sb = Sandbox::new(&[("a.log", "first\nsecond\nthird\n")]);
     let script = concat!(

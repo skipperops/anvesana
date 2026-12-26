@@ -2082,12 +2082,20 @@ fn exec_builtin(rt: &Runtime, name: &str, args: &[String], io: &Io) -> BuiltinRe
         }
         "source" | "." => {
             if args.is_empty() { return BuiltinResult::Status(1); }
-            match rt.vfs.borrow().read_file(&args[0]) {
+            let saved_pos = if args.len() > 1 {
+                let saved = rt.positional_snapshot();
+                rt.set_positional(args[1..].to_vec());
+                Some(saved)
+            } else {
+                None
+            };
+            let result = match rt.vfs.borrow().read_file(&args[0]) {
                 Ok(data) => {
                     let script = String::from_utf8_lossy(&data).into_owned();
                     match parse_script(&script) {
                         Ok(stmts) => match exec_stmts(rt, &stmts, io) {
                             Flow::Normal => BuiltinResult::Status(rt.vars.borrow().last_status),
+                            Flow::Return(n) => BuiltinResult::Status(n),
                             other => BuiltinResult::Flow(other),
                         },
                         Err(e) => {
@@ -2100,7 +2108,11 @@ fn exec_builtin(rt: &Runtime, name: &str, args: &[String], io: &Io) -> BuiltinRe
                     let _ = emit(&io.err, format!("source: {}: {e}\n", args[0]).as_bytes());
                     BuiltinResult::Status(1)
                 }
+            };
+            if let Some(saved) = saved_pos {
+                rt.set_positional(saved);
             }
+            result
         }
         "let" => {
             let mut last = 0i64;

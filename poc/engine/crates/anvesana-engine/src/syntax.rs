@@ -147,11 +147,11 @@ impl<'a> Lexer<'a> {
                     line.push(c);
                 }
                 let had_newline = self.chars.get(self.pos.saturating_sub(1)) == Some(&'\n');
-                let cmp = if strip_tabs { line.trim_start_matches('\t').to_string() } else { line.clone() };
+                let cmp = if strip_tabs { line.trim_start_matches('\t') } else { line.as_str() };
                 if cmp == delim {
                     break;
                 }
-                body.push_str(&line);
+                body.push_str(cmp);
                 if had_newline { body.push('\n'); }
             }
             if let Some(Tok::HereDoc { body: b, .. }) = self.toks.get_mut(tok_idx) {
