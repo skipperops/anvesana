@@ -41,6 +41,79 @@ async function typeTerminalCommand(page, hostSel, command) {
   );
 }
 
+async function pasteTerminal(page, hostSel, text) {
+  await page.locator(hostSel).click({ position: { x: 80, y: 70 } });
+  await page.evaluate(
+    ([sel, payload]) => {
+      const textarea = document.querySelector(`${sel} .xterm-helper-textarea`);
+      if (!textarea) throw new Error('xterm textarea missing');
+      textarea.focus();
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', {
+        value: {
+          getData: (type) => (type === 'text/plain' ? payload : ''),
+        },
+      });
+      textarea.dispatchEvent(event);
+    },
+    [hostSel, text],
+  );
+}
+
+async function runContinuation(page, hostSel, name) {
+  const before = Number((await page.locator(hostSel).getAttribute('data-shell-command-count')) || 0);
+  await page.locator(hostSel).click({ position: { x: 80, y: 70 } });
+  await page.keyboard.type('for item in alpha beta');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    ([sel, prev]) => {
+      const el = document.querySelector(sel);
+      return (
+        !!el &&
+        el.dataset.shellContinuation === 'true' &&
+        Number(el.dataset.shellCommandCount || 0) === prev &&
+        el.dataset.shellState === 'idle'
+      );
+    },
+    [hostSel, before],
+    { timeout: 5000 },
+  );
+  await waitTerminal(page, hostSel, '> ');
+  const promptText = await page.locator(hostSel).innerText();
+  await page.keyboard.type('do');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    ([sel]) => document.querySelector(sel)?.dataset.shellContinuation === 'true',
+    [hostSel],
+    { timeout: 5000 },
+  );
+  await page.keyboard.type(`echo "${name}:$item" | tr a-z A-Z`);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    ([sel]) => document.querySelector(sel)?.dataset.shellContinuation === 'true',
+    [hostSel],
+    { timeout: 5000 },
+  );
+  await page.keyboard.type('done');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    ([sel, prev]) => {
+      const el = document.querySelector(sel);
+      return (
+        !!el &&
+        Number(el.dataset.shellCommandCount || 0) > prev &&
+        el.dataset.shellState === 'idle' &&
+        el.dataset.shellContinuation !== 'true'
+      );
+    },
+    [hostSel, before],
+    { timeout: 30000 },
+  );
+  await waitTerminal(page, hostSel, `${name.toUpperCase()}:ALPHA`);
+  const after = Number((await page.locator(hostSel).getAttribute('data-shell-command-count')) || 0);
+  return { before, after, promptText };
+}
+
 async function runBrowser(name, browserType, url) {
   const browser = await browserType.launch({ headless: true });
   const context = await browser.newContext();
@@ -250,6 +323,42 @@ async function runBrowser(name, browserType, url) {
       Storage.prototype.setItem = window.__origSetItem;
     });
 
+    const challengeLoop = await runContinuation(page, '#challenge-terminal', 'challenge');
+    check(
+      'challenge terminal shows continuation prompt for incomplete command',
+      challengeLoop.promptText.includes('> '),
+      challengeLoop.promptText.slice(-200),
+    );
+    check(
+      'challenge terminal submits completed multiline command once',
+      challengeLoop.after === challengeLoop.before + 1,
+      challengeLoop,
+    );
+    const challengePasteBefore = Number(
+      (await page.locator('#challenge-terminal').getAttribute('data-shell-command-count')) || 0,
+    );
+    await pasteTerminal(
+      page,
+      '#challenge-terminal',
+      'echo paste-one | tr a-z A-Z\necho paste-two | tr a-z A-Z\n',
+    );
+    await page.waitForFunction(
+      (prev) => {
+        const el = document.querySelector('#challenge-terminal');
+        return (
+          !!el &&
+          Number(el.dataset.shellCommandCount || 0) >= prev + 2 &&
+          el.dataset.shellState === 'idle' &&
+          el.dataset.shellContinuation !== 'true'
+        );
+      },
+      challengePasteBefore,
+      { timeout: 30000 },
+    );
+    await waitTerminal(page, '#challenge-terminal', 'PASTE-ONE');
+    await waitTerminal(page, '#challenge-terminal', 'PASTE-TWO');
+    check('challenge terminal multi-line paste runs every line', true);
+
     // Full Terminal: IndexedDB persistence and two-tab writer lock.
     await page.goto(url + '/terminal/', { waitUntil: 'load' });
     await waitState(page, '#terminal-root', 'ready');
@@ -379,6 +488,42 @@ async function runBrowser(name, browserType, url) {
       { timeout: 15000 },
     );
     check('restored history entry can be executed after reload', true);
+
+    const terminalLoop = await runContinuation(page, '#terminal-host', 'terminal');
+    check(
+      'full terminal shows continuation prompt for incomplete command',
+      terminalLoop.promptText.includes('> '),
+      terminalLoop.promptText.slice(-200),
+    );
+    check(
+      'full terminal submits completed multiline command once',
+      terminalLoop.after === terminalLoop.before + 1,
+      terminalLoop,
+    );
+    const terminalPasteBefore = Number(
+      (await page.locator('#terminal-host').getAttribute('data-shell-command-count')) || 0,
+    );
+    await pasteTerminal(
+      page,
+      '#terminal-host',
+      'echo paste-one | tr a-z A-Z\necho paste-two | tr a-z A-Z\n',
+    );
+    await page.waitForFunction(
+      (prev) => {
+        const el = document.querySelector('#terminal-host');
+        return (
+          !!el &&
+          Number(el.dataset.shellCommandCount || 0) >= prev + 2 &&
+          el.dataset.shellState === 'idle' &&
+          el.dataset.shellContinuation !== 'true'
+        );
+      },
+      terminalPasteBefore,
+      { timeout: 30000 },
+    );
+    await waitTerminal(page, '#terminal-host', 'PASTE-ONE');
+    await waitTerminal(page, '#terminal-host', 'PASTE-TWO');
+    check('full terminal multi-line paste runs every line', true);
 
     // Simulated persistence failure: command runs, save error is visible, retry clears it.
     await page.evaluate(() => {

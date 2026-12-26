@@ -18,7 +18,7 @@
       ],
       "examples": [
         {
-          "command": "set -e; echo \"building\"; false; echo \"deploying\"",
+          "command": "(set -e; echo \"building\"; false; echo \"deploying\")",
           "output": "building"
         }
       ],

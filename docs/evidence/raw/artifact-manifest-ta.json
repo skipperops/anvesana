@@ -8,8 +8,8 @@
     },
     {
       "path": "engine.wasm",
-      "bytes": 1826507,
-      "sha256": "9314be1b569df79efb4fa62fb4b829321c595b50e097f89a80beff5421223190"
+      "bytes": 1842637,
+      "sha256": "310f06bc2d7adee4f1fa148627d30364020272640c9defa31568bc0d5fbf639d"
     },
     {
       "path": "worker.js",
@@ -17,5 +17,5 @@
       "sha256": "d9d4f687d63c4ed7e4c840e61b584b89b6c2953b25ba8d0aadce76889106c896"
     }
   ],
-  "manifestSha256": "88cb80eb69e9ed2ba0b5ea694c2f7ec12d40b084d4603b103b9ef161f4085d5b"
+  "manifestSha256": "95b957bc86c109b8aba62ad4a1899c463408728db2a2c9d3a250a1d8902e8877"
 }

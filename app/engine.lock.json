@@ -4,8 +4,8 @@
   "worker": "engine/worker.js",
   "files": {
     "engine.wasm": {
-      "bytes": 1826507,
-      "sha256": "9314be1b569df79efb4fa62fb4b829321c595b50e097f89a80beff5421223190"
+      "bytes": 1842637,
+      "sha256": "310f06bc2d7adee4f1fa148627d30364020272640c9defa31568bc0d5fbf639d"
     },
     "engine.js": {
       "bytes": 1937,

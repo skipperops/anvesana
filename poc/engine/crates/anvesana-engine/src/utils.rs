@@ -40,7 +40,7 @@ pub fn is_utility(name: &str) -> bool {
         "grep" | "egrep" | "fgrep" | "sed" | "find" | "xargs" | "cat" | "wc" | "cut" | "sort"
             | "uniq" | "tr" | "head" | "tail" | "seq" | "echo" | "printf" | "tee" | "basename"
             | "dirname" | "ls" | "pwd" | "true" | "false" | "env" | "touch" | "mkdir" | "rm"
-            | "cp" | "mv" | "ln" | "yes" | "awk" | "sleep" | "expr" | "test" | "["
+            | "cp" | "mv" | "ln" | "yes" | "awk" | "sleep" | "expr" | "test" | "[" | "chmod"
     )
 }
 
@@ -78,6 +78,7 @@ pub fn run_utility(name: &str, args: &[String], ctx: &mut UtilCtx) -> UtilOutput
         "yes" => yes(args, ctx),
         "sleep" => sleep(args),
         "expr" => expr_cmd(args),
+        "chmod" => chmod(args, ctx),
         _ => UtilOutput::err(127, format!("{name}: command not found\n")),
     }
 }
@@ -2893,6 +2894,192 @@ fn env_util(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     UtilOutput { stdout: out, stderr: err, status }
 }
 
+fn parse_chmod_mode(spec: &str, current: u32, is_dir: bool) -> Result<u32, String> {
+    if spec.is_empty() {
+        return Err("invalid mode: ''".to_string());
+    }
+    if spec.chars().all(|c| c.is_ascii_digit()) {
+        let val = u32::from_str_radix(spec, 8)
+            .map_err(|_| format!("invalid mode: '{spec}'"))?;
+        if val > 0o7777 {
+            return Err(format!("invalid mode: '{spec}'"));
+        }
+        return Ok(val);
+    }
+    let mut mode = current;
+    for clause in spec.split(',') {
+        if clause.is_empty() {
+            return Err(format!("invalid mode: '{spec}'"));
+        }
+        let chars: Vec<char> = clause.chars().collect();
+        let mut i = 0usize;
+        let mut who = 0u8;
+        while i < chars.len() {
+            match chars[i] {
+                'u' => { who |= 1; i += 1; }
+                'g' => { who |= 2; i += 1; }
+                'o' => { who |= 4; i += 1; }
+                'a' => { who |= 7; i += 1; }
+                _ => break,
+            }
+        }
+        if who == 0 {
+            who = 7;
+        }
+        if i >= chars.len() {
+            return Err(format!("invalid mode: '{spec}'"));
+        }
+        while i < chars.len() {
+            let op = chars[i];
+            if !matches!(op, '+' | '-' | '=') {
+                return Err(format!("invalid mode: '{spec}'"));
+            }
+            i += 1;
+            let mut perms = Vec::new();
+            while i < chars.len() && !matches!(chars[i], '+' | '-' | '=') {
+                perms.push(chars[i]);
+                i += 1;
+            }
+            let mut bits = 0u32;
+            let shifts: [(u8, u32); 3] = [(1, 6), (2, 3), (4, 0)];
+            for &(wbit, shift) in &shifts {
+                if who & wbit == 0 {
+                    continue;
+                }
+                for &p in &perms {
+                    match p {
+                        'r' => bits |= 4 << shift,
+                        'w' => bits |= 2 << shift,
+                        'x' => bits |= 1 << shift,
+                        'X' => {
+                            if is_dir || mode & 0o111 != 0 {
+                                bits |= 1 << shift;
+                            }
+                        }
+                        's' => {
+                            if wbit == 1 {
+                                bits |= 0o4000;
+                            } else if wbit == 2 {
+                                bits |= 0o2000;
+                            }
+                        }
+                        't' => bits |= 0o1000,
+                        _ => return Err(format!("invalid mode: '{spec}'")),
+                    }
+                }
+            }
+            match op {
+                '+' => mode |= bits,
+                '-' => mode &= !bits,
+                '=' => {
+                    let mut clear = 0u32;
+                    for &(wbit, shift) in &shifts {
+                        if who & wbit != 0 {
+                            clear |= 0o7 << shift;
+                            if wbit == 1 {
+                                clear |= 0o4000;
+                            } else if wbit == 2 {
+                                clear |= 0o2000;
+                            }
+                        }
+                    }
+                    if who & 4 != 0 {
+                        clear |= 0o1000;
+                    }
+                    mode = (mode & !clear) | bits;
+                }
+                _ => {}
+            }
+        }
+    }
+    Ok(mode & 0o7777)
+}
+
+fn chmod(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
+    let mut recursive = false;
+    let mut operands: Vec<String> = Vec::new();
+    let mut end_opts = false;
+    for a in args {
+        if operands.is_empty() && !end_opts {
+            if a == "--" {
+                end_opts = true;
+                continue;
+            }
+            if a == "-R" || a == "--recursive" {
+                recursive = true;
+                continue;
+            }
+            if a == "-f" || a == "--silent" || a == "--quiet"
+                || a == "-v" || a == "--verbose"
+            {
+                continue;
+            }
+        }
+        operands.push(a.clone());
+    }
+    if operands.len() < 2 {
+        return UtilOutput::err(1, "chmod: missing operand\n");
+    }
+    let spec = operands[0].clone();
+    let paths = &operands[1..];
+    let mut out_paths: Vec<(String, bool)> = Vec::new();
+    let mut err = Vec::new();
+    let mut status = 0;
+
+    fn collect(vfs: &Vfs, path: &str, recursive: bool, out: &mut Vec<(String, bool)>) -> Result<(), VfsError> {
+        let meta = vfs.metadata(path)?;
+        let is_dir = meta.kind == "dir";
+        out.push((path.to_string(), is_dir));
+        if recursive && is_dir {
+            let entries = vfs.readdir(path)?;
+            for e in entries {
+                if e.name == "." || e.name == ".." {
+                    continue;
+                }
+                let child = join_path(path, &e.name);
+                let child_is_dir = vfs.lstat(&child).map(|m| m.kind == "dir").unwrap_or(false);
+                if child_is_dir {
+                    collect(vfs, &child, true, out)?;
+                } else {
+                    out.push((child, false));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    for p in paths {
+        match collect(&ctx.vfs.borrow(), p, recursive, &mut out_paths) {
+            Ok(()) => {}
+            Err(e) => {
+                err.extend_from_slice(format!("chmod: cannot access '{p}': {}\n", vfs_error_reason(&e)).as_bytes());
+                status = 1;
+            }
+        }
+    }
+    for (path, is_dir) in out_paths {
+        let meta = match ctx.vfs.borrow().metadata(&path) {
+            Ok(m) => m,
+            Err(e) => {
+                err.extend_from_slice(format!("chmod: cannot access '{path}': {}\n", vfs_error_reason(&e)).as_bytes());
+                status = 1;
+                continue;
+            }
+        };
+        let mode = match parse_chmod_mode(&spec, meta.mode, is_dir) {
+            Ok(m) => m,
+            Err(e) => {
+                return UtilOutput::err(1, format!("chmod: {e}\n"));
+            }
+        };
+        if let Err(e) = ctx.vfs.borrow_mut().set_mode(&path, mode) {
+            err.extend_from_slice(format!("chmod: changing permissions of '{path}': {}\n", vfs_error_reason(&e)).as_bytes());
+            status = 1;
+        }
+    }
+    UtilOutput { stdout: Vec::new(), stderr: err, status }
+}
+
 fn touch(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut no_create = false;
     let mut paths = Vec::new();
@@ -3465,8 +3652,8 @@ fn find_has_action(e: &FindExpr) -> bool {
     }
 }
 
-fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>, print_default: bool, maxdepth: usize, mindepth: usize) -> bool {
-    match e {
+fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>, print_default: bool, maxdepth: usize, mindepth: usize) -> Result<bool, String> {
+    Ok(match e {
         FindExpr::True => true,
         FindExpr::Name(pat, insensitive) => {
             let base = ent.path.rsplit('/').next().unwrap_or(&ent.path);
@@ -3480,6 +3667,12 @@ fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>
         FindExpr::Type(t) => ent.kind == *t,
         FindExpr::Empty => ent.size == 0 && (ent.kind == 'f' || ent.kind == 'd'),
         FindExpr::Size(cmp, unit) => {
+            if ent.kind == 'd' {
+                return Err(format!(
+                    "-size cannot be evaluated for directory '{}' (directory sizes are not supported)",
+                    ent.path
+                ));
+            }
             let units = if ent.size == 0 {
                 0
             } else {
@@ -3555,22 +3748,22 @@ fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>
                 let (status, o, e) = (ctx.exec)(&replaced, &[]);
                 out.extend_from_slice(&o);
                 if !e.is_empty() { /* stderr handled by caller? append to out is wrong */ }
-                return status == 0;
+                return Ok(status == 0);
             }
             true
         }
-        FindExpr::Not(x) => !find_eval(x, ent, ctx, out, print_default, maxdepth, mindepth),
+        FindExpr::Not(x) => !find_eval(x, ent, ctx, out, print_default, maxdepth, mindepth)?,
         FindExpr::And(a, b) => {
-            let ra = find_eval(a, ent, ctx, out, print_default, maxdepth, mindepth);
-            if !ra { return false; }
-            find_eval(b, ent, ctx, out, print_default, maxdepth, mindepth)
+            let ra = find_eval(a, ent, ctx, out, print_default, maxdepth, mindepth)?;
+            if !ra { return Ok(false); }
+            find_eval(b, ent, ctx, out, print_default, maxdepth, mindepth)?
         }
         FindExpr::Or(a, b) => {
-            let ra = find_eval(a, ent, ctx, out, print_default, maxdepth, mindepth);
-            if ra { return true; }
-            find_eval(b, ent, ctx, out, print_default, maxdepth, mindepth)
+            let ra = find_eval(a, ent, ctx, out, print_default, maxdepth, mindepth)?;
+            if ra { return Ok(true); }
+            find_eval(b, ent, ctx, out, print_default, maxdepth, mindepth)?
         }
-    }
+    })
 }
 
 fn find(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
@@ -3646,10 +3839,14 @@ fn find(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let _ = &mut err;
     for ent in &entries {
         if ent.depth < mindepth || ent.depth > maxdepth { continue; }
-        let matched = find_eval(&expr, ent, ctx, &mut out, true, maxdepth, mindepth);
-        if matched && !has_action {
-            out.extend_from_slice(ent.path.as_bytes());
-            out.push(b'\n');
+        match find_eval(&expr, ent, ctx, &mut out, true, maxdepth, mindepth) {
+            Ok(matched) => {
+                if matched && !has_action {
+                    out.extend_from_slice(ent.path.as_bytes());
+                    out.push(b'\n');
+                }
+            }
+            Err(e) => return UtilOutput::err(1, format!("find: {e}\n")),
         }
     }
     UtilOutput { stdout: out, stderr: Vec::new(), status: 0 }

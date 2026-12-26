@@ -381,6 +381,144 @@ async function expectActiveRejected(runtime, pattern) {
   }
 }
 
+// 9. Incomplete compound commands use a continuation prompt and submit once.
+{
+  const ctx = makeRuntime();
+  await bootContext(ctx);
+  const fakeTerm = ctx.runtime.term;
+  const before = Number(ctx.terminalHost.dataset.shellCommandCount);
+  fakeTerm.emit('for n in alpha beta');
+  fakeTerm.emit('\r');
+  await flush(2);
+  check(
+    'incomplete loop shows continuation prompt without submitting',
+    fakeTerm.out.includes('> ') &&
+      !ctx.worker.messages.some((message) => message.type === 'exec') &&
+      Number(ctx.terminalHost.dataset.shellCommandCount) === before,
+    { out: fakeTerm.out, messages: ctx.worker.messages, count: ctx.terminalHost.dataset.shellCommandCount },
+  );
+  fakeTerm.emit('do\r');
+  await flush(2);
+  check(
+    'continuation stays active until compound command closes',
+    !ctx.worker.messages.some((message) => message.type === 'exec') && fakeTerm.out.includes('> '),
+    { out: fakeTerm.out, messages: ctx.worker.messages },
+  );
+  fakeTerm.emit('echo "item:$n"\r');
+  await flush(2);
+  check(
+    'continuation still active after loop body',
+    !ctx.worker.messages.some((message) => message.type === 'exec'),
+    ctx.worker.messages,
+  );
+  fakeTerm.emit('done\r');
+  await flush(2);
+  const exec = ctx.worker.lastOfType('exec');
+  check(
+    'complete multiline command submits once with full source',
+    !!exec &&
+      exec.cmdline === 'for n in alpha beta\ndo\necho "item:$n"\ndone' &&
+      Number(ctx.terminalHost.dataset.shellCommandCount) === before + 1,
+    { exec, count: ctx.terminalHost.dataset.shellCommandCount },
+  );
+  ctx.worker.emit({
+    type: 'response',
+    id: exec.id,
+    response: {
+      ok: true,
+      stdout: 'item:alpha\nitem:beta\n',
+      stderr: '',
+      exitStatus: 0,
+      events: [{ type: 'stdout', data: 'item:alpha\nitem:beta\n' }],
+    },
+  });
+  await flush(4);
+  check(
+    'multiline command returns shell to idle after response',
+    ctx.terminalHost.dataset.shellState === 'idle' && fakeTerm.out.includes('item:beta'),
+    { state: ctx.terminalHost.dataset.shellState, out: fakeTerm.out },
+  );
+}
+
+// 10. Multi-line paste runs every pasted line instead of dropping the tail.
+{
+  const ctx = makeRuntime();
+  await bootContext(ctx);
+  const fakeTerm = ctx.runtime.term;
+  const before = Number(ctx.terminalHost.dataset.shellCommandCount);
+  fakeTerm.emit('echo paste-one\recho paste-two\r');
+  await flush(2);
+  const execsBefore = ctx.worker.messages.filter((message) => message.type === 'exec');
+  check(
+    'multi-line paste submits first command immediately',
+    execsBefore.length === 1 && execsBefore[0].cmdline === 'echo paste-one',
+    execsBefore,
+  );
+  ctx.worker.emit({
+    type: 'response',
+    id: execsBefore[0].id,
+    response: { ok: true, stdout: 'paste-one\n', stderr: '', exitStatus: 0, events: [{ type: 'stdout', data: 'paste-one\n' }] },
+  });
+  await flush(4);
+  const execsAfter = ctx.worker.messages.filter((message) => message.type === 'exec');
+  check(
+    'multi-line paste queues and submits the remaining line',
+    execsAfter.length === 2 && execsAfter[1].cmdline === 'echo paste-two',
+    execsAfter,
+  );
+  ctx.worker.emit({
+    type: 'response',
+    id: execsAfter[1].id,
+    response: { ok: true, stdout: 'paste-two\n', stderr: '', exitStatus: 0, events: [{ type: 'stdout', data: 'paste-two\n' }] },
+  });
+  await flush(4);
+  check(
+    'multi-line paste runs all lines and returns idle',
+    Number(ctx.terminalHost.dataset.shellCommandCount) === before + 2 &&
+      ctx.terminalHost.dataset.shellState === 'idle' &&
+      fakeTerm.out.includes('paste-one') &&
+      fakeTerm.out.includes('paste-two'),
+    { count: ctx.terminalHost.dataset.shellCommandCount, state: ctx.terminalHost.dataset.shellState, out: fakeTerm.out },
+  );
+}
+
+// 11. Shell completeness detects common continuations and completed commands.
+{
+  const { commandNeedsContinuation } = await loadTsModule('src/lib/shell-completeness.ts');
+  const incomplete = [
+    'for x in 1 2',
+    'if true',
+    'if true; then',
+    'while true; do echo x',
+    'case x in',
+    'echo "unterminated',
+    "echo 'unterminated",
+    'echo $(date',
+    'echo `date',
+    'cat <<EOF',
+    'cat <<EOF\nhello',
+    'echo foo \\',
+    'echo one |',
+    'echo one &&',
+  ];
+  for (const source of incomplete) {
+    check(`completeness waits for: ${JSON.stringify(source)}`, commandNeedsContinuation(source), source);
+  }
+  const complete = [
+    'echo ok',
+    'for x in 1 2; do echo $x; done',
+    'if true; then echo yes; fi',
+    'echo "closed"',
+    'echo $(date)',
+    'cat <<EOF\nhello\nEOF',
+    '{ echo hi; }',
+    'echo one | cat',
+  ];
+  for (const source of complete) {
+    check(`completeness submits: ${JSON.stringify(source)}`, !commandNeedsContinuation(source), source);
+  }
+}
+
 const summary = {
   schema: 'anvesana.app-lab-runtime.v1',
   total: results.length,

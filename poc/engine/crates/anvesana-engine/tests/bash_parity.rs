@@ -107,6 +107,86 @@ impl Drop for Sandbox {
 }
 
 #[test]
+fn script_files_chmod_shebang_and_arguments_match_bash() {
+    let mut sb = Sandbox::new(&[]);
+    let script = r#"cat > s.sh <<'EOF'
+#!/bin/sh
+printf "sh args=%s first=%s zero=%s\\n" "$#" "$1" "$0"
+EOF
+cat > envbash <<'EOF'
+#!/usr/bin/env bash
+printf "env args=%s first=%s\\n" "$#" "$1"
+EOF
+cat > bashscript <<'EOF'
+#!/bin/bash
+printf "bash args=%s first=%s\\n" "$#" "$1"
+EOF
+cat > noshebang <<'EOF'
+printf "noshebang args=%s first=%s zero=%s\\n" "$#" "$1" "$0"
+EOF
+chmod +x s.sh envbash bashscript noshebang
+sh s.sh a 'b c'
+echo sh_rc=$?
+bash bashscript x y
+echo bash_rc=$?
+./s.sh first 'two words'
+echo direct_rc=$?
+./envbash arg1
+./noshebang arg3
+chmod -x noshebang
+./noshebang
+echo noexec_rc=$?
+chmod +x noshebang
+./noshebang again
+sh -c 'printf "dashc=%s\n" "$1"' argv0 value
+bash -c 'printf "bashc=%s\n" "$1"' argv0 value
+"#;
+    let (engine, _bash) = sb.assert_parity(script);
+    assert!(engine.stdout.contains("noexec_rc=126"), "{}", engine.stdout);
+
+    let missing = sb.run_engine("./missing-script\n");
+    let bash_missing = sb.run_bash("./missing-script\n");
+    assert_eq!(missing.status, bash_missing.status);
+    assert_ne!(missing.status, 0);
+    assert!(!missing.stderr.is_empty());
+
+    let mut unsupported = Sandbox::new(&[("bad", "#!/usr/bin/python3\nprint('no')\n")]);
+    let prep = unsupported.run_engine("chmod +x bad\n./bad\n");
+    assert_ne!(prep.status, 0);
+    assert!(
+        prep.stderr.contains("unsupported") && prep.stderr.contains("python3"),
+        "unexpected stderr: {:?}",
+        prep.stderr
+    );
+    assert!(prep.stdout.is_empty());
+}
+
+#[test]
+fn self_calling_scripts_fail_with_recursion_message() {
+    let mut sb = Sandbox::new(&[
+        ("self.sh", "#!/bin/sh\necho tick\n./self.sh\necho never\n"),
+        ("self-sh.sh", "#!/bin/bash\necho shell-tick\nbash self-sh.sh\n"),
+    ]);
+    let prep = sb.run_engine("chmod +x self.sh self-sh.sh\n");
+    assert_eq!(prep.status, 0, "{:?}", prep.stderr);
+    let direct = sb.run_engine("./self.sh\n");
+    assert_ne!(direct.status, 0);
+    assert!(
+        direct.stderr.to_lowercase().contains("recursion") || direct.stderr.to_lowercase().contains("depth"),
+        "stderr: {:?}",
+        direct.stderr
+    );
+    assert!(!direct.stdout.contains("never"));
+    let indirect = sb.run_engine("bash self-sh.sh\n");
+    assert_ne!(indirect.status, 0);
+    assert!(
+        indirect.stderr.to_lowercase().contains("recursion") || indirect.stderr.to_lowercase().contains("depth"),
+        "stderr: {:?}",
+        indirect.stderr
+    );
+}
+
+#[test]
 fn source_arguments_and_heredoc_dash_strip_tabs_like_bash() {
     let mut sb = Sandbox::new(&[(
         "s.sh",
@@ -408,6 +488,33 @@ fn find_newer_print0_and_delete_rejection() {
 }
 
 #[test]
+fn find_size_rejects_directory_entries_loudly() {
+    let mut sb = Sandbox::new(&[("dir/inside", "abc")]);
+    for script in [
+        "find . -size 0\n",
+        "find . -type d -size 0\n",
+        "find dir -size +0\n",
+    ] {
+        let result = sb.run_engine(script);
+        assert_ne!(result.status, 0, "find -size on a directory should fail for {script}");
+        assert!(
+            result.stdout.is_empty(),
+            "find -size on a directory must not print bogus matches for {script}: {:?}",
+            result.stdout
+        );
+        assert!(
+            result.stderr.contains("find")
+                && result.stderr.contains("-size")
+                && result.stderr.to_lowercase().contains("directory"),
+            "diagnostic for {script}: {:?}",
+            result.stderr
+        );
+    }
+    // File-only filtering still works after directories short-circuit on -type.
+    sb.assert_parity("find . -type f -size +0 | sort\n");
+}
+
+#[test]
 fn find_rejects_unknown_predicates_and_actions() {
     let mut sb = Sandbox::new(&[("a", "1")]);
     for script in ["find . -bogus\n", "find . -perm 644\n", "find . -delete\n"] {
@@ -666,6 +773,54 @@ fn glob_expansion_matches_bash_quoting_and_sorting_rules() {
         "printf '[%s]\\n' \"$pat\"\n",
         "echo ---\n",
         "for f in *.txt; do echo \"f=$f\"; done\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
+fn glob_quoting_no_match_and_tilde_expansion_match_bash() {
+    let mut sb = Sandbox::new(&[
+        ("a.txt", "a"),
+        ("ab.txt", "ab"),
+        ("b.log", "b"),
+        ("c.txt", "c"),
+        ("a b.txt", "space"),
+        (".hidden", "h"),
+        ("star*file", "s"),
+        ("q?x", "q"),
+        ("br[1]", "br"),
+        ("sub/one.txt", "one"),
+        ("sub/two.log", "two"),
+        ("home/a.txt", "ha"),
+        ("home/sub/one.txt", "hone"),
+    ]);
+    let script = concat!(
+        "HOME=home\n",
+        "printf '[%s]\\n' *.nomatch\n",
+        "printf '[%s]\\n' \"*.nomatch\"\n",
+        "printf '[%s]\\n' '*.nomatch'\n",
+        "printf '[%s]\\n' \\*.nomatch\n",
+        "echo ---\n",
+        "printf '[%s]\\n' *.txt \"*.txt\" '*.txt' \\*.txt\n",
+        "printf '[%s]\\n' \"a\"*.txt a\"*\".txt\n",
+        "printf '[%s]\\n' ?.txt \"?\"*.txt\n",
+        "echo ---\n",
+        "printf '[%s]\\n' [ab].txt [!ab].txt [^a].txt\n",
+        "printf '[%s]\\n' star\\*file 'star*file' \"star*file\"\n",
+        "printf '[%s]\\n' q\\?x br\\[1\\]\n",
+        "echo ---\n",
+        "printf '[%s]\\n' sub/*.txt \"sub\"/*.txt \"sub/*.txt\"\n",
+        "printf '[%s]\\n' \"sub\"/two.log\n",
+        "echo ---\n",
+        "printf '[%s]\\n' ~ ~/ ~/a.txt ~/sub/*.txt ~/nomatch*\n",
+        "printf '[%s]\\n' \"~\" '~' \\~ a~ \"~\"/a.txt ~/\"sub\"/one.txt\n",
+        "printf '[%s]\\n' ~unknown_user_anvesana\n",
+        "x=~/a.txt\n",
+        "y=\"~/a.txt\"\n",
+        "z=~/\"sub\"/one.txt\n",
+        "printf '[%s]\\n' \"$x\" \"$y\" \"$z\"\n",
+        "pat='~'\n",
+        "printf '[%s]\\n' $pat \"$pat\"\n",
     );
     sb.assert_parity(script);
 }

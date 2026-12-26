@@ -45,6 +45,8 @@ impl Default for ShellOptions {
 #[derive(Clone, Debug, Default)]
 pub struct VarStore {
     pub vars: HashMap<String, String>,
+    /// Current `$0` value for the running shell or script.
+    pub arg0: String,
     pub arrays: HashMap<String, BTreeMap<String, String>>,
     pub locals: Vec<HashMap<String, String>>,
     pub readonly: HashSet<String>,
@@ -79,11 +81,16 @@ pub struct Runtime {
     pub errexit_exempt: Rc<Cell<bool>>,
     /// First nounset violation encountered while expanding a word.
     pub nounset_error: Rc<RefCell<Option<String>>>,
+    /// Number of nested script/shell invocations currently executing.
+    pub script_depth: Rc<Cell<usize>>,
+    /// Shared latch so a recursion-limit failure unwinds every nested script.
+    pub script_recursion_hit: Rc<Cell<bool>>,
 }
 
 impl Runtime {
     pub fn new(vfs: Rc<RefCell<Vfs>>, limits: Limits) -> Self {
         let mut vars = VarStore::default();
+        vars.arg0 = "sh".into();
         vars.vars.insert("PATH".into(), "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin".into());
         vars.vars.insert("LC_ALL".into(), "C".into());
         vars.vars.insert("TZ".into(), "UTC".into());
@@ -111,6 +118,8 @@ impl Runtime {
             errexit_suppressed: Rc::new(Cell::new(0)),
             errexit_exempt: Rc::new(Cell::new(false)),
             nounset_error: Rc::new(RefCell::new(None)),
+            script_depth: Rc::new(Cell::new(0)),
+            script_recursion_hit: Rc::new(Cell::new(false)),
         }
     }
 
@@ -131,6 +140,8 @@ impl Runtime {
             errexit_suppressed: Rc::new(Cell::new(self.errexit_suppressed.get())),
             errexit_exempt: Rc::new(Cell::new(false)),
             nounset_error: Rc::new(RefCell::new(None)),
+            script_depth: self.script_depth.clone(),
+            script_recursion_hit: self.script_recursion_hit.clone(),
         }
     }
 
@@ -208,7 +219,7 @@ impl Runtime {
     pub fn get_var(&self, name: &str) -> String {
         if let Ok(idx) = name.parse::<usize>() {
             let v = self.vars.borrow();
-            return if idx == 0 { "sh".into() } else { v.positional.get(idx - 1).cloned().unwrap_or_default() };
+            return if idx == 0 { v.arg0.clone() } else { v.positional.get(idx - 1).cloned().unwrap_or_default() };
         }
         match name {
             "?" => return self.vars.borrow().last_status.to_string(),
@@ -348,6 +359,10 @@ impl Runtime {
 
     pub fn set_positional(&self, args: Vec<String>) {
         self.vars.borrow_mut().positional = args;
+    }
+
+    pub fn set_arg0(&self, arg0: impl Into<String>) {
+        self.vars.borrow_mut().arg0 = arg0.into();
     }
 }
 
