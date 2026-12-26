@@ -636,12 +636,63 @@ impl ExpField {
         self.text.push_str(text);
         self.quoted.extend(std::iter::repeat(quoted).take(text.chars().count()));
     }
+    fn push_char(&mut self, ch: char, quoted: bool) {
+        self.text.push(ch);
+        self.quoted.push(quoted);
+    }
     fn has_active_glob(&self) -> bool {
         self.text
             .chars()
             .zip(self.quoted.iter().copied())
             .any(|(c, q)| !q && matches!(c, '*' | '?' | '['))
     }
+}
+
+/// Expand a tilde prefix starting at character offset `start` in a field.
+/// Only an unquoted literal `~`, `~+`, or `~-` is recognized; unsupported
+/// user prefixes stay literal, matching Bash when no such user exists.
+fn expand_tilde_at(rt: &Runtime, field: &ExpField, start: usize) -> Option<ExpField> {
+    let chars: Vec<(char, bool)> = field
+        .text
+        .chars()
+        .zip(field.quoted.iter().copied())
+        .collect();
+    if chars.get(start) != Some(&('~', false)) {
+        return None;
+    }
+    let mut end = start + 1;
+    while end < chars.len() && chars[end].0 != '/' {
+        end += 1;
+    }
+    let prefix: String = chars[start..end].iter().map(|(c, _)| *c).collect();
+    let replacement = match prefix.as_str() {
+        "~" => {
+            if rt.var_is_set("HOME") { Some(rt.get_var("HOME")) } else { None }
+        }
+        "~+" => {
+            if rt.var_is_set("PWD") { Some(rt.get_var("PWD")) } else { None }
+        }
+        "~-" => {
+            if rt.var_is_set("OLDPWD") { Some(rt.get_var("OLDPWD")) } else { None }
+        }
+        _ => None,
+    }?;
+    let mut out = ExpField::new();
+    for &(c, q) in &chars[..start] {
+        out.push_char(c, q);
+    }
+    // The replacement is not rescanned for pathname globbing.
+    out.push_str(&replacement, true);
+    for &(c, q) in &chars[end..] {
+        out.push_char(c, q);
+    }
+    Some(out)
+}
+
+fn expand_tilde_text_at(rt: &Runtime, text: &str, quoted: bool, start: usize) -> Option<ExpField> {
+    let mut field = ExpField::new();
+    field.push_str(text, quoted);
+    expand_tilde_at(rt, &field, start)
 }
 
 fn glob_chars_for_match(component: &[(char, bool)]) -> String {
@@ -792,10 +843,9 @@ pub fn expand_word(rt: &Runtime, w: &Word) -> Vec<String> {
             if s.contains('{') && (s.contains(',') || s.contains("..")) {
                 let mut out = Vec::new();
                 for expanded in brace_expand(s) {
-                    let field = ExpField {
-                        quoted: vec![false; expanded.chars().count()],
-                        text: expanded,
-                    };
+                    let mut field = ExpField::new();
+                    field.push_str(&expanded, false);
+                    let field = expand_tilde_at(rt, &field, 0).unwrap_or(field);
                     out.extend(pathname_expand(rt, &field));
                 }
                 return out;
@@ -812,7 +862,17 @@ pub fn expand_word(rt: &Runtime, w: &Word) -> Vec<String> {
         *active = false;
     };
 
-    for part in &w.parts {
+    for (part_idx, part) in w.parts.iter().enumerate() {
+        if part_idx == 0 {
+            if let Part::Lit(s, false) = part {
+                if let Some(expanded) = expand_tilde_text_at(rt, s, false, 0) {
+                    current.text.push_str(&expanded.text);
+                    current.quoted.extend(expanded.quoted);
+                    active = true;
+                    continue;
+                }
+            }
+        }
         match expand_part(rt, part) {
             ExpPiece::Text(text, quoted) => {
                 if quoted {
@@ -873,19 +933,50 @@ pub fn expand_word(rt: &Runtime, w: &Word) -> Vec<String> {
 }
 
 /// Expand a word without IFS splitting (assignments, case words, redirects).
+fn expand_word_field(rt: &Runtime, w: &Word) -> ExpField {
+    let mut field = ExpField::new();
+    for (part_idx, part) in w.parts.iter().enumerate() {
+        if part_idx == 0 {
+            if let Part::Lit(s, false) = part {
+                if let Some(expanded) = expand_tilde_text_at(rt, s, false, 0) {
+                    field.text.push_str(&expanded.text);
+                    field.quoted.extend(expanded.quoted);
+                    continue;
+                }
+            }
+        }
+        match expand_part(rt, part) {
+            ExpPiece::Text(t, q) => field.push_str(&t, q),
+            ExpPiece::Multi(vals, q) => field.push_str(&vals.join(" "), q),
+        }
+    }
+    field
+}
+
 pub fn expand_word_single(rt: &Runtime, w: &Word) -> String {
     if let Some((name, append)) = &w.array_target {
         let _ = (name, append);
         return String::new();
     }
-    let mut out = String::new();
-    for part in &w.parts {
-        match expand_part(rt, part) {
-            ExpPiece::Text(t, _) => out.push_str(&t),
-            ExpPiece::Multi(vals, _) => out.push_str(&vals.join(" ")),
+    expand_word_field(rt, w).text
+}
+
+/// Expand a declaration/assignment word, including tilde expansion after the
+/// first unquoted `=` (for example `x=~/file`).
+fn expand_assignment_word(rt: &Runtime, w: &Word) -> String {
+    let field = expand_word_field(rt, w);
+    if let Some((idx, _)) = field
+        .text
+        .chars()
+        .zip(field.quoted.iter().copied())
+        .enumerate()
+        .find(|(_, (c, q))| *c == '=' && !*q)
+    {
+        if let Some(expanded) = expand_tilde_at(rt, &field, idx + 1) {
+            return expanded.text;
         }
     }
-    out
+    field.text
 }
 
 fn expand_word_unquoted_split(rt: &Runtime, w: &Word) -> Vec<String> {
@@ -1515,7 +1606,7 @@ fn exec_simple(rt: &Runtime, cmd: &SimpleCmd, io: &Io) -> crate::syntax::Flow {
             continue;
         }
         if is_assignment_word(w) {
-            let expanded = expand_word_single(rt, w);
+            let expanded = expand_assignment_word(rt, w);
             if let Some((name, append, value)) = split_assignment(&expanded) {
                 persistent_assign.push((name, append, value));
                 idx += 1;
@@ -2787,7 +2878,11 @@ fn builtin_declare(rt: &Runtime, name: &str, words: &[Word], io: &Io) -> i32 {
             apply_array_word(rt, w, assoc);
             continue;
         }
-        let text = expand_word_single(rt, w);
+        let text = if is_assignment_word(w) {
+            expand_assignment_word(rt, w)
+        } else {
+            expand_word_single(rt, w)
+        };
         if let Some((k, _, v)) = split_assignment(&text) {
             if local {
                 let mut v_borrow = rt.vars.borrow_mut();

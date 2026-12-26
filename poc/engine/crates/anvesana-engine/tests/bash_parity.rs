@@ -751,6 +751,54 @@ fn glob_expansion_matches_bash_quoting_and_sorting_rules() {
 }
 
 #[test]
+fn glob_quoting_no_match_and_tilde_expansion_match_bash() {
+    let mut sb = Sandbox::new(&[
+        ("a.txt", "a"),
+        ("ab.txt", "ab"),
+        ("b.log", "b"),
+        ("c.txt", "c"),
+        ("a b.txt", "space"),
+        (".hidden", "h"),
+        ("star*file", "s"),
+        ("q?x", "q"),
+        ("br[1]", "br"),
+        ("sub/one.txt", "one"),
+        ("sub/two.log", "two"),
+        ("home/a.txt", "ha"),
+        ("home/sub/one.txt", "hone"),
+    ]);
+    let script = concat!(
+        "HOME=home\n",
+        "printf '[%s]\\n' *.nomatch\n",
+        "printf '[%s]\\n' \"*.nomatch\"\n",
+        "printf '[%s]\\n' '*.nomatch'\n",
+        "printf '[%s]\\n' \\*.nomatch\n",
+        "echo ---\n",
+        "printf '[%s]\\n' *.txt \"*.txt\" '*.txt' \\*.txt\n",
+        "printf '[%s]\\n' \"a\"*.txt a\"*\".txt\n",
+        "printf '[%s]\\n' ?.txt \"?\"*.txt\n",
+        "echo ---\n",
+        "printf '[%s]\\n' [ab].txt [!ab].txt [^a].txt\n",
+        "printf '[%s]\\n' star\\*file 'star*file' \"star*file\"\n",
+        "printf '[%s]\\n' q\\?x br\\[1\\]\n",
+        "echo ---\n",
+        "printf '[%s]\\n' sub/*.txt \"sub\"/*.txt \"sub/*.txt\"\n",
+        "printf '[%s]\\n' \"sub\"/two.log\n",
+        "echo ---\n",
+        "printf '[%s]\\n' ~ ~/ ~/a.txt ~/sub/*.txt ~/nomatch*\n",
+        "printf '[%s]\\n' \"~\" '~' \\~ a~ \"~\"/a.txt ~/\"sub\"/one.txt\n",
+        "printf '[%s]\\n' ~unknown_user_anvesana\n",
+        "x=~/a.txt\n",
+        "y=\"~/a.txt\"\n",
+        "z=~/\"sub\"/one.txt\n",
+        "printf '[%s]\\n' \"$x\" \"$y\" \"$z\"\n",
+        "pat='~'\n",
+        "printf '[%s]\\n' $pat \"$pat\"\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
 fn expr_arithmetic_strings_comparisons_and_regex_match_gnu_expr() {
     let mut sb = Sandbox::new(&[]);
     let script = concat!(
