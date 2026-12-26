@@ -317,6 +317,32 @@ fn nounset_permits_defaults_empty_specials_and_plus_u() {
 }
 
 #[test]
+fn sort_multiple_keys_and_attached_modifiers_match_gnu_sort() {
+    let mut sb = Sandbox::new(&[("rows", "b 2 z\na 2 q\nc 10 y\nd 10 x\n")]);
+    let script = concat!(
+        "sort -k2,2n -k1,1r rows\n",
+        "echo ---\n",
+        "printf 'a 10\\nb 2\\nc 33\\n' | sort -k2,2nr\n",
+        "echo ---\n",
+        "printf 'b\\na\\nc\\n' | sort -r\n",
+        "echo ---\n",
+        "sort -k2,2n -k1,1r rows | head -n 2\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
+fn unsupported_sort_character_offsets_fail_loudly() {
+    let mut sb = Sandbox::new(&[("a", "a b\n")]);
+    for script in ["sort -k1.2 a\n", "sort -k1.2,1.3 a\n"] {
+        let res = sb.run_engine(script);
+        assert_ne!(res.status, 0, "engine should reject unsupported sort offset in {script}");
+        assert!(res.stdout.is_empty(), "stdout for {script}: {:?}", res.stdout);
+        assert!(res.stderr.contains("sort"), "stderr for {script}: {:?}", res.stderr);
+    }
+}
+
+#[test]
 fn find_size_and_mtime_filters_match_gnu_find() {
     let big = "x".repeat(2048);
     let mut sb = Sandbox::new(&[("f1", "a"), ("f2", &big), ("f3", "hello"), ("empty", "")]);

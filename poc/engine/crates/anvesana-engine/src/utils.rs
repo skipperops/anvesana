@@ -1505,14 +1505,7 @@ fn parse_sort_pos(spec: &str) -> Result<(usize, String), String> {
         return Err(format!("invalid field specification `{spec}'"));
     }
     if i < bytes.len() && bytes[i] == b'.' {
-        let dot = i;
-        i += 1;
-        let digits_start = i;
-        while i < bytes.len() && bytes[i].is_ascii_digit() { i += 1; }
-        if i == digits_start {
-            return Err(format!("invalid field specification `{spec}'"));
-        }
-        let _ = dot;
+        return Err(format!("character offsets are not supported in `{spec}'"));
     }
     Ok((field, spec[i..].to_string()))
 }
