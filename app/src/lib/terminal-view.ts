@@ -1,4 +1,5 @@
 import type { EngineEvent, ExecResponse } from './engine-client';
+import { commandNeedsContinuation } from './shell-completeness';
 
 export interface TerminalLike {
   write(data: string): void;
@@ -36,6 +37,7 @@ export function mountTerminal(host: HTMLElement, rows = 18): TerminalLike {
 
 export interface ShellOptions {
   prompt?: string;
+  continuationPrompt?: string;
   history?: readonly string[];
   onSubmit: (command: string) => Promise<void> | void;
   onInterrupt?: () => Promise<void> | void;
@@ -61,11 +63,14 @@ export interface ShellHandle {
  */
 export function attachShell(term: TerminalLike, host: HTMLElement, options: ShellOptions): ShellHandle {
   const promptText = options.prompt ?? '$ ';
+  const continuationPromptText = options.continuationPrompt ?? '> ';
   let enabled = true;
   let running = false;
   let atPrompt = false;
   let buffer: string[] = [];
   let cursor = 0;
+  let pendingLines: string[] = [];
+  let pendingInput = '';
   let history: string[] = Array.from(options.history ?? [])
     .filter((item) => typeof item === 'string' && item.length > 0 && item.length <= 4096)
     .slice(-100);
@@ -76,20 +81,23 @@ export function attachShell(term: TerminalLike, host: HTMLElement, options: Shel
   host.dataset.shellEnabled = 'true';
   host.dataset.shellState = 'idle';
   host.dataset.shellCommandCount = '0';
+  host.dataset.shellContinuation = 'false';
 
   const writeln = (text = '') => term.writeln(text);
   const lineText = () => buffer.join('');
+  const activePrompt = () => (pendingLines.length > 0 ? continuationPromptText : promptText);
 
   function redraw(): void {
     if (!atPrompt) return;
-    term.write('\r\x1b[2K' + promptText + buffer.join(''));
+    term.write('\r\x1b[2K' + activePrompt() + buffer.join(''));
     const back = buffer.length - cursor;
     if (back > 0) term.write(`\x1b[${back}D`);
   }
 
   function startPrompt(): void {
     atPrompt = true;
-    term.write(promptText);
+    host.dataset.shellContinuation = pendingLines.length > 0 ? 'true' : 'false';
+    term.write(activePrompt());
   }
 
   function prompt(): void {
@@ -115,29 +123,14 @@ export function attachShell(term: TerminalLike, host: HTMLElement, options: Shel
     term.write('^C\r\n');
     buffer = [];
     cursor = 0;
+    pendingLines = [];
+    pendingInput = '';
     historyIndex = history.length;
     draft = '';
     startPrompt();
   }
 
-  async function submitLine(): Promise<void> {
-    if (!atPrompt || running) return;
-    const command = lineText().trim();
-    term.write('\r\n');
-    buffer = [];
-    cursor = 0;
-    atPrompt = false;
-    if (command) {
-      history.push(command);
-      if (history.length > 100) history.shift();
-      historyIndex = history.length;
-      draft = '';
-      options.onHistoryChange?.(history.slice());
-    }
-    if (!command) {
-      startPrompt();
-      return;
-    }
+  async function runCommand(command: string): Promise<void> {
     running = true;
     commandCount += 1;
     host.dataset.shellCommandCount = String(commandCount);
@@ -148,9 +141,51 @@ export function attachShell(term: TerminalLike, host: HTMLElement, options: Shel
       writeln('\x1b[31mERROR: ' + (error instanceof Error ? error.message : String(error)) + '\x1b[0m');
     } finally {
       running = false;
-      startPrompt();
-      host.dataset.shellState = 'idle';
+      if (!atPrompt) startPrompt();
+      if (pendingInput.length > 0 && enabled) {
+        const queued = pendingInput;
+        pendingInput = '';
+        processInput(queued);
+      }
+      if (!running) host.dataset.shellState = 'idle';
     }
+  }
+
+  /**
+   * Accept the current line. Incomplete shell constructs switch to the
+   * continuation prompt; complete commands are submitted to the engine.
+   * Returns true when more input from the same chunk can be processed
+   * immediately, or false when a command was submitted asynchronously.
+   */
+  function acceptLine(): boolean {
+    if (!atPrompt || running) return false;
+    const lines = [...pendingLines, lineText()];
+    const combined = lines.join('\n');
+    term.write('\r\n');
+    buffer = [];
+    cursor = 0;
+    if (commandNeedsContinuation(combined)) {
+      pendingLines = lines;
+      startPrompt();
+      return true;
+    }
+    pendingLines = [];
+    atPrompt = false;
+    const command = combined.trim();
+    historyIndex = history.length;
+    draft = '';
+    if (!command) {
+      startPrompt();
+      return true;
+    }
+    if (!command.includes('\n')) {
+      history.push(command);
+      if (history.length > 100) history.shift();
+      historyIndex = history.length;
+      options.onHistoryChange?.(history.slice());
+    }
+    void runCommand(command);
+    return false;
   }
 
   function historyUp(): void {
@@ -186,30 +221,27 @@ export function attachShell(term: TerminalLike, host: HTMLElement, options: Shel
     redraw();
   }
 
-  function handleData(data: string): void {
-    if (data === '\x03') {
-      if (running) {
-        term.write('^C\r\n');
-        void options.onInterrupt?.();
-        return;
-      }
-      if (!enabled || !atPrompt) return;
-      cancelLine();
-      return;
-    }
-    if (!enabled || running || !atPrompt) return;
-
-    const newlineIndex = data.search(/[\r\n]/);
-    if (newlineIndex >= 0) {
-      const before = data.slice(0, newlineIndex);
-      if (before) insertText(before);
-      void submitLine();
-      return;
-    }
-
+  function processInput(data: string): void {
     let index = 0;
     while (index < data.length) {
+      if (!enabled) return;
+      if (running || !atPrompt) {
+        if (pendingInput.length < 1_000_000) pendingInput += data.slice(index);
+        return;
+      }
       const char = data[index];
+      if (char === '\r' || char === '\n') {
+        index += 1;
+        if (char === '\r' && data[index] === '\n') index += 1;
+        const keepGoing = acceptLine();
+        if (!keepGoing) {
+          if (index < data.length && pendingInput.length < 1_000_000) {
+            pendingInput += data.slice(index);
+          }
+          return;
+        }
+        continue;
+      }
       if (char === '\x1b') {
         const match = data.slice(index).match(/^\x1b(?:\[[0-9;]*[~A-Za-z]|O[A-Za-z]|.)/);
         if (!match) {
@@ -308,9 +340,32 @@ export function attachShell(term: TerminalLike, host: HTMLElement, options: Shel
     }
   }
 
+  function handleData(data: string): void {
+    if (data === '\x03') {
+      if (running) {
+        pendingInput = '';
+        term.write('^C\r\n');
+        void options.onInterrupt?.();
+        return;
+      }
+      if (!enabled || !atPrompt) return;
+      cancelLine();
+      host.dataset.shellState = 'idle';
+      return;
+    }
+    if (!enabled) return;
+    if (running || !atPrompt) {
+      if (pendingInput.length < 1_000_000) pendingInput += data;
+      return;
+    }
+    processInput(data);
+  }
+
   function resetScreen(lines: string[] = []): void {
     buffer = [];
     cursor = 0;
+    pendingLines = [];
+    pendingInput = '';
     draft = '';
     historyIndex = history.length;
     atPrompt = false;
