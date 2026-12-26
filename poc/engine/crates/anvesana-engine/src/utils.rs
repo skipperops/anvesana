@@ -2372,6 +2372,7 @@ fn sleep(args: &[String]) -> UtilOutput {
 fn tee(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut append = false;
     let mut files = Vec::new();
+    let mut output_error = "warn-nopipe".to_string();
     let mut end_opts = false;
     for a in args {
         if !end_opts && a == "--" {
@@ -2385,6 +2386,28 @@ fn tee(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         if !end_opts && a == "--ignore-interrupts" {
             continue;
         }
+        if !end_opts && a == "--output-error" {
+            output_error = "warn-nopipe".to_string();
+            continue;
+        }
+        if !end_opts {
+            if let Some(mode) = a.strip_prefix("--output-error=") {
+                match mode {
+                    "warn" | "warn-nopipe" | "exit" | "exit-nopipe" => {
+                        output_error = mode.to_string();
+                        continue;
+                    }
+                    _ => {
+                        return UtilOutput::err(
+                            1,
+                            format!(
+                                "tee: invalid argument '{mode}' for '--output-error'\nValid arguments are:\n  - 'warn'\n  - 'warn-nopipe'\n  - 'exit'\n  - 'exit-nopipe'\n"
+                            ),
+                        );
+                    }
+                }
+            }
+        }
         if !end_opts && a.starts_with("--") {
             return UtilOutput::err(1, format!("tee: unrecognized option '{a}'\n"));
         }
@@ -2393,6 +2416,7 @@ fn tee(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
                 match c {
                     'a' => append = true,
                     'i' => {}
+                    'p' => output_error = "warn-nopipe".to_string(),
                     _ => return UtilOutput::err(1, format!("tee: invalid option -- '{c}'\n")),
                 }
             }
@@ -2403,6 +2427,7 @@ fn tee(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let data = ctx.stdin.clone();
     let mut err = Vec::new();
     let mut status = 0;
+    let fail_fast = output_error.starts_with("exit");
     for f in &files {
         if f == "/dev/stdout" {
             ctx.stdout_out.extend_from_slice(&data);
@@ -2415,6 +2440,9 @@ fn tee(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         if let Err(e) = ctx.vfs.borrow_mut().write_file(f, &data, append) {
             err.extend_from_slice(format!("tee: {f}: {e}\n").as_bytes());
             status = 1;
+            if fail_fast {
+                return UtilOutput { stdout: Vec::new(), stderr: err, status };
+            }
         }
     }
     UtilOutput { stdout: data, stderr: err, status }

@@ -950,6 +950,33 @@ fn supported_options_match_gnu_and_bash_behavior() {
 }
 
 #[test]
+fn tee_output_error_modes_match_gnu_tee() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "printf 'a\\nb\\n' | tee -p out-p.txt\n",
+        "echo ---\n",
+        "printf 'a\\n' | tee --output-error=warn out-warn.txt\n",
+        "echo ---\n",
+        "printf 'a\\n' | tee --output-error=warn-nopipe out-warn-nopipe.txt\n",
+        "echo ---\n",
+        "printf 'a\\n' | tee --output-error out-default.txt\n",
+        "echo ---\n",
+        "printf 'a\\n' | tee --output-error=exit out-exit.txt\n",
+        "echo ---\n",
+        "printf 'a\\n' | tee --output-error=exit-nopipe out-exit-nopipe.txt\n",
+        "cat out-p.txt out-warn.txt out-warn-nopipe.txt out-default.txt out-exit.txt out-exit-nopipe.txt\n",
+    );
+    sb.assert_parity(script);
+    let script = concat!(
+        "printf 'x\\n' | tee -p missing/a.txt good.txt\n",
+        "echo rc=$?\n",
+        "cat good.txt\n",
+    );
+    sb.assert_parity(script);
+    sb.assert_failure_parity("printf 'x\\n' | tee --output-error=bad out.txt\n", "tee");
+}
+
+#[test]
 fn unsupported_sort_modifiers_fail_loudly() {
     let mut sb = Sandbox::new(&[("a", "2\n10\n")]);
     for script in ["sort -g a\n", "sort -h a\n", "sort -k1,1n -k1,1g a\n"] {
