@@ -38,7 +38,7 @@
       "examples": [
         {
           "command": "grep -n ERROR app.log | head -n 1",
-          "output": "1:09:02:40 ERROR db connection timeout"
+          "output": "3:09:02:40 ERROR db connection timeout"
         },
         {
           "command": "grep -B1 -A1 'request failed' app.log",

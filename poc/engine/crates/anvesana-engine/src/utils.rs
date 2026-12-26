@@ -65,7 +65,7 @@ pub fn run_utility(name: &str, args: &[String], ctx: &mut UtilCtx) -> UtilOutput
         "basename" => basename(args, ctx),
         "dirname" => dirname(args, ctx),
         "ls" => ls(args, ctx),
-        "pwd" => UtilOutput { stdout: format!("{}\n", ctx.vfs.borrow().cwd().to_string()).into_bytes(), ..Default::default() },
+        "pwd" => pwd_util(args, ctx),
         "true" | ":" => UtilOutput::ok(),
         "false" => UtilOutput { status: 1, ..Default::default() },
         "env" => env_util(args, ctx),
@@ -76,7 +76,7 @@ pub fn run_utility(name: &str, args: &[String], ctx: &mut UtilCtx) -> UtilOutput
         "mv" => mv(args, ctx),
         "ln" => ln(args, ctx),
         "yes" => yes(args, ctx),
-        "sleep" => UtilOutput::ok(),
+        "sleep" => sleep(args),
         _ => UtilOutput::err(127, format!("{name}: command not found\n")),
     }
 }
@@ -277,10 +277,18 @@ fn grep(args: &[String], ctx: &mut UtilCtx, invoked: &str) -> UtilOutput {
                         match c {
                             'e' => o.patterns.push(val),
                             'f' => o.pattern_files.push(val),
-                            'm' => o.max_count = Some(val.parse::<usize>().unwrap_or(0)),
-                            'A' => { o.after = val.parse::<usize>().unwrap_or(0); o.has_context = true; }
-                            'B' => { o.before = val.parse::<usize>().unwrap_or(0); o.has_context = true; }
-                            'C' => { let n = val.parse::<usize>().unwrap_or(0); o.after = n; o.before = n; o.has_context = true; }
+                            'm' => match val.parse::<usize>() {
+                                Ok(n) => o.max_count = Some(n),
+                                Err(_) => return UtilOutput::err(2, format!("grep: invalid max count: '{val}'\n")),
+                            },
+                            'A' | 'B' | 'C' => match val.parse::<usize>() {
+                                Ok(n) => {
+                                    if c == 'A' || c == 'C' { o.after = n; }
+                                    if c == 'B' || c == 'C' { o.before = n; }
+                                    o.has_context = true;
+                                }
+                                Err(_) => return UtilOutput::err(2, format!("grep: invalid context length argument: '{val}'\n")),
+                            },
                             _ => {}
                         }
                         j = cs.len();
@@ -1092,8 +1100,10 @@ fn cat(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut show_ends = false;
     let mut show_tabs = false;
     let mut files = Vec::new();
+    let mut end_opts = false;
     for a in args {
-        if a.starts_with('-') && a.len() > 1 && a != "-" {
+        if !end_opts && a == "--" { end_opts = true; continue; }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
             for c in a[1..].chars() {
                 match c {
                     'n' => number = true,
@@ -1102,6 +1112,7 @@ fn cat(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
                     'E' => show_ends = true,
                     'T' => show_tabs = true,
                     'A' => { show_ends = true; show_tabs = true; }
+                    'u' => {}
                     _ => return UtilOutput::err(1, format!("cat: invalid option -- '{c}'\n")),
                 }
             }
@@ -1152,8 +1163,10 @@ fn wc(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut show_c = false;
     let mut show_m = false;
     let mut files = Vec::new();
+    let mut end_opts = false;
     for a in args {
-        if a.starts_with('-') && a.len() > 1 && a != "-" {
+        if !end_opts && a == "--" { end_opts = true; continue; }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
             for c in a[1..].chars() {
                 match c {
                     'l' => show_l = true,
@@ -1239,20 +1252,40 @@ fn wc(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 
 fn parse_cut_list(spec: &str) -> Vec<(usize, Option<usize>)> {
     let mut out = Vec::new();
+    if spec.is_empty() { return out; }
     for part in spec.split(',') {
+        if part.is_empty() { return Vec::new(); }
         if let Some(pos) = part.find('-') {
             let a = &part[..pos];
             let b = &part[pos + 1..];
-            let start = if a.is_empty() { 1 } else { a.parse().unwrap_or(1) };
-            let end = if b.is_empty() { None } else { b.parse().ok() };
+            if b.contains('-') { return Vec::new(); }
+            if a.is_empty() && b.is_empty() { return Vec::new(); }
+            let start = if a.is_empty() {
+                1
+            } else {
+                match a.parse::<usize>() {
+                    Ok(n) if n >= 1 => n,
+                    _ => return Vec::new(),
+                }
+            };
+            let end = if b.is_empty() {
+                None
+            } else {
+                match b.parse::<usize>() {
+                    Ok(n) if n >= start => Some(n),
+                    _ => return Vec::new(),
+                }
+            };
             out.push((start, end));
-        } else if let Ok(n) = part.parse::<usize>() {
-            out.push((n, Some(n)));
+        } else {
+            match part.parse::<usize>() {
+                Ok(n) if n >= 1 => out.push((n, Some(n))),
+                _ => return Vec::new(),
+            }
         }
     }
     out
 }
-
 fn cut_selected(specs: &[(usize, Option<usize>)], idx: usize, complement: bool) -> bool {
     let mut sel = false;
     for (s, e) in specs {
@@ -1266,39 +1299,97 @@ fn cut_selected(specs: &[(usize, Option<usize>)], idx: usize, complement: bool) 
 
 fn cut(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut mode_chars = false;
+    let mut list_kind: Option<char> = None;
     let mut spec: Option<String> = None;
     let mut delim: Option<char> = None;
     let mut suppress = false;
     let mut complement = false;
     let mut files = Vec::new();
     let mut i = 0usize;
+    let mut end_opts = false;
     while i < args.len() {
         let a = &args[i];
-        if a == "-c" || a == "-f" {
-            mode_chars = a == "-c";
+        if !end_opts && a == "--" {
+            end_opts = true;
             i += 1;
-            if i < args.len() { spec = Some(args[i].clone()); i += 1; }
             continue;
         }
-        if a.starts_with("-c") && a.len() > 2 { mode_chars = true; spec = Some(a[2..].to_string()); i += 1; continue; }
-        if a.starts_with("-f") && a.len() > 2 { mode_chars = false; spec = Some(a[2..].to_string()); i += 1; continue; }
-        if a == "-d" {
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            if a == "--complement" {
+                complement = true;
+                i += 1;
+                continue;
+            }
+            if a.starts_with("--") {
+                return UtilOutput::err(1, format!("cut: unrecognized option '{a}'\n"));
+            }
+            let cs: Vec<char> = a[1..].chars().collect();
+            let mut j = 0usize;
+            let mut consumed_next = false;
+            while j < cs.len() {
+                match cs[j] {
+                    's' => suppress = true,
+                    'c' | 'f' => {
+                        if let Some(prev) = list_kind {
+                            if prev != cs[j] {
+                                return UtilOutput::err(1, "cut: only one type of list may be specified\n");
+                            }
+                        }
+                        list_kind = Some(cs[j]);
+                        mode_chars = cs[j] == 'c';
+                        let rest: String = cs[j + 1..].iter().collect();
+                        let val = if !rest.is_empty() {
+                            rest
+                        } else if i + 1 < args.len() {
+                            consumed_next = true;
+                            args[i + 1].clone()
+                        } else {
+                            return UtilOutput::err(1, format!("cut: option requires an argument -- '{}'\n", cs[j]));
+                        };
+                        spec = Some(val);
+                        j = cs.len();
+                        break;
+                    }
+                    'd' => {
+                        let rest: String = cs[j + 1..].iter().collect();
+                        let val = if !rest.is_empty() {
+                            rest
+                        } else if i + 1 < args.len() {
+                            consumed_next = true;
+                            args[i + 1].clone()
+                        } else {
+                            return UtilOutput::err(1, "cut: option requires an argument -- 'd'\n");
+                        };
+                        let mut chars = val.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(c), None) => delim = Some(c),
+                            _ => return UtilOutput::err(1, "cut: the delimiter must be a single character\n"),
+                        }
+                        j = cs.len();
+                        break;
+                    }
+                    c => return UtilOutput::err(1, format!("cut: invalid option -- '{c}'\n")),
+                }
+                j += 1;
+            }
             i += 1;
-            if i < args.len() { delim = args[i].chars().next(); i += 1; }
+            if consumed_next { i += 1; }
             continue;
-        }
-        if a.starts_with("-d") && a.len() > 2 { delim = a[2..].chars().next(); i += 1; continue; }
-        if a == "-s" { suppress = true; i += 1; continue; }
-        if a == "--complement" { complement = true; i += 1; continue; }
-        if a == "-" { files.push(a.clone()); i += 1; continue; }
-        if a.starts_with('-') && a.len() > 1 && a[1..].chars().all(|c| c.is_ascii_alphabetic()) && !mode_chars && spec.is_none() && a != "-s" {
-            // combined flags not expected; fallthrough as file
         }
         files.push(a.clone());
         i += 1;
     }
     let Some(spec) = spec else { return UtilOutput::err(1, "cut: you must specify a list of bytes, characters, or fields\n"); };
+    if delim.is_some() && list_kind != Some('f') {
+        return UtilOutput::err(1, "cut: an input delimiter may be specified only when operating on fields\n");
+    }
+    if suppress && list_kind != Some('f') {
+        return UtilOutput::err(1, "cut: suppressing non-delimited lines makes sense only when operating on fields\n");
+    }
     let specs = parse_cut_list(&spec);
+    if specs.is_empty() {
+        return UtilOutput::err(1, format!("cut: invalid byte, character or field list\n"));
+    }
     let (inputs, read_errors, status) = read_inputs(&files, ctx);
     let mut err = String::new();
     for (f, msg) in &read_errors {
@@ -1428,7 +1519,7 @@ fn parse_sort_key(s: &str) -> Result<SortKey, String> {
     };
     for c in opts.chars() {
         match c {
-            'n' | 'g' | 'h' => key.numeric = true,
+            'n' => key.numeric = true,
             'r' => key.reverse = Some(true),
             'f' => key.fold = true,
             'b' => key.ignore_blanks = true,
@@ -1450,24 +1541,35 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut keys: Vec<SortKey> = Vec::new();
     let mut files = Vec::new();
     let mut i = 0usize;
+    let mut end_opts = false;
     while i < args.len() {
         let a = &args[i];
-        if a == "-t" || a == "-k" || a == "-o" {
+        if !end_opts && a == "--" { end_opts = true; i += 1; continue; }
+        if !end_opts && (a == "-t" || a == "-k" || a == "-o") {
             let opt = a.clone();
+            if opt == "-o" {
+                return UtilOutput::err(2, "sort: option '-o' is not supported\n");
+            }
             i += 1;
-            let val = if i < args.len() { args[i].clone() } else { String::new() };
+            if i >= args.len() {
+                return UtilOutput::err(2, format!("sort: option requires an argument -- '{}'\n", &opt[1..]));
+            }
+            let val = args[i].clone();
             match opt.as_str() {
-                "-t" => delim = val.chars().next(),
+                "-t" => match val.chars().next() {
+                    Some(c) => delim = Some(c),
+                    None => return UtilOutput::err(2, "sort: empty tab\n"),
+                },
                 "-k" => match parse_sort_key(&val) {
                     Ok(k) => keys.push(k),
                     Err(e) => return UtilOutput::err(2, format!("sort: {e}\n")),
                 },
-                _ => return UtilOutput::err(2, format!("sort: option requires an argument -- '{opt}'\n")),
+                _ => return UtilOutput::err(2, format!("sort: option requires an argument -- '{}'\n", &opt[1..])),
             }
             i += 1;
             continue;
         }
-        if a.starts_with("-k") && a.len() > 2 {
+        if !end_opts && a.starts_with("-k") && a.len() > 2 {
             match parse_sort_key(&a[2..]) {
                 Ok(k) => keys.push(k),
                 Err(e) => return UtilOutput::err(2, format!("sort: {e}\n")),
@@ -1475,12 +1577,15 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
             i += 1;
             continue;
         }
-        if a.starts_with("-t") && a.len() > 2 {
+        if !end_opts && a.starts_with("-t") && a.len() > 2 {
             delim = a[2..].chars().next();
             i += 1;
             continue;
         }
-        if a.starts_with('-') && a.len() > 1 && a != "-" {
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(2, format!("sort: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
             for c in a[1..].chars() {
                 match c {
                     'r' => reverse = true,
@@ -1490,7 +1595,6 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
                     'f' => fold = true,
                     'b' => ignore_blanks = true,
                     's' => stable = true,
-                    'g' | 'h' => numeric = true,
                     _ => return UtilOutput::err(2, format!("sort: invalid option -- '{c}'\n")),
                 }
             }
@@ -1570,7 +1674,7 @@ fn sort(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         if ord != std::cmp::Ordering::Equal {
             return ord;
         }
-        if keys.is_empty() || stable {
+        if stable {
             return std::cmp::Ordering::Equal;
         }
         let mut tail = a.cmp(b);
@@ -1613,17 +1717,52 @@ fn uniq(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut skip_chars = 0usize;
     let mut files = Vec::new();
     let mut i = 0usize;
+    let mut end_opts = false;
     while i < args.len() {
         let a = &args[i];
-        if a == "-f" || a == "-s" {
-            let opt = a.clone();
-            i += 1;
-            let n = args.get(i).and_then(|s| s.parse().ok()).unwrap_or(0);
-            if opt == "-f" { skip_fields = n; } else { skip_chars = n; }
+        if !end_opts && a == "--" {
+            end_opts = true;
             i += 1;
             continue;
         }
-        if a.starts_with('-') && a.len() > 1 && a != "-" {
+        if !end_opts && (a == "-f" || a == "-s" || a.starts_with("-f") || a.starts_with("-s")) && a.len() > 1 {
+            if a.starts_with("--") {
+                return UtilOutput::err(1, format!("uniq: unrecognized option '{a}'\n"));
+            }
+            let cs: Vec<char> = a[1..].chars().collect();
+            let mut j = 0usize;
+            while j < cs.len() {
+                match cs[j] {
+                    'c' => count = true,
+                    'd' => repeated = true,
+                    'u' => unique_only = true,
+                    'i' => ignore_case = true,
+                    'f' | 's' => {
+                        let rest: String = cs[j + 1..].iter().collect();
+                        let val = if !rest.is_empty() {
+                            rest
+                        } else if i + 1 < args.len() {
+                            i += 1;
+                            args[i].clone()
+                        } else {
+                            return UtilOutput::err(1, format!("uniq: option requires an argument -- '{}'\n", cs[j]));
+                        };
+                        let n = match val.parse::<usize>() {
+                            Ok(n) => n,
+                            Err(_) => return UtilOutput::err(1, format!("uniq: invalid number of fields to skip: '{val}'\n")),
+                        };
+                        if cs[j] == 'f' { skip_fields = n; } else { skip_chars = n; }
+                        j = cs.len();
+                        break;
+                    }
+                    c => return UtilOutput::err(1, format!("uniq: invalid option -- '{c}'\n")),
+                }
+                j += 1;
+            }
+            i += 1;
+            continue;
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
             for c in a[1..].chars() {
                 match c {
                     'c' => count = true,
@@ -1639,6 +1778,10 @@ fn uniq(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         files.push(a.clone());
         i += 1;
     }
+    if files.len() > 2 {
+        return UtilOutput::err(1, format!("uniq: extra operand '{}'\n", files[2]));
+    }
+    let output_file = if files.len() == 2 { Some(files.remove(1)) } else { None };
     let (inputs, read_errors, status) = read_inputs(&files, ctx);
     let mut err = String::new();
     for (f, msg) in &read_errors {
@@ -1672,7 +1815,7 @@ fn uniq(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         let mut end = idx + 1;
         while end < lines.len() && key_of(&lines[end]) == key { end += 1; }
         let n = end - idx;
-        let emit = if repeated && !unique_only { n > 1 } else if unique_only && !repeated { n == 1 } else { true };
+        let emit = if repeated && unique_only { false } else if repeated { n > 1 } else if unique_only { n == 1 } else { true };
         if emit {
             if count {
                 out.push_str(&format!("{:7} {}\n", n, lines[idx]));
@@ -1682,6 +1825,13 @@ fn uniq(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
             }
         }
         idx = end;
+    }
+    if let Some(path) = output_file {
+        if let Err(e) = ctx.vfs.borrow_mut().write_file(&path, out.as_bytes(), false) {
+            err.push_str(&format!("uniq: {path}: {e}\n"));
+            return UtilOutput { stdout: Vec::new(), stderr: err.into_bytes(), status: 1 };
+        }
+        return UtilOutput { stdout: Vec::new(), stderr: err.into_bytes(), status };
     }
     UtilOutput { stdout: out.into_bytes(), stderr: err.into_bytes(), status }
 }
@@ -1718,8 +1868,13 @@ fn tr(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut complement = false;
     let mut truncate = false;
     let mut sets = Vec::new();
+    let mut end_opts = false;
     for a in args {
-        if a.starts_with('-') && a.len() > 1 && a != "-" && sets.is_empty() {
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" && sets.is_empty() {
             for c in a[1..].chars() {
                 match c {
                     'd' => delete = true,
@@ -1730,6 +1885,23 @@ fn tr(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
                 }
             }
         } else { sets.push(a.clone()); }
+    }
+    if sets.is_empty() {
+        return UtilOutput::err(1, "tr: missing operand\n");
+    }
+    if sets.len() > 2 {
+        return UtilOutput::err(1, format!("tr: extra operand '{}'\n", sets[2]));
+    }
+    if delete && squeeze {
+        if sets.len() < 2 {
+            return UtilOutput::err(1, "tr: missing operand\n");
+        }
+    } else if delete {
+        if sets.len() > 1 {
+            return UtilOutput::err(1, format!("tr: extra operand '{}'\n", sets[1]));
+        }
+    } else if !squeeze && sets.len() < 2 {
+        return UtilOutput::err(1, "tr: missing operand\n");
     }
     let set1 = sets.get(0).map(|s| tr_expand_set(s)).unwrap_or_default();
     let set2 = sets.get(1).map(|s| tr_expand_set(s)).unwrap_or_default();
@@ -1744,6 +1916,18 @@ fn tr(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     if delete {
         for &b in &input {
             if !in_set[b as usize] { out.push(b); }
+        }
+        if squeeze {
+            let mut squeeze_set = [false; 256];
+            for &b in &set2 { squeeze_set[b as usize] = true; }
+            let mut squeezed: Vec<u8> = Vec::with_capacity(out.len());
+            let mut prev: Option<u8> = None;
+            for b in out {
+                if prev == Some(b) && squeeze_set[b as usize] { continue; }
+                squeezed.push(b);
+                prev = Some(b);
+            }
+            out = squeezed;
         }
     } else if sets.len() >= 2 && !squeeze {
         // mapping
@@ -1798,43 +1982,101 @@ fn tr(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 // ===========================================================================
 
 fn head_tail(args: &[String], ctx: &mut UtilCtx, is_head: bool) -> UtilOutput {
-    let mut lines: Option<usize> = if is_head { Some(10) } else { Some(10) };
+    let prog = if is_head { "head" } else { "tail" };
+    let mut lines: Option<usize> = Some(10);
     let mut bytes: Option<usize> = None;
     let mut from_start: Option<usize> = None;
     let mut quiet = false;
     let mut verbose = false;
     let mut files = Vec::new();
     let mut i = 0usize;
+    let mut end_opts = false;
+    let mut apply_lines = |val: &str, lines: &mut Option<usize>, bytes: &mut Option<usize>, from_start: &mut Option<usize>| -> Result<(), String> {
+        if let Some(rest) = val.strip_prefix('+') {
+            let n = rest.parse::<usize>().map_err(|_| format!("{prog}: invalid number of lines: '{val}'"))?;
+            *from_start = Some(n);
+            *lines = None;
+            *bytes = None;
+        } else if val.starts_with('-') && val.len() > 1 {
+            return Err(format!("{prog}: invalid number of lines: '{val}'"));
+        } else {
+            let n = val.parse::<usize>().map_err(|_| format!("{prog}: invalid number of lines: '{val}'"))?;
+            *lines = Some(n);
+            *bytes = None;
+            *from_start = None;
+        }
+        Ok(())
+    };
+    let mut apply_bytes = |val: &str, lines: &mut Option<usize>, bytes: &mut Option<usize>, from_start: &mut Option<usize>| -> Result<(), String> {
+        let raw = val.strip_prefix('+').unwrap_or(val);
+        if raw.starts_with('-') && raw.len() > 1 {
+            return Err(format!("{prog}: invalid number of bytes: '{val}'"));
+        }
+        let n = raw.parse::<usize>().map_err(|_| format!("{prog}: invalid number of bytes: '{val}'"))?;
+        *bytes = Some(n);
+        *lines = None;
+        *from_start = None;
+        Ok(())
+    };
     while i < args.len() {
         let a = &args[i];
-        if a == "-n" || a == "-c" {
-            let opt = a.clone();
+        if !end_opts && a == "--" {
+            end_opts = true;
             i += 1;
-            let val = args.get(i).cloned().unwrap_or_default();
-            if opt == "-n" {
-                if let Some(rest) = val.strip_prefix('+') { from_start = rest.parse().ok(); lines = None; }
-                else { lines = Some(val.parse().unwrap_or(10)); bytes = None; }
+            continue;
+        }
+        if !end_opts && (a == "-n" || a == "-c") {
+            let opt = a.clone();
+            if i + 1 >= args.len() {
+                return UtilOutput::err(1, format!("{prog}: option requires an argument -- '{}'\n", &opt[1..]));
+            }
+            let val = args[i + 1].clone();
+            let res = if opt == "-n" {
+                apply_lines(&val, &mut lines, &mut bytes, &mut from_start)
             } else {
-                bytes = Some(val.trim_start_matches('+').parse().unwrap_or(0));
-                lines = None;
+                apply_bytes(&val, &mut lines, &mut bytes, &mut from_start)
+            };
+            if let Err(e) = res { return UtilOutput::err(1, format!("{e}\n")); }
+            i += 2;
+            continue;
+        }
+        if !end_opts && a.starts_with("-n") && a.len() > 2 {
+            let val = &a[2..];
+            if let Err(e) = apply_lines(val, &mut lines, &mut bytes, &mut from_start) {
+                return UtilOutput::err(1, format!("{e}\n"));
             }
             i += 1;
             continue;
         }
-        if a.starts_with("-n") && a.len() > 2 {
+        if !end_opts && a.starts_with("-c") && a.len() > 2 {
             let val = &a[2..];
-            if let Some(rest) = val.strip_prefix('+') { from_start = rest.parse().ok(); lines = None; }
-            else { lines = Some(val.parse().unwrap_or(10)); bytes = None; }
-            i += 1; continue;
+            if let Err(e) = apply_bytes(val, &mut lines, &mut bytes, &mut from_start) {
+                return UtilOutput::err(1, format!("{e}\n"));
+            }
+            i += 1;
+            continue;
         }
-        if a.starts_with("-c") && a.len() > 2 { bytes = Some(a[2..].parse().unwrap_or(0)); lines = None; i += 1; continue; }
-        if a == "-q" || a == "--quiet" { quiet = true; i += 1; continue; }
-        if a == "-v" || a == "--verbose" { verbose = true; i += 1; continue; }
+        if !end_opts && (a == "-q" || a == "--quiet" || a == "--silent") {
+            quiet = true;
+            i += 1;
+            continue;
+        }
+        if !end_opts && (a == "-v" || a == "--verbose") {
+            verbose = true;
+            i += 1;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("{prog}: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            let ch = a[1..].chars().next().unwrap_or('-');
+            return UtilOutput::err(1, format!("{prog}: invalid option -- '{ch}'\n"));
+        }
         files.push(a.clone());
         i += 1;
     }
     let (inputs, read_errors, status) = read_inputs(&files, ctx);
-    let prog = if is_head { "head" } else { "tail" };
     let mut err = String::new();
     for (f, msg) in &read_errors {
         err.push_str(&format!("{prog}: cannot open '{f}' for reading: {msg}\n"));
@@ -1893,26 +2135,69 @@ fn seq(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut sep = "\n".to_string();
     let mut nums = Vec::new();
     let mut i = 0usize;
+    let mut end_opts = false;
     while i < args.len() {
         let a = &args[i];
-        if a == "-w" { equal_width = true; i += 1; continue; }
-        if a == "-s" {
+        if !end_opts && a == "--" {
+            end_opts = true;
             i += 1;
-            sep = args.get(i).cloned().unwrap_or_default();
-            i += 1; continue;
+            continue;
         }
-        if a.starts_with("-s") && a.len() > 2 { sep = a[2..].to_string(); i += 1; continue; }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            let numeric_operand = a.parse::<f64>().map(|v| v.is_finite()).unwrap_or(false);
+            if !numeric_operand {
+                if a == "-w" || a == "--equal-width" {
+                    equal_width = true;
+                    i += 1;
+                    continue;
+                }
+                if a == "-s" || a == "--separator" {
+                    i += 1;
+                    if i >= args.len() {
+                        return UtilOutput::err(1, "seq: option requires an argument -- 's'\n");
+                    }
+                    sep = args[i].clone();
+                    i += 1;
+                    continue;
+                }
+                if let Some(rest) = a.strip_prefix("-s") {
+                    sep = rest.to_string();
+                    i += 1;
+                    continue;
+                }
+                if let Some(rest) = a.strip_prefix("--separator=") {
+                    sep = rest.to_string();
+                    i += 1;
+                    continue;
+                }
+                if a.starts_with("--") {
+                    return UtilOutput::err(1, format!("seq: unrecognized option '{a}'\n"));
+                }
+                let ch = a[1..].chars().next().unwrap_or('-');
+                return UtilOutput::err(1, format!("seq: invalid option -- '{ch}'\n"));
+            }
+        }
         nums.push(a.clone());
         i += 1;
+    }
+    if nums.is_empty() {
+        return UtilOutput::err(1, "seq: missing operand\n");
+    }
+    if nums.len() > 3 {
+        return UtilOutput::err(1, format!("seq: extra operand '{}'\n", nums[3]));
+    }
+    for n in &nums {
+        if n.parse::<f64>().map(|v| v.is_finite()).unwrap_or(false) == false {
+            return UtilOutput::err(1, format!("seq: invalid floating point argument: '{n}'\n"));
+        }
     }
     let (first, step, last): (f64, f64, f64) = match nums.len() {
         1 => (1.0, 1.0, nums[0].parse().unwrap_or(0.0)),
         2 => (nums[0].parse().unwrap_or(0.0), 1.0, nums[1].parse().unwrap_or(0.0)),
-        3 => (nums[0].parse().unwrap_or(0.0), nums[1].parse().unwrap_or(1.0), nums[2].parse().unwrap_or(0.0)),
-        _ => return UtilOutput::err(1, "seq: missing operand\n"),
+        _ => (nums[0].parse().unwrap_or(0.0), nums[1].parse().unwrap_or(1.0), nums[2].parse().unwrap_or(0.0)),
     };
-    if step == 0.0 { return UtilOutput::err(1, "seq: invalid zero increment value\n"); }
-    let is_int = nums.iter().all(|n| !n.contains('.') && !n.contains('e'));
+    if step == 0.0 { return UtilOutput::err(1, "seq: invalid zero increment value: '0'\n"); }
+    let is_int = nums.iter().all(|n| !n.contains('.') && !n.contains('e') && !n.contains('E'));
     let mut vals: Vec<String> = Vec::new();
     let mut x = first;
     let mut guard = 0usize;
@@ -1980,13 +2265,87 @@ fn echo(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 
 fn printf_util(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let _ = ctx;
-    if args.is_empty() { return UtilOutput::ok(); }
+    if args.is_empty() {
+        return UtilOutput::err(2, "printf: usage: printf [-v var] format [arguments]\n");
+    }
     let mut i = 0usize;
-    if args[0] == "--" { i = 1; }
-    let fmt = args.get(i).cloned().unwrap_or_default();
-    let rest = if i + 1 <= args.len() { &args[i + 1..] } else { &[] };
+    while i < args.len() {
+        let a = &args[i];
+        if a == "--" {
+            i += 1;
+            break;
+        }
+        if a.starts_with('-') && a.len() > 1 && a != "-" {
+            if a == "-v" {
+                return UtilOutput::err(2, "printf: option '-v' is not supported by this utility\n");
+            }
+            return UtilOutput::err(2, format!("printf: {a}: invalid option\n"));
+        }
+        break;
+    }
+    if i >= args.len() {
+        return UtilOutput::err(2, "printf: usage: printf [-v var] format [arguments]\n");
+    }
+    let fmt = args[i].clone();
+    let rest = &args[i + 1..];
     let out = shell_printf(&fmt, rest);
     UtilOutput { stdout: out.into_bytes(), stderr: Vec::new(), status: 0 }
+}
+
+fn pwd_util(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
+    let mut end_opts = false;
+    for a in args {
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && (a == "-L" || a == "-P") {
+            continue;
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            let ch = a[1..].chars().next().unwrap_or('-');
+            return UtilOutput::err(2, format!("pwd: invalid option -- '{ch}'\n"));
+        }
+        // GNU pwd accepts and ignores operands.
+        break;
+    }
+    let p = ctx.vfs.borrow().cwd().to_string();
+    UtilOutput { stdout: format!("{p}\n").into_bytes(), ..Default::default() }
+}
+
+fn sleep(args: &[String]) -> UtilOutput {
+    let mut i = 0usize;
+    let mut end_opts = false;
+    while i < args.len() {
+        let a = &args[i];
+        if !end_opts && a == "--" {
+            end_opts = true;
+            i += 1;
+            continue;
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            let ch = a[1..].chars().next().unwrap_or('-');
+            return UtilOutput::err(1, format!("sleep: invalid option -- '{ch}'\n"));
+        }
+        break;
+    }
+    if i >= args.len() {
+        return UtilOutput::err(1, "sleep: missing operand\n");
+    }
+    for a in &args[i..] {
+        let (num, mult) = match a.chars().last() {
+            Some('s') => (&a[..a.len() - 1], 1.0),
+            Some('m') => (&a[..a.len() - 1], 60.0),
+            Some('h') => (&a[..a.len() - 1], 3600.0),
+            Some('d') => (&a[..a.len() - 1], 86400.0),
+            _ => (a.as_str(), 1.0),
+        };
+        match num.parse::<f64>() {
+            Ok(v) if v.is_finite() && v >= 0.0 && v * mult >= 0.0 => {}
+            _ => return UtilOutput::err(1, format!("sleep: invalid time interval '{a}'\n")),
+        }
+    }
+    UtilOutput::ok()
 }
 
 // ===========================================================================
@@ -1996,15 +2355,33 @@ fn printf_util(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 fn tee(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut append = false;
     let mut files = Vec::new();
+    let mut end_opts = false;
     for a in args {
-        if a == "-a" || a == "--append" { append = true; }
-        else if a == "-p" || a == "--output-error=warn" || a == "-i" || a == "--ignore-interrupts" {}
-        else if a.starts_with("--output-error") {}
-        else if a.starts_with('-') && a.len() > 1 && a != "-" {
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && a == "--append" {
+            append = true;
+            continue;
+        }
+        if !end_opts && a == "--ignore-interrupts" {
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("tee: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
             for c in a[1..].chars() {
-                if c == 'a' { append = true; }
+                match c {
+                    'a' => append = true,
+                    'i' => {}
+                    _ => return UtilOutput::err(1, format!("tee: invalid option -- '{c}'\n")),
+                }
             }
-        } else { files.push(a.clone()); }
+        } else {
+            files.push(a.clone());
+        }
     }
     let data = ctx.stdin.clone();
     let mut err = Vec::new();
@@ -2032,33 +2409,171 @@ fn tee(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 
 fn basename(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let _ = ctx;
-    if args.is_empty() { return UtilOutput::err(1, "basename: missing operand\n"); }
-    let mut s = args[0].trim_end_matches('/').to_string();
-    if s.is_empty() { s = "/".to_string(); }
-    let mut name = s.rsplit('/').next().unwrap_or(&s).to_string();
-    if let Some(suf) = args.get(1) {
-        if name != *suf && name.ends_with(suf) {
-            let new_len = name.len() - suf.len();
-            name.truncate(new_len);
+    let mut multiple = false;
+    let mut suffix: Option<String> = None;
+    let mut zero = false;
+    let mut operands = Vec::new();
+    let mut i = 0usize;
+    let mut end_opts = false;
+    while i < args.len() {
+        let a = &args[i];
+        if !end_opts && a == "--" {
+            end_opts = true;
+            i += 1;
+            continue;
         }
+        if !end_opts && a == "--multiple" {
+            multiple = true;
+            i += 1;
+            continue;
+        }
+        if !end_opts && a == "--zero" {
+            zero = true;
+            i += 1;
+            continue;
+        }
+        if !end_opts && a == "--suffix" {
+            i += 1;
+            if i >= args.len() {
+                return UtilOutput::err(1, "basename: option '--suffix' requires an argument\n");
+            }
+            suffix = Some(args[i].clone());
+            multiple = true;
+            i += 1;
+            continue;
+        }
+        if !end_opts && a.starts_with("--suffix=") {
+            suffix = Some(a["--suffix=".len()..].to_string());
+            multiple = true;
+            i += 1;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("basename: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            let cs: Vec<char> = a[1..].chars().collect();
+            let mut j = 0usize;
+            while j < cs.len() {
+                match cs[j] {
+                    'a' => multiple = true,
+                    'z' => zero = true,
+                    's' => {
+                        let rest: String = cs[j + 1..].iter().collect();
+                        if !rest.is_empty() {
+                            suffix = Some(rest);
+                        } else if i + 1 < args.len() {
+                            i += 1;
+                            suffix = Some(args[i].clone());
+                        } else {
+                            return UtilOutput::err(1, "basename: option requires an argument -- 's'\n");
+                        }
+                        multiple = true;
+                        j = cs.len();
+                        break;
+                    }
+                    c => return UtilOutput::err(1, format!("basename: invalid option -- '{c}'\n")),
+                }
+                j += 1;
+            }
+            i += 1;
+            continue;
+        }
+        operands.push(a.clone());
+        i += 1;
     }
-    UtilOutput { stdout: format!("{name}\n").into_bytes(), ..Default::default() }
+    if operands.is_empty() {
+        return UtilOutput::err(1, "basename: missing operand\n");
+    }
+    let (names, final_suffix) = if multiple {
+        (operands, suffix)
+    } else if operands.len() == 1 {
+        (operands, suffix)
+    } else if operands.len() == 2 {
+        if suffix.is_some() {
+            return UtilOutput::err(1, format!("basename: extra operand '{}'\n", operands[1]));
+        }
+        (vec![operands[0].clone()], Some(operands[1].clone()))
+    } else {
+        return UtilOutput::err(1, format!("basename: extra operand '{}'\n", operands[2]));
+    };
+    let term = if zero { '\0' } else { '\n' };
+    let mut out = String::new();
+    for operand in names {
+        let mut s = operand.trim_end_matches('/').to_string();
+        if s.is_empty() {
+            s = "/".to_string();
+        }
+        let mut name = if s == "/" {
+            "/".to_string()
+        } else {
+            s.rsplit('/').next().unwrap_or(&s).to_string()
+        };
+        if let Some(suf) = &final_suffix {
+            if name != *suf && name.ends_with(suf) {
+                let new_len = name.len() - suf.len();
+                name.truncate(new_len);
+            }
+        }
+        out.push_str(&name);
+        out.push(term);
+    }
+    UtilOutput { stdout: out.into_bytes(), ..Default::default() }
 }
 
 fn dirname(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let _ = ctx;
-    if args.is_empty() { return UtilOutput::err(1, "dirname: missing operand\n"); }
-    let orig = &args[0];
-    let trimmed = orig.trim_end_matches('/');
-    let result = if trimmed.is_empty() {
-        "/".to_string()
-    } else if let Some(pos) = trimmed.rfind('/') {
-        let prefix = trimmed[..pos].trim_end_matches('/');
-        if prefix.is_empty() { "/".to_string() } else { prefix.to_string() }
-    } else {
-        ".".to_string()
-    };
-    UtilOutput { stdout: format!("{result}\n").into_bytes(), ..Default::default() }
+    let mut zero = false;
+    let mut operands = Vec::new();
+    let mut i = 0usize;
+    let mut end_opts = false;
+    while i < args.len() {
+        let a = &args[i];
+        if !end_opts && a == "--" {
+            end_opts = true;
+            i += 1;
+            continue;
+        }
+        if !end_opts && a == "--zero" {
+            zero = true;
+            i += 1;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("dirname: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    'z' => zero = true,
+                    _ => return UtilOutput::err(1, format!("dirname: invalid option -- '{c}'\n")),
+                }
+            }
+            i += 1;
+            continue;
+        }
+        operands.push(a.clone());
+        i += 1;
+    }
+    if operands.is_empty() {
+        return UtilOutput::err(1, "dirname: missing operand\n");
+    }
+    let term = if zero { '\0' } else { '\n' };
+    let mut out = String::new();
+    for orig in operands {
+        let trimmed = orig.trim_end_matches('/');
+        let result = if trimmed.is_empty() {
+            "/".to_string()
+        } else if let Some(pos) = trimmed.rfind('/') {
+            let prefix = trimmed[..pos].trim_end_matches('/');
+            if prefix.is_empty() { "/".to_string() } else { prefix.to_string() }
+        } else {
+            ".".to_string()
+        };
+        out.push_str(&result);
+        out.push(term);
+    }
+    UtilOutput { stdout: out.into_bytes(), ..Default::default() }
 }
 
 // ===========================================================================
@@ -2203,7 +2718,7 @@ fn ls(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
                         }
                     }
                     Err(e) => {
-                        err.extend_from_slice(format!("ls: cannot access '{p}': {e}\n").as_bytes());
+                        err.extend_from_slice(format!("ls: cannot access '{p}': {}\n", vfs_error_reason(&e)).as_bytes());
                         status = 2;
                         continue;
                     }
@@ -2224,7 +2739,7 @@ fn ls(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
                 ));
             }
             Err(e) => {
-                err.extend_from_slice(format!("ls: cannot access '{p}': {e}\n").as_bytes());
+                err.extend_from_slice(format!("ls: cannot access '{p}': {}\n", vfs_error_reason(&e)).as_bytes());
                 status = 2;
             }
         }
@@ -2299,8 +2814,23 @@ fn env_util(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         for (k, v) in ctx.env { out.push_str(&format!("{k}={v}\n")); }
         return UtilOutput { stdout: out.into_bytes(), ..Default::default() };
     }
-    // env VAR=val cmd...
     let mut i = 0usize;
+    while i < args.len() {
+        let a = &args[i];
+        if a == "--" {
+            i += 1;
+            break;
+        }
+        if a.starts_with('-') && a.len() > 1 && a != "-" {
+            if a.starts_with("--") {
+                return UtilOutput::err(125, format!("env: unrecognized option '{a}'\n"));
+            }
+            let ch = a[1..].chars().next().unwrap_or('-');
+            return UtilOutput::err(125, format!("env: invalid option -- '{ch}'\n"));
+        }
+        break;
+    }
+    // env VAR=val cmd...
     let mut extra: Vec<(String, String)> = Vec::new();
     while i < args.len() && args[i].contains('=') {
         let mut sp = args[i].splitn(2, '=');
@@ -2319,11 +2849,42 @@ fn env_util(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 }
 
 fn touch(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
+    let mut no_create = false;
+    let mut paths = Vec::new();
+    let mut end_opts = false;
+    for a in args {
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && a == "--no-create" {
+            no_create = true;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("touch: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    'c' => no_create = true,
+                    _ => return UtilOutput::err(1, format!("touch: invalid option -- '{c}'\n")),
+                }
+            }
+        } else {
+            paths.push(a.clone());
+        }
+    }
+    if paths.is_empty() {
+        return UtilOutput::err(1, "touch: missing file operand\n");
+    }
     let mut err = Vec::new();
     let mut status = 0;
-    for a in args {
-        if a.starts_with('-') && a.len() > 1 { continue; }
-        if let Err(e) = ctx.vfs.borrow_mut().touch(a) {
+    for a in paths {
+        if no_create && !ctx.vfs.borrow().lexists(&a) {
+            continue;
+        }
+        if let Err(e) = ctx.vfs.borrow_mut().touch(&a) {
             err.extend_from_slice(format!("touch: cannot touch '{a}': {e}\n").as_bytes());
             status = 1;
         }
@@ -2334,10 +2895,30 @@ fn touch(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 fn mkdir(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut parents = false;
     let mut paths = Vec::new();
+    let mut end_opts = false;
     for a in args {
-        if a.starts_with('-') && a.len() > 1 {
-            if a.contains('p') { parents = true; }
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && a == "--parents" {
+            parents = true;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("mkdir: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    'p' => parents = true,
+                    _ => return UtilOutput::err(1, format!("mkdir: invalid option -- '{c}'\n")),
+                }
+            }
         } else { paths.push(a.clone()); }
+    }
+    if paths.is_empty() {
+        return UtilOutput::err(1, "mkdir: missing operand\n");
     }
     let mut err = Vec::new();
     let mut status = 0;
@@ -2354,13 +2935,35 @@ fn rm(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut force = false;
     let mut recursive = false;
     let mut paths = Vec::new();
+    let mut end_opts = false;
     for a in args {
-        if a.starts_with('-') && a.len() > 1 {
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && a == "--force" {
+            force = true;
+            continue;
+        }
+        if !end_opts && a == "--recursive" {
+            recursive = true;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("rm: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
             for c in a[1..].chars() {
-                if c == 'f' { force = true; }
-                if c == 'r' || c == 'R' { recursive = true; }
+                match c {
+                    'f' => force = true,
+                    'r' | 'R' => recursive = true,
+                    _ => return UtilOutput::err(1, format!("rm: invalid option -- '{c}'\n")),
+                }
             }
         } else { paths.push(a.clone()); }
+    }
+    if paths.is_empty() && !force {
+        return UtilOutput::err(1, "rm: missing operand\n");
     }
     let mut err = Vec::new();
     let mut status = 0;
@@ -2424,15 +3027,24 @@ fn copy_entry(vfs: &mut Vfs, src: &str, dst: &str, recursive: bool) -> Result<()
 fn cp(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut recursive = false;
     let mut paths = Vec::new();
+    let mut end_opts = false;
     for a in args {
-        if a == "--" {
+        if !end_opts && a == "--" {
+            end_opts = true;
             continue;
         }
-        if a.starts_with('-') && a.len() > 1 {
+        if !end_opts && a == "--recursive" {
+            recursive = true;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("cp: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
             for c in a[1..].chars() {
                 match c {
                     'r' | 'R' => recursive = true,
-                    _ => return UtilOutput::err(2, format!("cp: invalid option -- '{c}'\n")),
+                    _ => return UtilOutput::err(1, format!("cp: invalid option -- '{c}'\n")),
                 }
             }
         } else {
@@ -2480,35 +3092,128 @@ fn cp(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
 }
 
 fn mv(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
-    let paths: Vec<String> = args.iter().filter(|a| !(a.starts_with('-') && a.len() > 1)).cloned().collect();
-    if paths.len() < 2 { return UtilOutput::err(1, "mv: missing file operand\n"); }
-    let src = &paths[0];
-    let dst = &paths[1];
-    match ctx.vfs.borrow_mut().rename(src, dst) {
-        Ok(()) => UtilOutput::ok(),
-        Err(e) => UtilOutput::err(1, format!("mv: cannot stat '{src}': {e}\n")),
+    let mut no_clobber = false;
+    let mut paths: Vec<String> = Vec::new();
+    let mut end_opts = false;
+    for a in args {
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && a == "--force" {
+            continue;
+        }
+        if !end_opts && a == "--no-clobber" {
+            no_clobber = true;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("mv: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    'f' => {}
+                    'n' => no_clobber = true,
+                    _ => return UtilOutput::err(1, format!("mv: invalid option -- '{c}'\n")),
+                }
+            }
+        } else {
+            paths.push(a.clone());
+        }
     }
+    if paths.len() < 2 { return UtilOutput::err(1, "mv: missing file operand\n"); }
+    let dest = paths.pop().unwrap();
+    let dest_is_dir = ctx.vfs.borrow().metadata(&dest).map(|m| m.kind == "dir").unwrap_or(false);
+    if paths.len() > 1 && !dest_is_dir {
+        return UtilOutput::err(1, format!("mv: target '{dest}' is not a directory\n"));
+    }
+    let mut err = Vec::new();
+    let mut status = 0;
+    for src in paths {
+        let target = if dest_is_dir {
+            let meta = match ctx.vfs.borrow().lstat(&src) {
+                Ok(m) => m,
+                Err(e) => {
+                    err.extend_from_slice(format!("mv: cannot stat '{src}': {e}\n").as_bytes());
+                    status = 1;
+                    continue;
+                }
+            };
+            let base = meta.path.rsplit('/').next().unwrap_or("");
+            if base.is_empty() {
+                err.extend_from_slice(format!("mv: cannot move '{src}' to '{dest}'\n").as_bytes());
+                status = 1;
+                continue;
+            }
+            join_path(&dest, base)
+        } else {
+            dest.clone()
+        };
+        if no_clobber && ctx.vfs.borrow().lexists(&target) {
+            continue;
+        }
+        if let Err(e) = ctx.vfs.borrow_mut().rename(&src, &target) {
+            err.extend_from_slice(format!("mv: cannot move '{src}' to '{target}': {e}\n").as_bytes());
+            status = 1;
+        }
+    }
+    UtilOutput { stdout: Vec::new(), stderr: err, status }
 }
 
 fn ln(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut symbolic = false;
     let mut paths = Vec::new();
+    let mut end_opts = false;
     for a in args {
-        if a == "-s" { symbolic = true; }
-        else if a.starts_with('-') && a.len() > 1 {}
-        else { paths.push(a.clone()); }
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && a == "--symbolic" {
+            symbolic = true;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("ln: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    's' => symbolic = true,
+                    _ => return UtilOutput::err(1, format!("ln: invalid option -- '{c}'\n")),
+                }
+            }
+        } else {
+            paths.push(a.clone());
+        }
     }
     if paths.len() < 2 { return UtilOutput::err(1, "ln: missing file operand\n"); }
-    let _ = symbolic;
+    if paths.len() > 2 {
+        return UtilOutput::err(1, format!("ln: extra operand '{}'\n", paths[2]));
+    }
+    if !symbolic {
+        return UtilOutput::err(1, "ln: hard links are not supported; use -s for a symbolic link\n");
+    }
     match ctx.vfs.borrow_mut().symlink(&paths[0], &paths[1]) {
         Ok(()) => UtilOutput::ok(),
         Err(e) => UtilOutput::err(1, format!("ln: failed to create symbolic link '{}': {e}\n", paths[1])),
     }
 }
 
-fn yes(_args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
+fn yes(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let _ = ctx;
-    UtilOutput { stdout: b"y\n".repeat(1000), ..Default::default() }
+    let mut i = 0usize;
+    if i < args.len() && args[i] == "--" {
+        i += 1;
+    } else if i < args.len() && args[i].starts_with('-') && args[i].len() > 1 && args[i] != "-" {
+        let ch = args[i][1..].chars().next().unwrap_or('-');
+        return UtilOutput::err(1, format!("yes: invalid option -- '{ch}'\n"));
+    }
+    let text = if i < args.len() { args[i..].join(" ") } else { "y".to_string() };
+    let mut line = text.into_bytes();
+    line.push(b'\n');
+    UtilOutput { stdout: line.repeat(1000), ..Default::default() }
 }
 
 // ===========================================================================
@@ -2623,7 +3328,10 @@ impl<'a> FindParser<'a> {
             }
             "-type" => {
                 let t = self.bump().ok_or("missing type")?;
-                Ok(FindExpr::Type(t.chars().next().unwrap_or('f')))
+                if t.len() != 1 || !matches!(t.chars().next().unwrap(), 'f' | 'd' | 'l' | 'b' | 'c' | 'p' | 's') {
+                    return Err(format!("invalid argument `{t}' to -type"));
+                }
+                Ok(FindExpr::Type(t.chars().next().unwrap()))
             }
             "-empty" => Ok(FindExpr::Empty),
             "-size" => {
@@ -2665,10 +3373,13 @@ impl<'a> FindParser<'a> {
             }
             "-exec" => {
                 let mut cmd = Vec::new();
+                let mut terminated = false;
                 while let Some(x) = self.bump() {
-                    if x == ";" { break; }
-                    if x == "+" { break; }
+                    if x == ";" || x == "+" { terminated = true; break; }
                     cmd.push(x);
+                }
+                if !terminated {
+                    return Err("missing argument to `-exec'".to_string());
                 }
                 Ok(FindExpr::Exec(cmd))
             }
@@ -2885,28 +3596,105 @@ fn xargs(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let mut trace = false;
     let mut max_lines: Option<usize> = None;
     let mut i = 0usize;
+    let mut end_opts = false;
     while i < args.len() {
         let a = &args[i];
-        if a == "-n" || a == "-I" || a == "-L" {
-            let opt = a.clone();
+        if !end_opts && a == "--" {
+            end_opts = true;
             i += 1;
-            let val = args.get(i).cloned().unwrap_or_default();
-            match opt.as_str() {
-                "-n" => max_args = val.parse().ok(),
-                "-I" => replace = Some(val),
-                "-L" => max_lines = val.parse().ok(),
+            continue;
+        }
+        if !end_opts && (a == "--null" || a == "--no-run-if-empty" || a == "--verbose") {
+            match a.as_str() {
+                "--null" => nul = true,
+                "--no-run-if-empty" => no_run_empty = true,
+                "--verbose" => trace = true,
                 _ => {}
             }
             i += 1;
             continue;
         }
-        if a.starts_with("-n") && a.len() > 2 { max_args = a[2..].parse().ok(); i += 1; continue; }
-        if a.starts_with("-I") && a.len() > 2 { replace = Some(a[2..].to_string()); i += 1; continue; }
-        if a.starts_with("-L") && a.len() > 2 { max_lines = a[2..].parse().ok(); i += 1; continue; }
-        if a == "-0" { nul = true; i += 1; continue; }
-        if a == "-r" { no_run_empty = true; i += 1; continue; }
-        if a == "-t" { trace = true; i += 1; continue; }
-        if a.starts_with('-') && a.len() > 1 { i += 1; continue; }
+        if !end_opts && (a == "--max-args" || a == "--replace" || a == "--max-lines") {
+            let opt = a.clone();
+            i += 1;
+            if i >= args.len() {
+                return UtilOutput::err(1, format!("xargs: option '{opt}' requires an argument\n"));
+            }
+            let val = args[i].clone();
+            match opt.as_str() {
+                "--max-args" => match val.parse::<usize>() {
+                    Ok(n) if n > 0 => max_args = Some(n),
+                    _ => return UtilOutput::err(1, format!("xargs: invalid number for -n option: '{val}'\n")),
+                },
+                "--max-lines" => match val.parse::<usize>() {
+                    Ok(n) if n > 0 => max_lines = Some(n),
+                    _ => return UtilOutput::err(1, format!("xargs: invalid number for -L option: '{val}'\n")),
+                },
+                _ => replace = Some(val),
+            }
+            i += 1;
+            continue;
+        }
+        if !end_opts && (a.starts_with("--max-args=") || a.starts_with("--max-lines=") || a.starts_with("--replace=")) {
+            if let Some(val) = a.strip_prefix("--max-args=") {
+                match val.parse::<usize>() {
+                    Ok(n) if n > 0 => max_args = Some(n),
+                    _ => return UtilOutput::err(1, format!("xargs: invalid number for -n option: '{val}'\n")),
+                }
+            } else if let Some(val) = a.strip_prefix("--max-lines=") {
+                match val.parse::<usize>() {
+                    Ok(n) if n > 0 => max_lines = Some(n),
+                    _ => return UtilOutput::err(1, format!("xargs: invalid number for -L option: '{val}'\n")),
+                }
+            } else if let Some(val) = a.strip_prefix("--replace=") {
+                replace = Some(val.to_string());
+            }
+            i += 1;
+            continue;
+        }
+        if !end_opts && a.starts_with("--") {
+            return UtilOutput::err(1, format!("xargs: unrecognized option '{a}'\n"));
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            let cs: Vec<char> = a[1..].chars().collect();
+            let mut j = 0usize;
+            let mut consumed_next = false;
+            while j < cs.len() {
+                match cs[j] {
+                    '0' => nul = true,
+                    'r' => no_run_empty = true,
+                    't' => trace = true,
+                    'n' | 'L' | 'I' => {
+                        let opt = cs[j];
+                        let rest: String = cs[j + 1..].iter().collect();
+                        let val = if !rest.is_empty() {
+                            rest
+                        } else if i + 1 < args.len() {
+                            consumed_next = true;
+                            args[i + 1].clone()
+                        } else {
+                            return UtilOutput::err(1, format!("xargs: option requires an argument -- '{opt}'\n"));
+                        };
+                        match opt {
+                            'n' => match val.parse::<usize>() {
+                                Ok(n) if n > 0 => max_args = Some(n),
+                                _ => return UtilOutput::err(1, format!("xargs: invalid number for -n option: '{val}'\n")),
+                            },
+                            'L' => match val.parse::<usize>() {
+                                Ok(n) if n > 0 => max_lines = Some(n),
+                                _ => return UtilOutput::err(1, format!("xargs: invalid number for -L option: '{val}'\n")),
+                            },
+                            _ => replace = Some(val),
+                        }
+                        break;
+                    }
+                    c => return UtilOutput::err(1, format!("xargs: invalid option -- '{c}'\n")),
+                }
+                j += 1;
+            }
+            i += if consumed_next { 2 } else { 1 };
+            continue;
+        }
         break;
     }
     let cmd: Vec<String> = if i < args.len() { args[i..].to_vec() } else { vec!["echo".to_string()] };
@@ -2933,8 +3721,7 @@ fn xargs(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     };
     if let Some(rep) = replace {
         for tok in tokens {
-            let mut c: Vec<String> = cmd.iter().map(|a| a.replace(&rep, &tok)).collect();
-            if c.is_empty() { c.push("echo".into()); }
+            let c: Vec<String> = cmd.iter().map(|a| a.replace(&rep, &tok)).collect();
             run(c, ctx, &mut out, &mut err, &mut status);
         }
         return UtilOutput { stdout: out, stderr: err, status };

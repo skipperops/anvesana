@@ -27,12 +27,19 @@ impl Default for Limits {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct ShellOptions {
     pub pipefail: bool,
     pub errexit: bool,
     pub nounset: bool,
     pub extglob: bool,
+    pub umask: u32,
+}
+
+impl Default for ShellOptions {
+    fn default() -> Self {
+        Self { pipefail: false, errexit: false, nounset: false, extglob: false, umask: 0o022 }
+    }
 }
 
 #[derive(Clone, Debug, Default)]

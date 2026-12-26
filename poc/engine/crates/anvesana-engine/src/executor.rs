@@ -1782,15 +1782,86 @@ fn is_builtin(name: &str) -> bool {
 fn exec_builtin(rt: &Runtime, name: &str, args: &[String], io: &Io) -> BuiltinResult {
     use crate::syntax::Flow;
     match name {
-        "true" | ":" | "umask" | "hash" | "alias" => BuiltinResult::Status(0),
+        "true" | ":" => BuiltinResult::Status(0),
+        "hash" => {
+            let mut end_opts = false;
+            for a in args {
+                if !end_opts && a == "--" { end_opts = true; continue; }
+                if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+                    for c in a[1..].chars() {
+                        match c {
+                            'r' => {}
+                            _ => {
+                                let _ = emit(&io.err, format!("hash: -{c}: invalid option\n").as_bytes());
+                                return BuiltinResult::Status(2);
+                            }
+                        }
+                    }
+                }
+            }
+            BuiltinResult::Status(0)
+        }
+        "alias" => {
+            let mut end_opts = false;
+            for a in args {
+                if !end_opts && a == "--" { end_opts = true; continue; }
+                if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+                    for c in a[1..].chars() {
+                        match c {
+                            'p' => {}
+                            _ => {
+                                let _ = emit(&io.err, format!("alias: -{c}: invalid option\n").as_bytes());
+                                return BuiltinResult::Status(2);
+                            }
+                        }
+                    }
+                }
+            }
+            BuiltinResult::Status(0)
+        }
+        "umask" => BuiltinResult::Status(builtin_umask(rt, args, io)),
         "false" => BuiltinResult::Status(1),
         "pwd" => {
+            let mut end_opts = false;
+            for a in args {
+                if !end_opts && a == "--" {
+                    end_opts = true;
+                    continue;
+                }
+                if !end_opts && (a == "-L" || a == "-P") {
+                    continue;
+                }
+                if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+                    let ch = a[1..].chars().next().unwrap_or('-');
+                    let _ = emit(&io.err, format!("pwd: invalid option -- '{ch}'\n").as_bytes());
+                    return BuiltinResult::Status(2);
+                }
+            }
             let p = rt.vfs.borrow().cwd().to_string();
             let _ = emit(&io.out, format!("{p}\n").as_bytes());
             BuiltinResult::Status(0)
         }
         "cd" => {
-            let target = if args.is_empty() { rt.get_var("HOME") } else { args[0].clone() };
+            let mut i = 0usize;
+            let mut end_opts = false;
+            while i < args.len() {
+                let a = &args[i];
+                if !end_opts && a == "--" { end_opts = true; i += 1; break; }
+                if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+                    if a[1..].chars().all(|c| matches!(c, 'L' | 'P')) {
+                        i += 1;
+                        continue;
+                    }
+                    let _ = emit(&io.err, format!("cd: {a}: invalid option\n").as_bytes());
+                    return BuiltinResult::Status(2);
+                }
+                break;
+            }
+            if args.len() > i + 1 {
+                let _ = emit(&io.err, b"cd: too many arguments\n");
+                return BuiltinResult::Status(2);
+            }
+            let target = if i >= args.len() { rt.get_var("HOME") } else { args[i].clone() };
             match rt.vfs.borrow_mut().set_cwd(&target) {
                 Ok(()) => BuiltinResult::Status(0),
                 Err(e) => {
@@ -1799,12 +1870,7 @@ fn exec_builtin(rt: &Runtime, name: &str, args: &[String], io: &Io) -> BuiltinRe
                 }
             }
         }
-        "printf" => {
-            if args.is_empty() { return BuiltinResult::Status(0); }
-            let out = shell_printf(&args[0], &args[1..]);
-            let _ = emit(&io.out, out.as_bytes());
-            BuiltinResult::Status(0)
-        }
+        "printf" => BuiltinResult::Status(builtin_printf(rt, args, io)),
         "echo" => {
             let mut newline = true;
             let mut interpret = false;
@@ -1849,55 +1915,25 @@ fn exec_builtin(rt: &Runtime, name: &str, args: &[String], io: &Io) -> BuiltinRe
         }
         "read" => BuiltinResult::Status(builtin_read(rt, args, io)),
         "set" => BuiltinResult::Status(builtin_set(rt, args, io)),
-        "unset" => {
-            for a in args {
-                if let Some(lb) = a.find('[') {
-                    if a.ends_with(']') {
-                        let name = &a[..lb];
-                        let key = &a[lb + 1..a.len() - 1];
-                        rt.vars.borrow_mut().arrays.entry(name.to_string()).or_default().remove(key);
-                        continue;
-                    }
-                }
-                rt.unset_var(a);
-            }
-            BuiltinResult::Status(0)
-        }
-        "export" => {
-            for a in args {
-                if a.starts_with('-') { continue; }
-                if let Some((k, _, v)) = split_assignment(a) {
-                    rt.set_var(&k, v);
-                    rt.vars.borrow_mut().exported.insert(k.clone());
-                    let val = rt.get_var(&k);
-                    let mut env = rt.env.borrow_mut();
-                    if let Some((_, ev)) = env.iter_mut().find(|(x, _)| x == &k) { *ev = val; }
-                    else { env.push((k, val)); }
-                } else {
-                    rt.vars.borrow_mut().exported.insert(a.clone());
-                }
-            }
-            BuiltinResult::Status(0)
-        }
-        "readonly" => {
-            for a in args {
-                if a.starts_with('-') { continue; }
-                if let Some((k, _, v)) = split_assignment(a) {
-                    rt.set_var(&k, v);
-                    rt.vars.borrow_mut().readonly.insert(k);
-                } else {
-                    rt.vars.borrow_mut().readonly.insert(a.clone());
-                }
-            }
-            BuiltinResult::Status(0)
-        }
+        "unset" => BuiltinResult::Status(builtin_unset(rt, args, io)),
+        "export" => BuiltinResult::Status(builtin_export(rt, args, io)),
+        "readonly" => BuiltinResult::Status(builtin_readonly(rt, args, io)),
         "local" | "declare" | "typeset" => {
             // Convert to synthetic Word list for array support.
             let words: Vec<Word> = args.iter().map(|a| Word::lit(a.clone(), false)).collect();
             BuiltinResult::Status(builtin_declare(rt, name, &words, io))
         }
         "shift" => {
-            let n: usize = args.get(0).and_then(|s| s.parse().ok()).unwrap_or(1);
+            let n: usize = match args.get(0) {
+                None => 1,
+                Some(raw) => match raw.parse::<usize>() {
+                    Ok(n) => n,
+                    Err(_) => {
+                        let _ = emit(&io.err, format!("shift: {raw}: numeric argument required\n").as_bytes());
+                        return BuiltinResult::Status(2);
+                    }
+                },
+            };
             let mut v = rt.vars.borrow_mut();
             if n <= v.positional.len() {
                 v.positional.drain(0..n);
@@ -1935,9 +1971,42 @@ fn exec_builtin(rt: &Runtime, name: &str, args: &[String], io: &Io) -> BuiltinRe
         "continue" => BuiltinResult::Flow(Flow::Continue),
         "command" => {
             let mut i = 0usize;
-            while i < args.len() && args[i].starts_with('-') {
-                if args[i] == "--" { i += 1; break; }
-                i += 1;
+            let mut end_opts = false;
+            let mut describe = false;
+            while i < args.len() {
+                let a = &args[i];
+                if !end_opts && a == "--" {
+                    end_opts = true;
+                    i += 1;
+                    break;
+                }
+                if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+                    for c in a[1..].chars() {
+                        match c {
+                            'p' => {}
+                            'v' | 'V' => describe = true,
+                            _ => {
+                                let _ = emit(&io.err, format!("command: invalid option -- '{c}'\n").as_bytes());
+                                return BuiltinResult::Status(2);
+                            }
+                        }
+                    }
+                    i += 1;
+                    continue;
+                }
+                break;
+            }
+            if describe {
+                let mut st = 0;
+                for a in &args[i..] {
+                    let known = rt.funcs.borrow().contains_key(a) || is_builtin(a) || utils::is_utility(a);
+                    if known {
+                        let _ = emit(&io.out, format!("{a}\n").as_bytes());
+                    } else {
+                        st = 1;
+                    }
+                }
+                return BuiltinResult::Status(st);
             }
             if i >= args.len() { return BuiltinResult::Status(0); }
             let flow = dispatch_command(rt, &args[i], &args[i + 1..], io);
@@ -1949,15 +2018,67 @@ fn exec_builtin(rt: &Runtime, name: &str, args: &[String], io: &Io) -> BuiltinRe
         "shopt" => {
             let mut setting = false;
             let mut unsetting = false;
-            for a in args {
-                if a == "-s" { setting = true; }
-                if a == "-u" { unsetting = true; }
-                if a == "extglob" {
-                    if setting { rt.options.borrow_mut().extglob = true; }
-                    if unsetting { rt.options.borrow_mut().extglob = false; }
+            let mut quiet = false;
+            let mut printable = false;
+            let mut i = 0usize;
+            let mut end_opts = false;
+            while i < args.len() {
+                let a = &args[i];
+                if !end_opts && a == "--" { end_opts = true; i += 1; break; }
+                if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+                    for c in a[1..].chars() {
+                        match c {
+                            's' => setting = true,
+                            'u' => unsetting = true,
+                            'q' => quiet = true,
+                            'p' => printable = true,
+                            _ => {
+                                let _ = emit(&io.err, format!("shopt: invalid option -- '{c}'\n").as_bytes());
+                                return BuiltinResult::Status(2);
+                            }
+                        }
+                    }
+                    i += 1;
+                    continue;
+                }
+                break;
+            }
+            let names = &args[i..];
+            if names.is_empty() {
+                let on = rt.options.borrow().extglob;
+                if quiet { return BuiltinResult::Status(if on { 0 } else { 1 }); }
+                if printable {
+                    let _ = emit(&io.out, format!("shopt {} extglob\n", if on { "-s" } else { "-u" }).as_bytes());
+                } else if !setting && !unsetting {
+                    let _ = emit(&io.out, format!("extglob\t{}\n", if on { "on" } else { "off" }).as_bytes());
+                }
+                return BuiltinResult::Status(0);
+            }
+            let mut status = 0;
+            for name in names {
+                if name != "extglob" {
+                    let _ = emit(&io.err, format!("shopt: {name}: invalid shell option name\n").as_bytes());
+                    status = 1;
+                    continue;
+                }
+                if setting { rt.options.borrow_mut().extglob = true; }
+                if unsetting { rt.options.borrow_mut().extglob = false; }
+                if !setting && !unsetting {
+                    let on = rt.options.borrow().extglob;
+                    if quiet {
+                        if !on { status = 1; }
+                    } else if printable {
+                        let _ = emit(&io.out, format!("shopt {} extglob\n", if on { "-s" } else { "-u" }).as_bytes());
+                    } else {
+                        let _ = emit(&io.out, format!("extglob\t{}\n", if on { "on" } else { "off" }).as_bytes());
+                    }
+                } else if quiet {
+                    // `shopt -q -s name` reports the resulting state.
+                    let on = rt.options.borrow().extglob;
+                    if !on && setting { status = 1; }
                 }
             }
-            BuiltinResult::Status(0)
+            BuiltinResult::Status(status)
         }
         "source" | "." => {
             if args.is_empty() { return BuiltinResult::Status(1); }
@@ -1996,7 +2117,19 @@ fn exec_builtin(rt: &Runtime, name: &str, args: &[String], io: &Io) -> BuiltinRe
             BuiltinResult::Status(if last != 0 { 0 } else { 1 })
         }
         "type" => {
-            for a in args {
+            let mut i = 0usize;
+            let mut end_opts = false;
+            while i < args.len() {
+                let a = &args[i];
+                if !end_opts && a == "--" { end_opts = true; i += 1; break; }
+                if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+                    let ch = a[1..].chars().next().unwrap_or('-');
+                    let _ = emit(&io.err, format!("type: -{ch}: invalid option\n").as_bytes());
+                    return BuiltinResult::Status(2);
+                }
+                break;
+            }
+            for a in &args[i..] {
                 let known = rt.funcs.borrow().contains_key(a) || is_builtin(a) || utils::is_utility(a);
                 if known {
                     let _ = emit(&io.out, format!("{a} is a shell builtin or command\n").as_bytes());
@@ -2011,31 +2144,364 @@ fn exec_builtin(rt: &Runtime, name: &str, args: &[String], io: &Io) -> BuiltinRe
     }
 }
 
+fn builtin_printf(rt: &Runtime, args: &[String], io: &Io) -> i32 {
+    let mut i = 0usize;
+    let mut target: Option<String> = None;
+    while i < args.len() {
+        let a = &args[i];
+        if a == "--" {
+            i += 1;
+            break;
+        }
+        if a.starts_with('-') && a.len() > 1 && a != "-" {
+            if a == "-v" {
+                if i + 1 >= args.len() {
+                    let _ = emit(&io.err, b"printf: -v: option requires an argument\n");
+                    return 2;
+                }
+                target = Some(args[i + 1].clone());
+                i += 2;
+                continue;
+            }
+            if let Some(rest) = a.strip_prefix("-v") {
+                target = Some(rest.to_string());
+                i += 1;
+                continue;
+            }
+            let _ = emit(&io.err, format!("printf: {a}: invalid option\n").as_bytes());
+            return 2;
+        }
+        break;
+    }
+    if i >= args.len() {
+        let _ = emit(&io.err, b"printf: usage: printf [-v var] format [arguments]\n");
+        return 2;
+    }
+    let out = shell_printf(&args[i], &args[i + 1..]);
+    if let Some(var) = target {
+        rt.set_var(&var, out);
+        return 0;
+    }
+    let _ = emit(&io.out, out.as_bytes());
+    0
+}
+
+fn builtin_unset(rt: &Runtime, args: &[String], io: &Io) -> i32 {
+    let mut function_mode = false;
+    let mut i = 0usize;
+    let mut end_opts = false;
+    while i < args.len() {
+        let a = &args[i];
+        if !end_opts && a == "--" {
+            end_opts = true;
+            i += 1;
+            break;
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    'v' | 'n' => {}
+                    'f' => function_mode = true,
+                    _ => {
+                        let _ = emit(&io.err, format!("unset: invalid option -- '{c}'\n").as_bytes());
+                        return 2;
+                    }
+                }
+            }
+            i += 1;
+            continue;
+        }
+        break;
+    }
+    for a in &args[i..] {
+        if function_mode {
+            rt.funcs.borrow_mut().remove(a);
+            continue;
+        }
+        if let Some(lb) = a.find('[') {
+            if a.ends_with(']') {
+                let name = &a[..lb];
+                let key = &a[lb + 1..a.len() - 1];
+                rt.vars.borrow_mut().arrays.entry(name.to_string()).or_default().remove(key);
+                continue;
+            }
+        }
+        rt.unset_var(a);
+    }
+    0
+}
+
+fn builtin_export(rt: &Runtime, args: &[String], io: &Io) -> i32 {
+    let mut print = false;
+    let mut unexport = false;
+    let mut i = 0usize;
+    let mut end_opts = false;
+    while i < args.len() {
+        let a = &args[i];
+        if !end_opts && a == "--" {
+            end_opts = true;
+            i += 1;
+            break;
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    'p' => print = true,
+                    'n' => unexport = true,
+                    'f' => {
+                        let _ = emit(&io.err, b"export: -f is not supported\n");
+                        return 2;
+                    }
+                    _ => {
+                        let _ = emit(&io.err, format!("export: invalid option -- '{c}'\n").as_bytes());
+                        return 2;
+                    }
+                }
+            }
+            i += 1;
+            continue;
+        }
+        break;
+    }
+    let operands = &args[i..];
+    if print && operands.is_empty() {
+        let vars = rt.vars.borrow();
+        let mut names: Vec<&String> = vars.exported.iter().collect();
+        names.sort();
+        let mut out = String::new();
+        for k in names {
+            let v = vars.vars.get(k).cloned().unwrap_or_default();
+            out.push_str(&format!("declare -x {k}=\"{v}\"\n"));
+        }
+        let _ = emit(&io.out, out.as_bytes());
+        return 0;
+    }
+    for a in operands {
+        if let Some((k, _, v)) = split_assignment(a) {
+            rt.set_var(&k, v);
+            if unexport {
+                rt.vars.borrow_mut().exported.remove(&k);
+                rt.env.borrow_mut().retain(|(x, _)| x != &k);
+            } else {
+                rt.vars.borrow_mut().exported.insert(k.clone());
+                let val = rt.get_var(&k);
+                let mut env = rt.env.borrow_mut();
+                if let Some((_, ev)) = env.iter_mut().find(|(x, _)| x == &k) { *ev = val; }
+                else { env.push((k, val)); }
+            }
+        } else if unexport {
+            rt.vars.borrow_mut().exported.remove(a);
+            rt.env.borrow_mut().retain(|(x, _)| x != a);
+        } else {
+            rt.vars.borrow_mut().exported.insert(a.clone());
+        }
+    }
+    0
+}
+
+fn builtin_readonly(rt: &Runtime, args: &[String], io: &Io) -> i32 {
+    let mut print = false;
+    let mut i = 0usize;
+    let mut end_opts = false;
+    while i < args.len() {
+        let a = &args[i];
+        if !end_opts && a == "--" {
+            end_opts = true;
+            i += 1;
+            break;
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    'p' => print = true,
+                    _ => {
+                        let _ = emit(&io.err, format!("readonly: invalid option -- '{c}'\n").as_bytes());
+                        return 2;
+                    }
+                }
+            }
+            i += 1;
+            continue;
+        }
+        break;
+    }
+    let operands = &args[i..];
+    if print && operands.is_empty() {
+        let vars = rt.vars.borrow();
+        let mut names: Vec<&String> = vars.readonly.iter().collect();
+        names.sort();
+        let mut out = String::new();
+        for k in names {
+            let v = vars.vars.get(k).cloned().unwrap_or_default();
+            out.push_str(&format!("declare -r {k}=\"{v}\"\n"));
+        }
+        let _ = emit(&io.out, out.as_bytes());
+        return 0;
+    }
+    for a in operands {
+        if let Some((k, _, v)) = split_assignment(a) {
+            rt.set_var(&k, v);
+            rt.vars.borrow_mut().readonly.insert(k);
+        } else {
+            rt.vars.borrow_mut().readonly.insert(a.clone());
+        }
+    }
+    0
+}
+
+fn builtin_umask(rt: &Runtime, args: &[String], io: &Io) -> i32 {
+    let mut symbolic = false;
+    let mut reusable = false;
+    let mut operands: Vec<&String> = Vec::new();
+    let mut end_opts = false;
+    for a in args {
+        if !end_opts && a == "--" {
+            end_opts = true;
+            continue;
+        }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            for c in a[1..].chars() {
+                match c {
+                    'S' => symbolic = true,
+                    'p' => reusable = true,
+                    _ => {
+                        let _ = emit(&io.err, format!("umask: invalid option -- '{c}'\n").as_bytes());
+                        return 2;
+                    }
+                }
+            }
+        } else {
+            operands.push(a);
+        }
+    }
+    if operands.is_empty() {
+        let mask = rt.options.borrow().umask;
+        let out = if symbolic {
+            let allowed = 0o777 & !mask;
+            let mut parts = Vec::new();
+            for (ch, shift) in [('u', 6u32), ('g', 3u32), ('o', 0u32)] {
+                let bits = (allowed >> shift) & 7;
+                let mut part = format!("{ch}=");
+                if bits & 4 != 0 { part.push('r'); }
+                if bits & 2 != 0 { part.push('w'); }
+                if bits & 1 != 0 { part.push('x'); }
+                parts.push(part);
+            }
+            format!("{}\n", parts.join(","))
+        } else if reusable {
+            format!("umask 0{mask:03o}\n")
+        } else {
+            format!("0{mask:03o}\n")
+        };
+        let _ = emit(&io.out, out.as_bytes());
+        return 0;
+    }
+    for op in operands {
+        if let Ok(n) = u32::from_str_radix(op, 8) {
+            if !op.is_empty() && op.chars().all(|c| ('0'..='7').contains(&c)) && n <= 0o777 {
+                rt.options.borrow_mut().umask = n;
+                continue;
+            }
+        }
+        // Symbolic form: clauses like u=rwx,g=rx,o=
+        if op.contains('=') {
+            let mut new_mask = rt.options.borrow().umask;
+            let mut valid = true;
+            for clause in op.split(',') {
+                let Some((who, perms)) = clause.split_once('=') else { valid = false; break; };
+                if who.is_empty() || !who.chars().all(|c| matches!(c, 'u' | 'g' | 'o' | 'a')) {
+                    valid = false;
+                    break;
+                }
+                let mut bits = 0u32;
+                for c in perms.chars() {
+                    match c {
+                        'r' => bits |= 4,
+                        'w' => bits |= 2,
+                        'x' => bits |= 1,
+                        _ => { valid = false; }
+                    }
+                }
+                if !valid { break; }
+                for c in who.chars() {
+                    let shifts: &[u32] = match c {
+                        'u' => &[6],
+                        'g' => &[3],
+                        'o' => &[0],
+                        'a' => &[6, 3, 0],
+                        _ => &[],
+                    };
+                    for &shift in shifts {
+                        let set_bits = bits << shift;
+                        new_mask = (new_mask & !(7 << shift)) | ((!set_bits) & (7 << shift));
+                    }
+                }
+            }
+            if valid {
+                rt.options.borrow_mut().umask = new_mask & 0o777;
+                continue;
+            }
+        }
+        let _ = emit(&io.err, format!("umask: {op}: invalid mode\n").as_bytes());
+        return 1;
+    }
+    0
+}
+
 fn builtin_declare(rt: &Runtime, name: &str, words: &[Word], io: &Io) -> i32 {
     let mut assoc = false;
     let mut local = name == "local";
-    let readonly = name == "readonly";
+    let mut readonly = name == "readonly";
+    let mut exported = name == "export";
+    let mut unexport = false;
+    let mut print_mode = false;
     let mut i = 0usize;
     // flags are literal words like -a, -A
     while i < words.len() {
         if let Some(p) = words[i].plain() {
+            if p == "--" { i += 1; break; }
             if p.starts_with('-') && p.len() > 1 {
                 for c in p[1..].chars() {
                     match c {
                         'A' => assoc = true,
                         'a' => assoc = false,
                         'g' => local = false,
-                        _ => {}
+                        'r' => readonly = true,
+                        'x' => exported = true,
+                        'p' if name == "export" || name == "readonly" => print_mode = true,
+                        'n' if name == "export" => unexport = true,
+                        _ => {
+                            let _ = emit(&io.err, format!("{name}: invalid option -- '{c}'\n").as_bytes());
+                            return 2;
+                        }
                     }
                 }
                 i += 1;
                 continue;
             }
-            if p == "--" { i += 1; break; }
         }
         break;
     }
-    let _ = io;
+    if print_mode && i >= words.len() {
+        let vars = rt.vars.borrow();
+        let mut names: Vec<&String> = if name == "readonly" {
+            vars.readonly.iter().collect()
+        } else {
+            vars.exported.iter().collect()
+        };
+        names.sort();
+        let mut out = String::new();
+        for k in names {
+            let v = vars.vars.get(k).cloned().unwrap_or_default();
+            if name == "readonly" {
+                out.push_str(&format!("declare -r {k}=\"{v}\"\n"));
+            } else {
+                out.push_str(&format!("declare -x {k}=\"{v}\"\n"));
+            }
+        }
+        let _ = emit(&io.out, out.as_bytes());
+        return 0;
+    }
     for w in &words[i..] {
         if w.array_target.is_some() {
             let target = w.array_target.as_ref().unwrap().0.clone();
@@ -2052,13 +2518,33 @@ fn builtin_declare(rt: &Runtime, name: &str, words: &[Word], io: &Io) -> i32 {
                 if let Some(frame) = v_borrow.locals.last_mut() {
                     frame.insert(k.clone(), v.clone());
                     if readonly { v_borrow.readonly.insert(k.clone()); }
+                    if exported { v_borrow.exported.insert(k.clone()); }
                     continue;
                 }
             }
             rt.set_var(&k, v);
             if readonly { rt.vars.borrow_mut().readonly.insert(k.clone()); }
+            if unexport {
+                rt.vars.borrow_mut().exported.remove(&k);
+                rt.env.borrow_mut().retain(|(x, _)| x != &k);
+            } else if exported {
+                rt.vars.borrow_mut().exported.insert(k.clone());
+                let val = rt.get_var(&k);
+                let mut env = rt.env.borrow_mut();
+                if let Some((_, ev)) = env.iter_mut().find(|(x, _)| x == &k) { *ev = val; }
+                else { env.push((k.clone(), val)); }
+            }
+        } else if name == "export" && unexport {
+            rt.vars.borrow_mut().exported.remove(&text);
+            rt.env.borrow_mut().retain(|(x, _)| x != &text);
         } else if readonly {
             rt.vars.borrow_mut().readonly.insert(text.clone());
+        } else if exported {
+            rt.vars.borrow_mut().exported.insert(text.clone());
+            let val = rt.get_var(&text);
+            let mut env = rt.env.borrow_mut();
+            if let Some((_, ev)) = env.iter_mut().find(|(x, _)| x == &text) { *ev = val; }
+            else { env.push((text.clone(), val)); }
         } else if local {
             rt.vars.borrow_mut().locals.last_mut().map(|f| f.insert(text.clone(), String::new()));
         }
@@ -2066,7 +2552,7 @@ fn builtin_declare(rt: &Runtime, name: &str, words: &[Word], io: &Io) -> i32 {
     0
 }
 
-fn builtin_set(rt: &Runtime, args: &[String], _io: &Io) -> i32 {
+fn builtin_set(rt: &Runtime, args: &[String], io: &Io) -> i32 {
     let mut i = 0usize;
     while i < args.len() {
         let a = &args[i];
@@ -2074,29 +2560,54 @@ fn builtin_set(rt: &Runtime, args: &[String], _io: &Io) -> i32 {
             rt.set_positional(args[i + 1..].to_vec());
             return 0;
         }
-        if a == "-e" { rt.options.borrow_mut().errexit = true; }
-        else if a == "+e" { rt.options.borrow_mut().errexit = false; }
-        else if a == "-u" { rt.options.borrow_mut().nounset = true; }
-        else if a == "+u" { rt.options.borrow_mut().nounset = false; }
-        else if a == "-o" {
-            if let Some(opt) = args.get(i + 1) {
-                if opt == "pipefail" { rt.options.borrow_mut().pipefail = true; }
-                i += 1;
-            }
-        } else if a == "+o" {
-            if let Some(opt) = args.get(i + 1) {
-                if opt == "pipefail" { rt.options.borrow_mut().pipefail = false; }
-                i += 1;
-            }
-        } else if a == "-" {
-            // clear flags; positional rest
+        if a == "-" {
             if i + 1 < args.len() { rt.set_positional(args[i + 1..].to_vec()); }
             return 0;
-        } else if !a.starts_with('-') && !a.starts_with('+') {
-            rt.set_positional(args[i..].to_vec());
-            return 0;
         }
-        i += 1;
+        if a.starts_with('-') || a.starts_with('+') {
+            if a.len() == 1 {
+                let _ = emit(&io.err, format!("set: {a}: invalid option\n").as_bytes());
+                return 2;
+            }
+            let enable = a.starts_with('-');
+            let cs: Vec<char> = a[1..].chars().collect();
+            let mut j = 0usize;
+            while j < cs.len() {
+                match cs[j] {
+                    'e' => rt.options.borrow_mut().errexit = enable,
+                    'u' => rt.options.borrow_mut().nounset = enable,
+                    'o' => {
+                        let opt = if j + 1 < cs.len() {
+                            cs[j + 1..].iter().collect::<String>()
+                        } else if i + 1 < args.len() {
+                            i += 1;
+                            args[i].clone()
+                        } else {
+                            return 0;
+                        };
+                        match opt.as_str() {
+                            "pipefail" => rt.options.borrow_mut().pipefail = enable,
+                            "errexit" => rt.options.borrow_mut().errexit = enable,
+                            "nounset" => rt.options.borrow_mut().nounset = enable,
+                            other => {
+                                let _ = emit(&io.err, format!("set: {other}: invalid option name\n").as_bytes());
+                                return 2;
+                            }
+                        }
+                        break;
+                    }
+                    c => {
+                        let _ = emit(&io.err, format!("set: {c}: invalid option\n").as_bytes());
+                        return 2;
+                    }
+                }
+                j += 1;
+            }
+            i += 1;
+            continue;
+        }
+        rt.set_positional(args[i..].to_vec());
+        return 0;
     }
     0
 }
@@ -2106,19 +2617,45 @@ fn builtin_read(rt: &Runtime, args: &[String], io: &Io) -> i32 {
     let mut array_name: Option<String> = None;
     let mut names: Vec<String> = Vec::new();
     let mut i = 0usize;
+    let mut end_opts = false;
     while i < args.len() {
         let a = &args[i];
-        if a == "-r" { raw = true; i += 1; continue; }
-        if a == "-a" {
-            if i + 1 < args.len() { array_name = Some(args[i + 1].clone()); }
-            i += 2;
+        if !end_opts && a == "--" {
+            end_opts = true;
+            i += 1;
             continue;
         }
-        if a.starts_with('-') && a.len() > 1 && names.is_empty() {
-            for c in a[1..].chars() {
-                if c == 'r' { raw = true; }
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" && names.is_empty() {
+            let cs: Vec<char> = a[1..].chars().collect();
+            let mut j = 0usize;
+            let mut consumed_next = false;
+            while j < cs.len() {
+                match cs[j] {
+                    'r' => raw = true,
+                    's' => {}
+                    'a' | 'p' => {
+                        let opt = cs[j];
+                        let rest: String = cs[j + 1..].iter().collect();
+                        let val = if !rest.is_empty() {
+                            rest
+                        } else if i + 1 < args.len() {
+                            consumed_next = true;
+                            args[i + 1].clone()
+                        } else {
+                            let _ = emit(&io.err, format!("read: option requires an argument -- '{opt}'\n").as_bytes());
+                            return 2;
+                        };
+                        if opt == 'a' { array_name = Some(val); }
+                        break;
+                    }
+                    c => {
+                        let _ = emit(&io.err, format!("read: invalid option -- '{c}'\n").as_bytes());
+                        return 2;
+                    }
+                }
+                j += 1;
             }
-            i += 1;
+            i += if consumed_next { 2 } else { 1 };
             continue;
         }
         names.push(a.clone());

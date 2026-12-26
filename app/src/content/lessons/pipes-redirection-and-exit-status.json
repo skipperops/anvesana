@@ -23,11 +23,11 @@
         },
         {
           "command": "cat err.log",
-          "output": "ls: cannot access '/etc/myapp': No such file or directory: /etc/myapp"
+          "output": "ls: cannot access '/etc/myapp': No such file or directory"
         },
         {
           "command": "ls /etc/myapp > all.log 2>&1; cat all.log",
-          "output": "ls: cannot access '/etc/myapp': No such file or directory: /etc/myapp"
+          "output": "ls: cannot access '/etc/myapp': No such file or directory"
         }
       ]
     },

@@ -145,7 +145,8 @@ pub fn parse_awk_args(args: &[String], vfs: &Rc<RefCell<Vfs>>) -> Result<(WaitOp
             break;
         }
         if a == "-F" {
-            if i + 1 < args.len() { opts.fs = Some(args[i + 1].clone()); }
+            if i + 1 >= args.len() { return Err("awk: option requires an argument -- 'F'".into()); }
+            opts.fs = Some(args[i + 1].clone());
             i += 2;
             continue;
         }
@@ -155,18 +156,18 @@ pub fn parse_awk_args(args: &[String], vfs: &Rc<RefCell<Vfs>>) -> Result<(WaitOp
             continue;
         }
         if a == "-v" {
-            if i + 1 < args.len() {
-                if let Some((k, v)) = args[i + 1].split_once('=') {
-                    opts.assignments.push((k.to_string(), v.to_string()));
-                }
-            }
+            if i + 1 >= args.len() { return Err("awk: option requires an argument -- 'v'".into()); }
+            let arg = &args[i + 1];
+            let (k, v) = arg.split_once('=').ok_or_else(|| format!("awk: invalid -v option argument: `{arg}'"))?;
+            if k.is_empty() { return Err(format!("awk: invalid -v option argument: `{arg}'")); }
+            opts.assignments.push((k.to_string(), v.to_string()));
             i += 2;
             continue;
         }
         if let Some(rest) = a.strip_prefix("-v") {
-            if let Some((k, v)) = rest.split_once('=') {
-                opts.assignments.push((k.to_string(), v.to_string()));
-            }
+            let (k, v) = rest.split_once('=').ok_or_else(|| format!("awk: invalid -v option argument: `{rest}'"))?;
+            if k.is_empty() { return Err(format!("awk: invalid -v option argument: `{rest}'")); }
+            opts.assignments.push((k.to_string(), v.to_string()));
             i += 1;
             continue;
         }
@@ -193,6 +194,10 @@ pub fn parse_awk_args(args: &[String], vfs: &Rc<RefCell<Vfs>>) -> Result<(WaitOp
             continue;
         }
         if program.is_none() {
+            if a.starts_with('-') && a.len() > 1 && a != "-" {
+                let ch = a[1..].chars().next().unwrap_or('-');
+                return Err(format!("awk: invalid option -- '{ch}'"));
+            }
             program = Some(a.clone());
             i += 1;
             continue;
@@ -200,7 +205,7 @@ pub fn parse_awk_args(args: &[String], vfs: &Rc<RefCell<Vfs>>) -> Result<(WaitOp
         files.push(a.clone());
         i += 1;
     }
-    let prog = program.unwrap_or_default();
+    let prog = program.ok_or_else(|| "awk: no program given".to_string())?;
     Ok((opts, prog, files))
 }
 
@@ -233,7 +238,10 @@ pub fn args_use_stdin(args: &[String], vfs: &std::rc::Rc<std::cell::RefCell<anve
 pub fn run_awk_engine(engine_impl: &dyn AwkEngine, rt: &Runtime, args: &[String], stdin: &[u8]) -> UtilOutput {
     let (opts, prog, operands) = match parse_awk_args(args, &rt.vfs) {
         Ok(x) => x,
-        Err(e) => return UtilOutput { stdout: Vec::new(), stderr: format!("{e}\n").into_bytes(), status: 2 },
+        Err(e) => {
+            let status = if e.contains("can't open file") { 2 } else { 1 };
+            return UtilOutput { stdout: Vec::new(), stderr: format!("{e}\n").into_bytes(), status };
+        }
     };
     engine_impl.run(&prog, opts, stdin.to_vec(), &operands, rt)
 }

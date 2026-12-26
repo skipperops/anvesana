@@ -595,3 +595,315 @@ fn glob_expansion_matches_bash_quoting_and_sorting_rules() {
     );
     sb.assert_parity(script);
 }
+
+impl Sandbox {
+    fn assert_failure_parity(&mut self, script: &str, program: &str) -> (RunResult, RunResult) {
+        let engine = self.run_engine(script);
+        let bash = self.run_bash(script);
+        assert_eq!(
+            engine.stdout, bash.stdout,
+            "stdout mismatch on failure script: {script}\nengine stderr: {:?}\nbash stderr: {:?}",
+            engine.stderr, bash.stderr
+        );
+        assert_ne!(engine.status, 0, "engine unexpectedly succeeded for {script}");
+        assert_ne!(bash.status, 0, "bash unexpectedly succeeded for {script}");
+        assert_eq!(
+            engine.status, bash.status,
+            "exit status mismatch for {script}\nengine stderr: {:?}\nbash stderr: {:?}",
+            engine.stderr, bash.stderr
+        );
+        assert!(
+            engine.stderr.contains(program),
+            "engine stderr for {script} should mention {program}: {:?}",
+            engine.stderr
+        );
+        assert!(
+            bash.stderr.contains(program),
+            "bash stderr for {script} should mention {program}: {:?}",
+            bash.stderr
+        );
+        (engine, bash)
+    }
+}
+
+#[test]
+fn unknown_options_fail_loudly_across_utilities_and_builtins() {
+    let mut sb = Sandbox::new(&[("a.txt", "x\n")]);
+    let cases: &[(&str, &str)] = &[
+        ("cat -Q", "cat"),
+        ("wc -Q", "wc"),
+        ("cut -Q", "cut"),
+        ("sort -Q", "sort"),
+        ("uniq -Q", "uniq"),
+        ("tr -Q", "tr"),
+        ("head -Q", "head"),
+        ("tail -Q", "tail"),
+        ("seq -Q", "seq"),
+        ("printf -Q", "printf"),
+        ("tee -Q", "tee"),
+        ("basename -Q", "basename"),
+        ("dirname -Q", "dirname"),
+        ("touch -Q", "touch"),
+        ("mkdir -Q", "mkdir"),
+        ("rm -Q", "rm"),
+        ("cp -Q", "cp"),
+        ("mv -Q", "mv"),
+        ("ln -Q", "ln"),
+        ("yes -Q", "yes"),
+        ("sleep -Q", "sleep"),
+        ("xargs -Q", "xargs"),
+        ("env -Q", "env"),
+        ("grep -Q", "grep"),
+        ("sed -Q", "sed"),
+        ("find . -Q", "find"),
+        ("awk -Q", "awk"),
+        ("ls -z", "ls"),
+        ("pwd -Q", "pwd"),
+        ("read -Q x", "read"),
+        ("set -Q", "set"),
+        ("set -o bogus", "set"),
+        ("shopt -s bogus", "shopt"),
+        ("unset -Q foo", "unset"),
+        ("export -Q", "export"),
+        ("readonly -Q", "readonly"),
+        ("command -Q echo hi", "command"),
+        ("umask -Q", "umask"),
+        ("declare -Q x", "declare"),
+        ("hash -Q", "hash"),
+        ("alias -Q", "alias"),
+        ("cd -Q", "cd"),
+        ("type -Q echo", "type"),
+    ];
+    for (script, program) in cases {
+        sb.assert_failure_parity(&format!("{script}\n"), program);
+    }
+}
+
+#[test]
+fn invalid_option_arguments_fail_loudly() {
+    let mut sb = Sandbox::new(&[("a.txt", "x\n")]);
+    let cases: &[(&str, &str)] = &[
+        ("grep -m nope x a.txt", "grep"),
+        ("grep -A nope x a.txt", "grep"),
+        ("grep -e", "grep"),
+        ("grep", "grep"),
+        ("cut", "cut"),
+        ("cut -d:: -f1 a.txt", "cut"),
+        ("cut -f1,0 a.txt", "cut"),
+        ("uniq -f nope a.txt", "uniq"),
+        ("uniq -s nope a.txt", "uniq"),
+        ("sort -t", "sort"),
+        ("sort -k", "sort"),
+        ("head -n nope a.txt", "head"),
+        ("tail -c nope a.txt", "tail"),
+        ("seq nope", "seq"),
+        ("seq 1 0 5", "seq"),
+        ("seq", "seq"),
+        ("printf", "printf"),
+        ("printf --", "printf"),
+        ("basename", "basename"),
+        ("dirname", "dirname"),
+        ("touch", "touch"),
+        ("mkdir", "mkdir"),
+        ("rm", "rm"),
+        ("cp", "cp"),
+        ("mv", "mv"),
+        ("ln", "ln"),
+        ("xargs -n nope", "xargs"),
+        ("xargs -n", "xargs"),
+        ("sleep", "sleep"),
+        ("sleep nope", "sleep"),
+        ("umask 999", "umask"),
+        ("find . -type x", "find"),
+        ("find . -size nope", "find"),
+        ("find . -mtime nope", "find"),
+        ("find . -exec echo {} ", "find"),
+        ("shift -Q", "shift"),
+        ("xargs -n0", "xargs"),
+        ("cut -d: -c1 a.txt", "cut"),
+        ("cut -f1 -c1 a.txt", "cut"),
+        ("cut -s -c1 a.txt", "cut"),
+        ("tr -d a b", "tr"),
+        ("tr a b c", "tr"),
+        ("tr -ds a", "tr"),
+        ("awk", "awk"),
+        ("cd /tmp /", "cd"),
+    ];
+    for (script, program) in cases {
+        sb.assert_failure_parity(&format!("{script}\n"), program);
+    }
+}
+
+#[test]
+fn supported_options_match_gnu_and_bash_behavior() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "printf -- '%s\\n' hi\n",
+        "printf -v x 'saved\\n'\n",
+        "printf '[%s]' \"$x\"\n",
+        "touch -c missing; echo touch_rc=$?\n",
+        "touch -- -dash; test -e ./-dash && echo dash_created\n",
+        "basename \"$(pwd a)\"\n",
+        "basename -- /a/b/c.txt\n",
+        "basename /a/b/c.txt .txt\n",
+        "basename -a /a/b c/d\n",
+        "basename -s .txt /a/b.txt c/d.txt\n",
+        "dirname -- /a/b\n",
+        "dirname -z /a/b\n",
+        "yes hello | head -n 2\n",
+        "yes -- -Q | head -n 1\n",
+        "env -- echo env_ok\n",
+        "printf 'a\\nb\\n' | xargs -n1 echo\n",
+        "printf 'a b\\n' | xargs echo\n",
+        "seq 3\n",
+        "seq -s, 1 2 5\n",
+        "printf 'abc\\n' | tr a-z A-Z\n",
+        "printf 'aabbcc\\n' | tr -ds a b\n",
+        "printf 'aabbba\\n' | tr -s a b\n",
+        "printf 'a\\na\\nb\\n' > in.txt\n",
+        "printf 'a\\na\\nb\\n' | uniq -du; echo uniq_du=$?\n",
+        "export FOO=bar; export -p | grep 'FOO='\n",
+        "export -n FOO; echo \"FOO=$FOO\"; env | grep '^FOO=' || echo no_foo\n",
+        "readonly BAR=baz; readonly -p | grep 'BAR='\n",
+        "hash -r; alias -p; echo hash_alias_ok\n",
+        "( mkdir sub; cd -P sub; basename \"$(pwd)\"; cd ..; basename \"$(pwd)\" )\n",
+        "uniq in.txt out.txt\n",
+        "cat out.txt\n",
+        "cat -- -dash\n",
+        "printf 'b\\na\\n' > ./-sortme\n",
+        "sort -- -sortme\n",
+        "shopt -s extglob; shopt -q extglob; echo q1=$?\n",
+        "shopt -u extglob; shopt -q extglob; echo q2=$?\n",
+        "shopt -s extglob; shopt -p extglob; shopt -u extglob; shopt -p extglob\n",
+        "umask\n",
+        "umask -S\n",
+        "umask -p\n",
+        "( umask 077; umask; umask -S; umask -p; umask u=rwx,g=rx,o=; umask )\n",
+        "( set -euo pipefail; echo set_ok )\n",
+    );
+    sb.assert_parity(script);
+}
+
+#[test]
+fn unsupported_sort_modifiers_fail_loudly() {
+    let mut sb = Sandbox::new(&[("a", "2\n10\n")]);
+    for script in ["sort -g a\n", "sort -h a\n", "sort -k1,1n -k1,1g a\n"] {
+        let res = sb.run_engine(script);
+        assert_ne!(res.status, 0, "engine should reject unsupported sort option in {script}");
+        assert!(res.stderr.contains("sort"), "stderr for {script}: {:?}", res.stderr);
+        assert!(res.stdout.is_empty(), "stdout for {script}: {:?}", res.stdout);
+    }
+}
+
+#[test]
+fn unsupported_hard_links_fail_loudly() {
+    let mut sb = Sandbox::new(&[("target.txt", "hi\n")]);
+    let result = sb.run_engine("ln target.txt link.txt\n");
+    assert!(result.stdout.is_empty());
+    assert_ne!(result.status, 0);
+    assert!(result.stderr.contains("ln") && result.stderr.contains("hard links"), "stderr: {:?}", result.stderr);
+    let ls = sb.run_engine("ls\n");
+    assert_eq!(ls.stdout, "target.txt\n");
+}
+
+
+fn content_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../app/src/content")
+}
+
+fn json_string_array_commands(value: &serde_json::Value, out: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (key, child) in map {
+                if key == "command" {
+                    if let Some(cmd) = child.as_str() {
+                        out.push(cmd.to_string());
+                    }
+                } else {
+                    json_string_array_commands(child, out);
+                }
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                json_string_array_commands(item, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn lesson_and_challenge_commands_match_host_bash_and_gnu_tools() {
+    let root = content_dir();
+    let lessons_dir = root.join("lessons");
+    let mut lesson_files: Vec<PathBuf> = std::fs::read_dir(&lessons_dir)
+        .expect("read lessons directory")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
+        .collect();
+    lesson_files.sort();
+    assert!(!lesson_files.is_empty(), "no lesson files found at {}", lessons_dir.display());
+
+    let mut total_commands = 0usize;
+    for file in &lesson_files {
+        let raw = std::fs::read_to_string(file).expect("read lesson");
+        let lesson: serde_json::Value = serde_json::from_str(&raw).expect("parse lesson json");
+        let mut sb = Sandbox::new(&[]);
+        for section in lesson["sections"].as_array().into_iter().flatten() {
+            for example in section["examples"].as_array().into_iter().flatten() {
+                if let Some(cmd) = example["command"].as_str() {
+                    // Run each example in a subshell so shell options/functions
+                    // do not leak between separately presented examples while
+                    // filesystem changes still persist in the lesson workspace.
+                    let script = format!("( {cmd} )\n");
+                    let (engine, _bash) = sb.assert_parity(&script);
+                    if let Some(expected) = example["output"].as_str() {
+                        let actual = engine.stdout.trim_end_matches('\n');
+                        assert_eq!(
+                            actual,
+                            expected,
+                            "lesson {} example output mismatch for command: {cmd}",
+                            lesson["id"].as_str().unwrap_or("<unknown>")
+                        );
+                    }
+                    total_commands += 1;
+                }
+            }
+        }
+    }
+
+    let challenges_dir = root.join("challenges");
+    let mut challenge_files: Vec<PathBuf> = std::fs::read_dir(&challenges_dir)
+        .expect("read challenges directory")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
+        .collect();
+    challenge_files.sort();
+    assert!(!challenge_files.is_empty(), "no challenge files found at {}", challenges_dir.display());
+
+    for file in &challenge_files {
+        let raw = std::fs::read_to_string(file).expect("read challenge");
+        let challenge: serde_json::Value = serde_json::from_str(&raw).expect("parse challenge json");
+        let visible = challenge["fixtures"]["visible"]
+            .as_object()
+            .expect("visible fixtures");
+        let owned: Vec<(String, String)> = visible
+            .iter()
+            .map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string()))
+            .collect();
+        let pairs: Vec<(&str, &str)> = owned.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        let mut sb = Sandbox::new(&pairs);
+        for (key, value) in challenge.as_object().expect("challenge object") {
+            if key == "reference_solutions" || key == "valid_alternatives" {
+                let mut cmds = Vec::new();
+                json_string_array_commands(value, &mut cmds);
+                for cmd in cmds {
+                    sb.assert_parity(&format!("{cmd}\n"));
+                    total_commands += 1;
+                }
+            }
+        }
+    }
+    assert!(total_commands > 0, "no commands collected from lessons/challenges");
+}

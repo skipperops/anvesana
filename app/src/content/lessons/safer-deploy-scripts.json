@@ -22,7 +22,7 @@
           "output": "building"
         }
       ],
-      "note": "Bash scripts commonly start with set -euo pipefail. This lab does not enforce -u or support trap, so practise those on a real shell."
+      "note": "Bash scripts commonly start with set -euo pipefail. This lab enforces -e, -u, and pipefail, but does not support trap, so practise traps on a real shell."
     },
     {
       "heading": "Name your checks",
@@ -39,7 +39,7 @@
         },
         {
           "command": "require(){ grep -q \"^$1=\" release.conf || { echo \"missing $1\"; return 1; }; }; require owner; echo \"status=$?\"",
-          "output": "missing owner"
+          "output": "missing owner\nstatus=1"
         }
       ]
     },
