@@ -3652,8 +3652,8 @@ fn find_has_action(e: &FindExpr) -> bool {
     }
 }
 
-fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>, print_default: bool, maxdepth: usize, mindepth: usize) -> bool {
-    match e {
+fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>, print_default: bool, maxdepth: usize, mindepth: usize) -> Result<bool, String> {
+    Ok(match e {
         FindExpr::True => true,
         FindExpr::Name(pat, insensitive) => {
             let base = ent.path.rsplit('/').next().unwrap_or(&ent.path);
@@ -3667,6 +3667,12 @@ fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>
         FindExpr::Type(t) => ent.kind == *t,
         FindExpr::Empty => ent.size == 0 && (ent.kind == 'f' || ent.kind == 'd'),
         FindExpr::Size(cmp, unit) => {
+            if ent.kind == 'd' {
+                return Err(format!(
+                    "-size cannot be evaluated for directory '{}' (directory sizes are not supported)",
+                    ent.path
+                ));
+            }
             let units = if ent.size == 0 {
                 0
             } else {
@@ -3742,22 +3748,22 @@ fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>
                 let (status, o, e) = (ctx.exec)(&replaced, &[]);
                 out.extend_from_slice(&o);
                 if !e.is_empty() { /* stderr handled by caller? append to out is wrong */ }
-                return status == 0;
+                return Ok(status == 0);
             }
             true
         }
-        FindExpr::Not(x) => !find_eval(x, ent, ctx, out, print_default, maxdepth, mindepth),
+        FindExpr::Not(x) => !find_eval(x, ent, ctx, out, print_default, maxdepth, mindepth)?,
         FindExpr::And(a, b) => {
-            let ra = find_eval(a, ent, ctx, out, print_default, maxdepth, mindepth);
-            if !ra { return false; }
-            find_eval(b, ent, ctx, out, print_default, maxdepth, mindepth)
+            let ra = find_eval(a, ent, ctx, out, print_default, maxdepth, mindepth)?;
+            if !ra { return Ok(false); }
+            find_eval(b, ent, ctx, out, print_default, maxdepth, mindepth)?
         }
         FindExpr::Or(a, b) => {
-            let ra = find_eval(a, ent, ctx, out, print_default, maxdepth, mindepth);
-            if ra { return true; }
-            find_eval(b, ent, ctx, out, print_default, maxdepth, mindepth)
+            let ra = find_eval(a, ent, ctx, out, print_default, maxdepth, mindepth)?;
+            if ra { return Ok(true); }
+            find_eval(b, ent, ctx, out, print_default, maxdepth, mindepth)?
         }
-    }
+    })
 }
 
 fn find(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
@@ -3833,10 +3839,14 @@ fn find(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
     let _ = &mut err;
     for ent in &entries {
         if ent.depth < mindepth || ent.depth > maxdepth { continue; }
-        let matched = find_eval(&expr, ent, ctx, &mut out, true, maxdepth, mindepth);
-        if matched && !has_action {
-            out.extend_from_slice(ent.path.as_bytes());
-            out.push(b'\n');
+        match find_eval(&expr, ent, ctx, &mut out, true, maxdepth, mindepth) {
+            Ok(matched) => {
+                if matched && !has_action {
+                    out.extend_from_slice(ent.path.as_bytes());
+                    out.push(b'\n');
+                }
+            }
+            Err(e) => return UtilOutput::err(1, format!("find: {e}\n")),
         }
     }
     UtilOutput { stdout: out, stderr: Vec::new(), status: 0 }

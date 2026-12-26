@@ -488,6 +488,33 @@ fn find_newer_print0_and_delete_rejection() {
 }
 
 #[test]
+fn find_size_rejects_directory_entries_loudly() {
+    let mut sb = Sandbox::new(&[("dir/inside", "abc")]);
+    for script in [
+        "find . -size 0\n",
+        "find . -type d -size 0\n",
+        "find dir -size +0\n",
+    ] {
+        let result = sb.run_engine(script);
+        assert_ne!(result.status, 0, "find -size on a directory should fail for {script}");
+        assert!(
+            result.stdout.is_empty(),
+            "find -size on a directory must not print bogus matches for {script}: {:?}",
+            result.stdout
+        );
+        assert!(
+            result.stderr.contains("find")
+                && result.stderr.contains("-size")
+                && result.stderr.to_lowercase().contains("directory"),
+            "diagnostic for {script}: {:?}",
+            result.stderr
+        );
+    }
+    // File-only filtering still works after directories short-circuit on -type.
+    sb.assert_parity("find . -type f -size +0 | sort\n");
+}
+
+#[test]
 fn find_rejects_unknown_predicates_and_actions() {
     let mut sb = Sandbox::new(&[("a", "1")]);
     for script in ["find . -bogus\n", "find . -perm 644\n", "find . -delete\n"] {
