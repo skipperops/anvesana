@@ -27,12 +27,19 @@ impl Default for Limits {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct ShellOptions {
     pub pipefail: bool,
     pub errexit: bool,
     pub nounset: bool,
     pub extglob: bool,
+    pub umask: u32,
+}
+
+impl Default for ShellOptions {
+    fn default() -> Self {
+        Self { pipefail: false, errexit: false, nounset: false, extglob: false, umask: 0o022 }
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -65,6 +72,13 @@ pub struct Runtime {
     pub cancel: Arc<AtomicBool>,
     pub limit_hit: Rc<Cell<bool>>,
     pub last_pipeline_stats: Rc<RefCell<Option<crate::stream::PipelineStats>>>,
+    /// Nesting count of contexts where errexit must not apply (if/while
+    /// conditions, non-final &&/|| operands, non-final pipeline stages).
+    pub errexit_suppressed: Rc<Cell<u32>>,
+    /// Set when a statement's non-zero status is exempt from errexit.
+    pub errexit_exempt: Rc<Cell<bool>>,
+    /// First nounset violation encountered while expanding a word.
+    pub nounset_error: Rc<RefCell<Option<String>>>,
 }
 
 impl Runtime {
@@ -94,13 +108,17 @@ impl Runtime {
             cancel: Arc::new(AtomicBool::new(false)),
             limit_hit: Rc::new(Cell::new(false)),
             last_pipeline_stats: Rc::new(RefCell::new(None)),
+            errexit_suppressed: Rc::new(Cell::new(0)),
+            errexit_exempt: Rc::new(Cell::new(false)),
+            nounset_error: Rc::new(RefCell::new(None)),
         }
     }
 
-    /// Clone a subshell: shared VFS, isolated shell state.
+    /// Clone a subshell: shared VFS writes, isolated cwd and shell state.
     pub fn subshell(&self) -> Runtime {
+        let vfs = Rc::new(RefCell::new(self.vfs.borrow().fork()));
         Runtime {
-            vfs: self.vfs.clone(),
+            vfs,
             vars: Rc::new(RefCell::new(self.vars.borrow().clone())),
             funcs: Rc::new(RefCell::new(self.funcs.borrow().clone())),
             options: Rc::new(RefCell::new(self.options.borrow().clone())),
@@ -110,7 +128,50 @@ impl Runtime {
             cancel: self.cancel.clone(),
             limit_hit: self.limit_hit.clone(),
             last_pipeline_stats: self.last_pipeline_stats.clone(),
+            errexit_suppressed: Rc::new(Cell::new(self.errexit_suppressed.get())),
+            errexit_exempt: Rc::new(Cell::new(false)),
+            nounset_error: Rc::new(RefCell::new(None)),
         }
+    }
+
+    pub fn push_errexit_suppression(&self) -> u32 {
+        let prev = self.errexit_suppressed.get();
+        self.errexit_suppressed.set(prev + 1);
+        prev
+    }
+
+    pub fn set_errexit_suppression(&self, value: u32) {
+        self.errexit_suppressed.set(value);
+    }
+
+    pub fn errexit_is_suppressed(&self) -> bool {
+        self.errexit_suppressed.get() > 0
+    }
+
+    pub fn mark_errexit_exempt(&self) {
+        self.errexit_exempt.set(true);
+    }
+
+    pub fn take_errexit_exempt(&self) -> bool {
+        self.errexit_exempt.replace(false)
+    }
+
+    pub fn nounset_violation(&self, display: &str) {
+        if !self.options.borrow().nounset {
+            return;
+        }
+        let mut slot = self.nounset_error.borrow_mut();
+        if slot.is_none() {
+            *slot = Some(format!("{display}: unbound variable"));
+        }
+    }
+
+    pub fn nounset_error_message(&self) -> Option<String> {
+        self.nounset_error.borrow().clone()
+    }
+
+    pub fn take_nounset_error(&self) -> Option<String> {
+        self.nounset_error.borrow_mut().take()
     }
 
     pub fn tick(&self) -> Result<(), String> {
@@ -178,10 +239,10 @@ impl Runtime {
 
     pub fn var_is_set(&self, name: &str) -> bool {
         if let Ok(idx) = name.parse::<usize>() {
-            return idx > 0 && idx <= self.vars.borrow().positional.len();
+            return idx == 0 || idx <= self.vars.borrow().positional.len();
         }
         match name {
-            "?" | "#" | "PWD" | "FUNCNAME" => return true,
+            "?" | "#" | "$" | "!" | "-" | "@" | "*" | "PWD" | "FUNCNAME" => return true,
             _ => {}
         }
         let v = self.vars.borrow();

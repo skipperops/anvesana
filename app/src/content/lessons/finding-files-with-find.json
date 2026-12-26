@@ -46,7 +46,7 @@
           "output": "svc/conf/api.conf"
         }
       ],
-      "note": "On a real server, find also filters by size, for example find /var/log -type f -size +100M when a disk fills up. Size filtering is not reliable in this lab."
+      "note": "On a real server, find also filters by size, for example find /var/log -type f -size +100M when a disk fills up. This lab supports -size as well as -mtime."
     },
     {
       "heading": "Act on the results",

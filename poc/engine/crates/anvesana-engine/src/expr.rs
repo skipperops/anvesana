@@ -69,8 +69,7 @@ fn tokenize_arith(src: &str, rt: &Runtime, cmd_sub: &mut dyn FnMut(&str) -> Stri
                 let mut name = String::new();
                 while i < cs.len() && cs[i] != '}' { name.push(cs[i]); i += 1; }
                 i += 1;
-                let val = rt.get_var(&name);
-                out.push(ATok::Num(parse_arith_number(&val)));
+                out.push(ATok::Num(arith_var(rt, &name)?));
                 continue;
             } else {
                 let mut name = String::new();
@@ -79,8 +78,7 @@ fn tokenize_arith(src: &str, rt: &Runtime, cmd_sub: &mut dyn FnMut(&str) -> Stri
                 } else if cs[i].is_ascii_alphabetic() || cs[i] == '_' {
                     while i < cs.len() && (cs[i].is_ascii_alphanumeric() || cs[i] == '_') { name.push(cs[i]); i += 1; }
                 }
-                let val = rt.get_var(&name);
-                out.push(ATok::Num(parse_arith_number(&val)));
+                out.push(ATok::Num(arith_var(rt, &name)?));
                 continue;
             }
         }
@@ -108,6 +106,14 @@ fn tokenize_arith(src: &str, rt: &Runtime, cmd_sub: &mut dyn FnMut(&str) -> Stri
         i += 1;
     }
     Ok(out)
+}
+
+fn arith_var(rt: &Runtime, name: &str) -> Result<i64, String> {
+    if rt.options.borrow().nounset && !rt.var_is_set(name) {
+        rt.nounset_violation(name);
+        return Err(format!("{name}: unbound variable"));
+    }
+    Ok(parse_arith_number(&rt.get_var(name)))
 }
 
 pub fn parse_arith_number(s: &str) -> i64 {
@@ -146,8 +152,8 @@ impl<'a> AParser<'a> {
     fn is_op(&self, op: &str) -> bool { matches!(self.peek(), Some(ATok::Op(o)) if o == op) }
     fn eat(&mut self, op: &str) -> bool { if self.is_op(op) { self.pos += 1; true } else { false } }
 
-    fn value_of_ident(&self, name: &str) -> i64 {
-        parse_arith_number(&self.rt.get_var(name))
+    fn value_of_ident(&self, name: &str) -> Result<i64, String> {
+        arith_var(self.rt, name)
     }
 
     fn assignment(&mut self) -> Result<i64, String> {
@@ -158,7 +164,7 @@ impl<'a> AParser<'a> {
                     let op = o.clone();
                     self.pos += 2;
                     let rhs = self.assignment()?;
-                    let old = self.value_of_ident(&name);
+                    let old = if op == "=" { 0 } else { self.value_of_ident(&name)? };
                     let val = match op.as_str() {
                         "=" => rhs,
                         "+=" => old + rhs,
@@ -174,7 +180,7 @@ impl<'a> AParser<'a> {
                 Some(ATok::Op(o)) if o == "++" || o == "--" => {
                     let op = o.clone();
                     self.pos += 2;
-                    let old = self.value_of_ident(&name);
+                    let old = self.value_of_ident(&name)?;
                     let val = if op == "++" { old + 1 } else { old - 1 };
                     self.rt.set_var(&name, val.to_string());
                     return Ok(old);
@@ -186,7 +192,7 @@ impl<'a> AParser<'a> {
             if o == "++" || o == "--" {
                 if let Some(ATok::Ident(name)) = self.toks.get(self.pos + 1).cloned() {
                     self.pos += 2;
-                    let old = self.value_of_ident(&name);
+                    let old = self.value_of_ident(&name)?;
                     let val = if o == "++" { old + 1 } else { old - 1 };
                     self.rt.set_var(&name, val.to_string());
                     return Ok(val);
@@ -317,7 +323,7 @@ impl<'a> AParser<'a> {
     fn primary(&mut self) -> Result<i64, String> {
         match self.bump() {
             Some(ATok::Num(n)) => Ok(n),
-            Some(ATok::Ident(name)) => Ok(self.value_of_ident(&name)),
+            Some(ATok::Ident(name)) => self.value_of_ident(&name),
             Some(ATok::Op(o)) if o == "(" => {
                 let v = self.assignment()?;
                 if !self.eat(")") { return Err("expected ')' in arithmetic".into()); }

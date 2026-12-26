@@ -41,7 +41,7 @@ try {
     const htmlFiles = fs
       .readdirSync(outDir, { recursive: true })
       .filter((entry) => String(entry).endsWith('.html'));
-    check('subpath build emits 15 pages', htmlFiles.length === 15, htmlFiles.length);
+    check('subpath build emits 24 pages', htmlFiles.length === 24, htmlFiles.length);
     check('subpath build emits _headers and 404', fs.existsSync(path.join(outDir, '_headers')) && fs.existsSync(path.join(outDir, '404.html')));
 
     const indexHtml = fs.readFileSync(indexFile, 'utf8');

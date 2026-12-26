@@ -58,7 +58,7 @@
       "examples": [
         {
           "command": "awk '{ print $1 }' access.log | sort | uniq -c | sort -rn | head -n 3",
-          "output": "      4 10.0.0.9\n      2 10.0.0.5\n      2 10.0.0.7"
+          "output": "      4 10.0.0.9\n      2 10.0.0.7\n      2 10.0.0.5"
         }
       ]
     }

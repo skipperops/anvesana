@@ -16,6 +16,9 @@ pub struct Word {
     pub array_target: Option<(String, bool)>, // name, append
     pub array_body: Option<String>,
     pub raw: String,
+    /// True when this word is immediately followed by an operator (no
+    /// whitespace), e.g. the `2` in `2>file`.
+    pub adjacent_op: bool,
 }
 
 impl Word {
@@ -144,11 +147,11 @@ impl<'a> Lexer<'a> {
                     line.push(c);
                 }
                 let had_newline = self.chars.get(self.pos.saturating_sub(1)) == Some(&'\n');
-                let cmp = if strip_tabs { line.trim_start_matches('\t').to_string() } else { line.clone() };
+                let cmp = if strip_tabs { line.trim_start_matches('\t') } else { line.as_str() };
                 if cmp == delim {
                     break;
                 }
-                body.push_str(&line);
+                body.push_str(cmp);
                 if had_newline { body.push('\n'); }
             }
             if let Some(Tok::HereDoc { body: b, .. }) = self.toks.get_mut(tok_idx) {
@@ -208,7 +211,6 @@ impl<'a> Lexer<'a> {
                     self.bump();
                     raw.push('"');
                     flush!();
-                    cur_quoted = true;
                     has_content = true;
                     self.read_double_quoted(&mut parts, &mut raw);
                 }
@@ -287,7 +289,7 @@ impl<'a> Lexer<'a> {
                             }
                             body.push(ch);
                         }
-                        let mut w = Word { parts: Vec::new(), array_target: Some((name_so_far, append)), array_body: Some(body), raw };
+                        let mut w = Word { parts: Vec::new(), array_target: Some((name_so_far, append)), array_body: Some(body), raw, ..Default::default() };
                         return w;
                     }
                     self.bump();
@@ -307,7 +309,8 @@ impl<'a> Lexer<'a> {
         if !has_content && raw.is_empty() {
             let _ = start;
         }
-        Word { parts, array_target: None, array_body: None, raw }
+        let adjacent_op = self.peek(0).map(is_op_start).unwrap_or(false);
+        Word { parts, array_target: None, array_body: None, raw, adjacent_op }
     }
 
     fn read_double_quoted(&mut self, parts: &mut Vec<Part>, raw: &mut String) {
@@ -949,7 +952,7 @@ impl Parser {
         let mut fd_override: Option<i32> = None;
         if let Some(Tok::Word(w)) = self.peek().cloned() {
             if let Some(p) = w.plain() {
-                if !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) {
+                if w.adjacent_op && !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) {
                     let next = self.peek_at(1);
                     let is_redir = matches!(next, Some(Tok::Op(o)) if matches!(o.as_str(), "<" | ">" | ">>" | "<<" | "<<<" | ">&" | "<&"));
                     if is_redir {
@@ -1019,7 +1022,7 @@ impl Parser {
                     // Could be fd prefix to a redirection.
                     if let Some(Tok::Word(w)) = self.peek().cloned() {
                         if let Some(p) = w.plain() {
-                            if !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) {
+                            if w.adjacent_op && !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()) {
                                 let next = self.peek_at(1);
                                 if matches!(next, Some(Tok::Op(o)) if matches!(o.as_str(), "<" | ">" | ">>" | "<<" | "<<<" | ">&" | "<&")) {
                                     if let Some(r) = self.try_parse_redir(&mut words)? { redirs.push(r); continue; }

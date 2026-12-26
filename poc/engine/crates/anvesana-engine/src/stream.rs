@@ -768,6 +768,7 @@ struct GrepStage {
     quiet: bool,
     max_count: Option<usize>,
     matches: usize,
+    line_number: usize,
     any_match: bool,
     line: LineState,
     idx: usize,
@@ -801,11 +802,13 @@ impl InputStream for GrepStage {
             let quiet = self.quiet;
             let max_count = self.max_count;
             let matches = &mut self.matches;
+            let line_number = &mut self.line_number;
             let any_match = &mut self.any_match;
             let max_line = ctx.pipe_limit;
             let line = &mut self.line;
             let rt = &self.rt;
             line.feed(&c.data, c.eof, max_line, &mut out, |lb, _term, out| {
+                *line_number += 1;
                 let text = utf8_lossy(lb);
                 let is_match = regexes.iter().any(|r| r.is_match(&text));
                 let selected = if invert { !is_match } else { is_match };
@@ -819,7 +822,7 @@ impl InputStream for GrepStage {
                     }
                     if !count {
                         if line_no {
-                            out.extend_from_slice(format!("{}:", *matches).as_bytes());
+                            out.extend_from_slice(format!("{}:", *line_number).as_bytes());
                         }
                         out.extend_from_slice(lb);
                         out.push(b'\n');
@@ -872,20 +875,40 @@ impl InputStream for GrepStage {
 
 fn parse_cut_list(spec: &str) -> Vec<(usize, Option<usize>)> {
     let mut out = Vec::new();
+    if spec.is_empty() { return out; }
     for part in spec.split(',') {
+        if part.is_empty() { return Vec::new(); }
         if let Some(pos) = part.find('-') {
             let a = &part[..pos];
             let b = &part[pos + 1..];
-            let start = if a.is_empty() { 1 } else { a.parse().unwrap_or(1) };
-            let end = if b.is_empty() { None } else { b.parse().ok() };
+            if b.contains('-') { return Vec::new(); }
+            if a.is_empty() && b.is_empty() { return Vec::new(); }
+            let start = if a.is_empty() {
+                1
+            } else {
+                match a.parse::<usize>() {
+                    Ok(n) if n >= 1 => n,
+                    _ => return Vec::new(),
+                }
+            };
+            let end = if b.is_empty() {
+                None
+            } else {
+                match b.parse::<usize>() {
+                    Ok(n) if n >= start => Some(n),
+                    _ => return Vec::new(),
+                }
+            };
             out.push((start, end));
-        } else if let Ok(n) = part.parse::<usize>() {
-            out.push((n, Some(n)));
+        } else {
+            match part.parse::<usize>() {
+                Ok(n) if n >= 1 => out.push((n, Some(n))),
+                _ => return Vec::new(),
+            }
         }
     }
     out
 }
-
 fn cut_selected(specs: &[(usize, Option<usize>)], idx: usize, complement: bool) -> bool {
     let mut sel = false;
     for (s, e) in specs {
@@ -1232,35 +1255,88 @@ fn parse_grep_args(args: &[String], invoked: &str) -> Option<(SimpleGrepOpts, Ve
 
 fn parse_cut_args(args: &[String]) -> Option<(bool, Vec<(usize, Option<usize>)>, Option<char>, bool, bool, Vec<String>)> {
     let mut mode_chars = false;
+    let mut list_kind: Option<char> = None;
     let mut spec: Option<String> = None;
     let mut delim: Option<char> = None;
     let mut suppress = false;
     let mut complement = false;
     let mut files = Vec::new();
     let mut i = 0usize;
+    let mut end_opts = false;
     while i < args.len() {
         let a = &args[i];
-        if a == "-c" || a == "-f" {
-            mode_chars = a == "-c";
+        if !end_opts && a == "--" {
+            end_opts = true;
             i += 1;
-            if i < args.len() { spec = Some(args[i].clone()); i += 1; }
             continue;
         }
-        if a.starts_with("-c") && a.len() > 2 { mode_chars = true; spec = Some(a[2..].to_string()); i += 1; continue; }
-        if a.starts_with("-f") && a.len() > 2 { mode_chars = false; spec = Some(a[2..].to_string()); i += 1; continue; }
-        if a == "-d" {
+        if !end_opts && a.starts_with('-') && a.len() > 1 && a != "-" {
+            if a == "--complement" {
+                complement = true;
+                i += 1;
+                continue;
+            }
+            if a.starts_with("--") { return None; }
+            let cs: Vec<char> = a[1..].chars().collect();
+            let mut j = 0usize;
+            let mut consumed_next = false;
+            while j < cs.len() {
+                match cs[j] {
+                    's' => suppress = true,
+                    'c' | 'f' => {
+                        if let Some(prev) = list_kind {
+                            if prev != cs[j] { return None; }
+                        }
+                        list_kind = Some(cs[j]);
+                        mode_chars = cs[j] == 'c';
+                        let rest: String = cs[j + 1..].iter().collect();
+                        let val = if !rest.is_empty() {
+                            rest
+                        } else if i + 1 < args.len() {
+                            consumed_next = true;
+                            args[i + 1].clone()
+                        } else {
+                            return None;
+                        };
+                        spec = Some(val);
+                        j = cs.len();
+                        break;
+                    }
+                    'd' => {
+                        let rest: String = cs[j + 1..].iter().collect();
+                        let val = if !rest.is_empty() {
+                            rest
+                        } else if i + 1 < args.len() {
+                            consumed_next = true;
+                            args[i + 1].clone()
+                        } else {
+                            return None;
+                        };
+                        let mut chars = val.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(c), None) => delim = Some(c),
+                            _ => return None,
+                        }
+                        j = cs.len();
+                        break;
+                    }
+                    _ => return None,
+                }
+                j += 1;
+            }
             i += 1;
-            if i < args.len() { delim = args[i].chars().next(); i += 1; }
+            if consumed_next { i += 1; }
             continue;
         }
-        if a.starts_with("-d") && a.len() > 2 { delim = a[2..].chars().next(); i += 1; continue; }
-        if a == "-s" { suppress = true; i += 1; continue; }
-        if a == "--complement" { complement = true; i += 1; continue; }
         files.push(a.clone());
         i += 1;
     }
     let spec = spec?;
-    Some((mode_chars, parse_cut_list(&spec), delim, suppress, complement, files))
+    if delim.is_some() && list_kind != Some('f') { return None; }
+    if suppress && list_kind != Some('f') { return None; }
+    let specs = parse_cut_list(&spec);
+    if specs.is_empty() { return None; }
+    Some((mode_chars, specs, delim, suppress, complement, files))
 }
 
 fn parse_plan_stage(rt: &Runtime, argv: &[String], is_first: bool) -> Option<PlanStage> {
@@ -1271,7 +1347,15 @@ fn parse_plan_stage(rt: &Runtime, argv: &[String], is_first: bool) -> Option<Pla
     match name {
         "yes" => {
             if !is_first { return None; }
-            kind = PlanKind::Yes(args.to_vec());
+            let mut a = args.to_vec();
+            if a.first().map(|s| s.as_str()) == Some("--") {
+                a.remove(0);
+            } else if let Some(first) = a.first() {
+                if first.starts_with('-') && first.len() > 1 && first != "-" {
+                    return None;
+                }
+            }
+            kind = PlanKind::Yes(a);
         }
         "seq" => {
             if !is_first { return None; }
@@ -1442,7 +1526,7 @@ fn build_filter(plan: &PlanKind, upstream: Box<dyn InputStream>, idx: usize, rt:
             let regexes = compile_grep(opts, invoked, false).ok()?;
             Some(Box::new(GrepStage {
                 upstream, regexes, invert: opts.invert, count: opts.count, line_no: opts.line_no,
-                quiet: opts.quiet, max_count: opts.max_count, matches: 0, any_match: false,
+                quiet: opts.quiet, max_count: opts.max_count, matches: 0, line_number: 0, any_match: false,
                 line: LineState::default(), idx, rt, done_out: false, pending_out: Vec::new(),
             }))
         }

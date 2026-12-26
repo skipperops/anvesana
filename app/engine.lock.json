@@ -4,8 +4,8 @@
   "worker": "engine/worker.js",
   "files": {
     "engine.wasm": {
-      "bytes": 1726472,
-      "sha256": "22141537113eabc0e8f1a977008861539d4264ee177fba723e9de2e6a821d8a6"
+      "bytes": 1826507,
+      "sha256": "9314be1b569df79efb4fa62fb4b829321c595b50e097f89a80beff5421223190"
     },
     "engine.js": {
       "bytes": 1937,
@@ -14,6 +14,10 @@
   },
   "xterm": {
     "source": "../poc/harness/vendor/xterm",
-    "files": ["xterm.js", "xterm.css", "LICENSE"]
+    "files": [
+      "xterm.js",
+      "xterm.css",
+      "LICENSE"
+    ]
   }
 }
