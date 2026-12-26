@@ -360,6 +360,32 @@ fn find_size_and_mtime_filters_match_gnu_find() {
 }
 
 #[test]
+fn find_newer_print0_and_delete_rejection() {
+    let mut sb = Sandbox::new(&[]);
+    let script = concat!(
+        "printf 'old\\n' > old\n",
+        "printf 'new\\n' > new\n",
+        "touch old\n",
+        "sleep 1\n",
+        "touch new\n",
+        "find . -type f -newer old | sort\n",
+        "echo ---\n",
+        "find . -type f -newer new | sort\n",
+        "echo ---\n",
+        "find . -type f -print0 | tr '\\0' '\\n' | sort\n",
+    );
+    sb.assert_parity(script);
+    sb.assert_failure_parity("find . -newer missing\n", "find");
+    let delete = sb.run_engine("find . -delete\n");
+    assert_ne!(delete.status, 0);
+    assert!(delete.stdout.is_empty());
+    assert!(delete.stderr.contains("find"));
+    let still_there = sb.run_engine("cat new\n");
+    assert_eq!(still_there.status, 0);
+    assert_eq!(still_there.stdout, "new\n");
+}
+
+#[test]
 fn find_rejects_unknown_predicates_and_actions() {
     let mut sb = Sandbox::new(&[("a", "1")]);
     for script in ["find . -bogus\n", "find . -perm 644\n", "find . -delete\n"] {

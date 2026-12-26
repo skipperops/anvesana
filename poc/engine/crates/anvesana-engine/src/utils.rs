@@ -3280,9 +3280,11 @@ enum FindExpr {
     Empty,
     Size(FindCmp, u64),
     Mtime(FindCmp),
+    Newer(String),
     MaxDepth(usize),
     MinDepth(usize),
     Print,
+    Print0,
     Printf(String),
     Exec(Vec<String>),
     Not(Box<FindExpr>),
@@ -3372,6 +3374,10 @@ impl<'a> FindParser<'a> {
                 let spec = self.bump().ok_or("missing argument to -mtime")?;
                 Ok(FindExpr::Mtime(FindCmp::parse(&spec)?))
             }
+            "-newer" => {
+                let reference = self.bump().ok_or("missing argument to -newer")?;
+                Ok(FindExpr::Newer(reference))
+            }
             "-maxdepth" => {
                 let raw = self.bump().ok_or("missing maxdepth")?;
                 let n = raw.parse().map_err(|_| format!("invalid argument `{raw}' to -maxdepth"))?;
@@ -3383,6 +3389,8 @@ impl<'a> FindParser<'a> {
                 Ok(FindExpr::MinDepth(n))
             }
             "-print" => Ok(FindExpr::Print),
+            "-print0" => Ok(FindExpr::Print0),
+            "-delete" => Err("unsupported action `-delete'".to_string()),
             "-printf" => {
                 let f = self.bump().ok_or("missing printf format")?;
                 Ok(FindExpr::Printf(f))
@@ -3421,7 +3429,7 @@ struct FindEntry {
 
 fn find_has_action(e: &FindExpr) -> bool {
     match e {
-        FindExpr::Print | FindExpr::Printf(_) | FindExpr::Exec(_) => true,
+        FindExpr::Print | FindExpr::Print0 | FindExpr::Printf(_) | FindExpr::Exec(_) => true,
         FindExpr::Not(x) => find_has_action(x),
         FindExpr::And(a, b) | FindExpr::Or(a, b) => find_has_action(a) || find_has_action(b),
         _ => false,
@@ -3455,11 +3463,22 @@ fn find_eval(e: &FindExpr, ent: &FindEntry, ctx: &mut UtilCtx, out: &mut Vec<u8>
             let age = now.saturating_sub(ent.mtime) / 86_400;
             cmp.matches(age)
         }
+        FindExpr::Newer(reference) => {
+            let ref_mtime = ctx.vfs.borrow().metadata(reference).map(|m| m.mtime).unwrap_or(0);
+            ent.mtime > ref_mtime
+        }
         FindExpr::MaxDepth(_) | FindExpr::MinDepth(_) => true,
         FindExpr::Print => {
             if ent.depth <= maxdepth && ent.depth >= mindepth {
                 out.extend_from_slice(ent.path.as_bytes());
                 out.push(b'\n');
+            }
+            true
+        }
+        FindExpr::Print0 => {
+            if ent.depth <= maxdepth && ent.depth >= mindepth {
+                out.extend_from_slice(ent.path.as_bytes());
+                out.push(0);
             }
             true
         }
@@ -3539,6 +3558,27 @@ fn find(args: &[String], ctx: &mut UtilCtx) -> UtilOutput {
         Err(e) => return UtilOutput::err(1, format!("find: {e}\n")),
     };
     let has_action = find_has_action(&expr);
+    fn collect_newer_refs<'a>(e: &'a FindExpr, out: &mut Vec<&'a str>) {
+        match e {
+            FindExpr::Newer(path) => out.push(path),
+            FindExpr::Not(x) => collect_newer_refs(x, out),
+            FindExpr::And(a, b) | FindExpr::Or(a, b) => {
+                collect_newer_refs(a, out);
+                collect_newer_refs(b, out);
+            }
+            _ => {}
+        }
+    }
+    let mut newer_refs = Vec::new();
+    collect_newer_refs(&expr, &mut newer_refs);
+    for reference in newer_refs {
+        if let Err(e) = ctx.vfs.borrow().metadata(reference) {
+            return UtilOutput::err(
+                1,
+                format!("find: '{reference}': {}\n", vfs_error_reason(&e)),
+            );
+        }
+    }
     let mut maxdepth = usize::MAX;
     let mut mindepth = 0usize;
     fn scan_depths(e: &FindExpr, maxd: &mut usize, mind: &mut usize) {
